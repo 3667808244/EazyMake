@@ -248,14 +248,16 @@ Array of strings, optional, default empty.
 .B \-L
 search paths, relative to the project root.
 .TP
-.B system_target
+.B targets
 Array of strings, optional, default empty. System libraries to link, for
 example
 .BR pthread " or " m .
-Note the singular spelling: the key is
-.BR system_target ,
-not
-.BR system_targets .
+The deprecated alias
+.B system_target
+is still accepted with a warning (removed in 2.0.0); when both keys are
+present,
+.B targets
+wins.
 .SS [link.profile.<name>]
 .TP
 .B flags ", " msvc_flags
@@ -600,6 +602,23 @@ or
 .BR debug .
 .B fatal
 messages are never filtered.
+.TP
+.B ci_mode
+One of
+.BR off ,
+.BR normal ,
+or
+.BR jsonl
+(case\-insensitive; default
+.BR off ) .
+.B normal
+denies implicit prompts; explicit
+.B \-y
+still confirms.
+.B jsonl
+also emits one JSON object per log line.
+.B EZMK_CI_MODE
+overrides this key.
 .TP
 .B compiler_output
 Compiler diagnostics policy for successful builds: one of

@@ -498,6 +498,7 @@ include_dirs = ["include", "@link:shared/include"]
 | 变量 | 作用范围 | 用途 |
 |---|---|---|
 | `EZMK_LANG` | 运行时 | 界面语言（`en` / `zh` / 变体标签如 `zh-TW`，1.3.0+），覆盖系统检测（`src/i18n.cpp`） |
+| `EZMK_CI_MODE` | 运行时 | CI 模式：`off` / `normal` / `jsonl`（大小写不敏感），覆盖 `[settings].ci_mode`；未设置时回退到该配置。`normal` 拒绝隐式确认；`jsonl` 额外把每条日志输出为单行 JSON（1.5.1+） |
 | `EZMK_GLOBAL_CONFIG_DIR` | 运行时 | 全局级 `config.toml` 所在目录（默认 `/etc/ezmk` / `C:\.ezmk\config`，1.5.0+） |
 | `EZMK_USER_CONFIG_DIR` | 运行时 | 用户级 `config.toml` 所在目录（默认 `$XDG_CONFIG_HOME/ezmk` / `%USERPROFILE%\.ezmk\config`，1.5.0+） |
 | `XDG_CONFIG_HOME` | 运行时 | Unix 用户级配置默认根目录（1.5.0+） |

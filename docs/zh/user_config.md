@@ -51,6 +51,7 @@
 | `color_mode` | string | `"auto"` | `auto` / `off` / `16colors` / `256colors` / `truecolor` |
 | `color_theme` | string | `"default"` | 预留主题名；当前仅接受 `default` |
 | `log_level` | string | `"info"` | `off` / `error` / `warn` / `info` / `debug`；`fatal` 始终输出 |
+| `ci_mode` | string | `"off"` | CI 模式：`off` / `normal` / `jsonl`（大小写不敏感）。`normal` 拒绝隐式确认（显式 `-y` 仍可确认）；`jsonl` 额外把每条日志输出为单行 JSON。`EZMK_CI_MODE` 覆盖此键（1.5.1+） |
 | `compiler_output` | string | `"error"` | 编译成功时诊断输出策略：`always` / `warning` / `error`。`error` 保持 1.5.0-dev.9 之前的行为；编译失败始终显示诊断 |
 | `linker_output` | string | `"error"` | 链接/归档成功时诊断输出策略：`always` / `warning` / `error`；链接失败始终显示诊断 |
 | `cxx` | string | 空 | C++ 编译器路径；空 = `$CXX` / 自动探测；相对路径按项目根解析 |

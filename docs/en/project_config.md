@@ -200,7 +200,7 @@ Setting `ezmk_macros = false` fully disables standard macro injection.
 | `flags` | string[] | No | `[]` | Link flags |
 | `msvc_flags` | string[] | No | `[]` | **0.2.1+** MSVC-specific link flags (not translated, only appended when using MSVC toolchain) |
 | `link_dirs` | string[] | No | `[]` | `-L` search paths during linking, relative to project root |
-| `system_target` | string[] | No | `[]` | System libraries to link (e.g. `"pthread"`, `"m"`) |
+| `targets` | string[] | No | `[]` | System libraries to link (e.g. `"pthread"`, `"m"`). The legacy `system_target` key is still read with a warning (removed in 2.0.0); `targets` wins when both are set (1.5.1+) |
 
 ---
 
@@ -631,7 +631,7 @@ export_objs = true
 flags = []
 msvc_flags = []
 link_dirs = []
-system_target = ["pthread"]
+targets = ["pthread"]
 
 [link.profile.release]
 flags = ["-flto"]
