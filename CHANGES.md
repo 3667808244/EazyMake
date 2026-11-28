@@ -37,9 +37,9 @@
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
 
-## 1.5.1 (开发中) — targets 与 CI 模式
+## 1.5.1 (2026-11-28) — targets 与 CI 模式
 
-> **状态：🚧 发布准备（2026-11-28；全量 1246/7972 / 8 跳过 / 0 失败；tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；基线 1.5.0 全量 1243/7928。
+> **状态：✅ 已发布（2026-11-28；tag `v1.5.1`；Release run `46131040227`）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；基线 1.5.0 全量 1243/7928。
 
 ### 新增
 
@@ -56,6 +56,20 @@
 
 - docs/en|zh 的 cli、user_config、project_config、package_authoring、migrate-from-cmake、glossary 等同步 `targets` / `ci_mode`。
 - man/ezmk.1、man/ezmk.toml.5 同步；默认用户模板加入 `# ci_mode = "off"`。
+
+### 发布
+
+- **tag**：v1.5.1（commit 17613f9）；GitHub Release：https://github.com/3667808244/EazyMake/releases/tag/v1.5.1；Release run 46131040227 success（windows-x64 / linux-x64 / macos-arm64；macos-x64 skipped 属预期）。
+- **资产（7）**：
+  - ezmk-windows-x64.zip（sha256 2ac0c58e3edeb0a8bc0498a2e475b792304e509710d64a07e3803db58bad3466）
+  - ezmk.exe（293858910348c4ac64c13850e916b51a9182946419dbc5a24f02d838bdda60d7）+ .sha256
+  - ezmk-lua.exe（b0b5e263e3377bf6cb76008080864aea900ff39a906d762df327e8a3676d81ae）+ .sha256
+  - ezmk-linux-x64.tar.gz（c6b27048494e3514af0ae2b74e58652112b958046ccaf3d598f2d3eb4f14bced）
+  - ezmk-macos-arm64.tar.gz（549345b54d447837e0fc340a971e81af873caf829ed835670874776e6258c3ba）
+- **Homebrew**：publish/homebrew/ezmk.rb 更新为 1.5.1 + 真实 sha256；tap 提交 4335923。
+- **winget**：publish/winget/e/ezmk/1.5.1 三件套，winget validate 通过；PR [#491730](https://github.com/microsoft/winget-pkgs/pull/491730) 已开启（CLA/CI/版主审批为发布后跟进）。
+- **pacman**：eazymake-1.5.1-1-x86_64.pkg.tar.zst（sha256 a93ce8fca512fbbbc1748b28309de417c1ef98207caea16dc254091df7358580）；含 ezmk/ezmk-lua/_ezmk/man 4 页；包内 ezmk version → 1.5.1。
+- **install 脚本**：install.ps1 -DryRun 通过；install.sh `bash -n` 通过。
 
 ## 1.5.0 (2026-11-15) — 用户/全局配置层
 
