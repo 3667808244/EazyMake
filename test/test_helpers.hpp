@@ -86,6 +86,6 @@ inline void write_minimal_config(const fs::path& dir,
     of << "[project]\nname = \"" << name << "\"\ntype = \"executable\"\nversion = \""
        << version << "\"\nlanguage = \"C++17\"\n\n"
        << "[compile]\nflags = [\"-Wall\", \"-Wextra\"]\ninclude_dirs = [\"include\"]\n\n"
-       << "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+       << "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
        << "[depends]\nlib = []\n";
 }

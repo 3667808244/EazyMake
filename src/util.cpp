@@ -138,12 +138,49 @@ void log_file_write(const char* level, std::string_view msg) {
         g_log_file_failed = true;
     }
 }
+bool jsonl_mode() {
+    return config::runtime_config().settings.ci_mode == config::CiMode::Jsonl;
+}
+
+std::string json_escape(std::string_view s) {
+    std::string out;
+    out.reserve(s.size() + 8);
+    static const char* hex = "0123456789abcdef";
+    for (unsigned char c : s) {
+        switch (c) {
+        case '"': out += "\\\""; break;
+        case '\\': out += "\\\\"; break;
+        case '\b': out += "\\b"; break;
+        case '\f': out += "\\f"; break;
+        case '\n': out += "\\n"; break;
+        case '\r': out += "\\r"; break;
+        case '\t': out += "\\t"; break;
+        default:
+            if (c < 0x20) {
+                out += "\\u00";
+                out += hex[(c >> 4) & 0xF];
+                out += hex[c & 0xF];
+            } else {
+                out += static_cast<char>(c);
+            }
+            break;
+        }
+    }
+    return out;
+}
+
+// 1.5.1: one JSON object per line on stderr (same stream as the plain logs).
+void log_json(const char* level, std::string_view msg) {
+    std::cerr << "{\"level\":\"" << level << "\",\"message\":\""
+              << json_escape(msg) << "\"}\n";
+}
 } // namespace
 
 void info(std::string_view msg)  {
     std::lock_guard<std::mutex> lock(g_log_mutex);
     if (!log_enabled(LogSeverity::Info)) return;
     log_file_write("INFO", msg);
+    if (jsonl_mode()) { log_json("info", msg); return; }
     if (supports_color())
         std::cerr << color::green << "[ezmk] " << color::reset << msg << "\n";
     else
@@ -161,6 +198,7 @@ void warn(std::string_view msg)  {
     std::lock_guard<std::mutex> lock(g_log_mutex);
     if (!log_enabled(LogSeverity::Warn)) return;
     log_file_write("WARN", msg);
+    if (jsonl_mode()) { log_json("warn", msg); return; }
     if (supports_color())
         std::cerr << color::yellow << "[ezmk warn] " << color::reset << msg << "\n";
     else
@@ -170,6 +208,7 @@ void error(std::string_view msg) {
     std::lock_guard<std::mutex> lock(g_log_mutex);
     if (!log_enabled(LogSeverity::Error)) return;
     log_file_write("ERROR", msg);
+    if (jsonl_mode()) { log_json("error", msg); return; }
     if (supports_color())
         std::cerr << color::red << "[ezmk error] " << color::reset << msg << "\n";
     else
@@ -179,6 +218,7 @@ void error(std::string_view msg) {
 void error_always(std::string_view msg) {
     std::lock_guard<std::mutex> lock(g_log_mutex);
     log_file_write("ERROR", msg);
+    if (jsonl_mode()) { log_json("error", msg); return; }
     if (supports_color())
         std::cerr << color::red << "[ezmk error] " << color::reset << msg << "\n";
     else
@@ -189,10 +229,13 @@ void fatal(std::string_view msg) {
     {
         std::lock_guard<std::mutex> lock(g_log_mutex);
         log_file_write("FATAL", msg);
-        if (supports_color())
+        if (jsonl_mode()) {
+            log_json("fatal", msg);
+        } else if (supports_color()) {
             std::cerr << color::red << "[ezmk fatal] " << color::reset << msg << "\n";
-        else
+        } else {
             std::cerr << "[ezmk fatal] " << msg << "\n";
+        }
     }
     throw ezmk::fatal_error(msg);
 }
@@ -209,6 +252,7 @@ void debug(std::string_view msg) {
     std::lock_guard<std::mutex> lock(g_log_mutex);
     if (!log_enabled(LogSeverity::Debug)) return;
     log_file_write("DEBUG", msg);
+    if (jsonl_mode()) { log_json("debug", msg); return; }
     std::cerr << "[ezmk debug] " << msg << "\n";
 }
 
@@ -290,6 +334,10 @@ void init_console() {
 }
 
 bool supports_color() {
+    // 1.5.1: CI normal/jsonl never emits ANSI (machine-readable output).
+    if (config::runtime_config().settings.ci_mode != config::CiMode::Off) {
+        return false;
+    }
     // Explicit --color=always/never (0.2.6+) overrides everything, including
     // the NO_COLOR environment variable (matching git/ls conventions).
     if (g_color_mode == ColorMode::Always) return true;

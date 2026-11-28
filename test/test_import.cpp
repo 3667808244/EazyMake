@@ -56,7 +56,7 @@ TEST_CASE("import: target_* keyword-aware parsing (dev.11)", "[import][1.2.0-dev
         "add_executable(app src/main.cpp)\n"
         "target_link_libraries(app m)\n",
         test_root());
-    CHECK(t1.find("system_target = [\"m\"]") != std::string::npos);
+    CHECK(t1.find("targets = [\"m\"]") != std::string::npos);
 
     // PRIVATE/PUBLIC mixed — keywords skipped, content collected.
     auto t2 = ezmk::import::import_cmake_text(
@@ -119,7 +119,7 @@ TEST_CASE("import: target_compile_definitions and link libraries", "[import][1.2
         test_root());
     CHECK(t.find("\"FOO\" = \"1\"") != std::string::npos);
     CHECK(t.find("\"BAR\" = \"\"") != std::string::npos);
-    CHECK(t.find("system_target = [\"pthread\"]") != std::string::npos);
+    CHECK(t.find("targets = [\"pthread\"]") != std::string::npos);
 }
 
 TEST_CASE("import: find_package → commented [depends] entries", "[import][1.2.0]") {
@@ -134,7 +134,7 @@ TEST_CASE("import: find_package → commented [depends] entries", "[import][1.2.
     CHECK(t.find("openssl") != std::string::npos);
     CHECK(t.find("# lib = [\"boost@1.82\"]") != std::string::npos);
     // 已识别的 openssl 不应进 system_target
-    CHECK(t.find("system_target = []") != std::string::npos);
+    CHECK(t.find("targets = []") != std::string::npos);
 }
 
 TEST_CASE("import: conditional compilation takes current platform branch", "[import][1.2.0]") {

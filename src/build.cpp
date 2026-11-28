@@ -398,7 +398,7 @@ static cache::JoinedCommand make_gcc_link_cmd(
     for (auto& d : link.link_dirs) {
         args.push_back("-L" + d);
     }
-    for (auto& t : link.system_targets) {
+    for (auto& t : link.targets) {
         args.push_back("-l" + t);
     }
 
@@ -462,7 +462,7 @@ static cache::JoinedCommand make_msvc_exe_cmd(
     for (auto& f : translated.translated) args.push_back(f);
     for (auto& f : link.msvc_flags) args.push_back(f);
     // System targets: -l<name> → <name>.lib (before /LIBPATH is fine).
-    for (auto& t : link.system_targets) args.push_back(t + ".lib");
+    for (auto& t : link.targets) args.push_back(t + ".lib");
     for (auto& d : link.link_dirs) args.push_back("/LIBPATH:" + d);
 
     return make_msvc_invocation(std::move(args), rsp_dir);
@@ -488,7 +488,7 @@ static cache::JoinedCommand make_msvc_dll_cmd(
         toolchain::CompilerFamily::Msvc);
     for (auto& f : translated.translated) args.push_back(f);
     for (auto& f : link.msvc_flags) args.push_back(f);
-    for (auto& t : link.system_targets) args.push_back(t + ".lib");
+    for (auto& t : link.targets) args.push_back(t + ".lib");
     for (auto& d : link.link_dirs) args.push_back("/LIBPATH:" + d);
 
     return make_msvc_invocation(std::move(args), rsp_dir);
@@ -918,7 +918,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
                         st.pkg_link_flags.push_back(f);
                     for (auto& d : pkg_cfg.link.link_dirs)
                         st.pkg_link_dirs.push_back(d);
-                    for (auto& t : pkg_cfg.link.system_targets)
+                    for (auto& t : pkg_cfg.link.targets)
                         st.pkg_system_targets.push_back(t);
                 } catch (...) {
                     util::warn(std::string("failed to parse ezmk.toml for dependency package: ") +
@@ -1581,7 +1581,7 @@ fs::path link_phase(const BuildState& st,
     config::LinkSection merged_link = st.link_cfg;
     for (auto& f : st.pkg_link_flags) merged_link.flags.push_back(f);
     for (auto& d : st.pkg_link_dirs) merged_link.link_dirs.push_back(d);
-    for (auto& t : st.pkg_system_targets) merged_link.system_targets.push_back(t);
+    for (auto& t : st.pkg_system_targets) merged_link.targets.push_back(t);
     // 1.4.2 F-12: relative link dirs and path-carrying link flags resolve
     // against the project root when the build runs from a subdirectory, so the
     // link line no longer depends on the process CWD. At the project root the
@@ -3172,7 +3172,7 @@ void run_tests(const config::EzConfig& cfg,
                         pkg_includes.insert(pkg_includes.end(), incs.begin(), incs.end());
                         for (auto& f : pkg_cfg.link.flags) pkg_link_flags.push_back(f);
                         for (auto& d : pkg_cfg.link.link_dirs) pkg_link_dirs.push_back(d);
-                        for (auto& t : pkg_cfg.link.system_targets) pkg_system_targets.push_back(t);
+                        for (auto& t : pkg_cfg.link.targets) pkg_system_targets.push_back(t);
                     } catch (...) { /* skip broken package configs */ }
                 } else {
                     auto pkg_include = pkg_path / "include";
@@ -3226,13 +3226,13 @@ void run_tests(const config::EzConfig& cfg,
     }
     // Merged link config: profile-merged link + test-only link targets.
     config::LinkSection test_link = applied.link;
-    for (auto& t : cfg.test.link_targets) test_link.system_targets.push_back(t);
+    for (auto& t : cfg.test.link_targets) test_link.targets.push_back(t);
     // 1.4.2 F-11: dependency package link inputs (same set the build merges in
     // link_phase) — without them a test referencing a package symbol failed to
     // link even though the project built fine.
     for (auto& f : pkg_link_flags) test_link.flags.push_back(f);
     for (auto& d : pkg_link_dirs) test_link.link_dirs.push_back(d);
-    for (auto& t : pkg_system_targets) test_link.system_targets.push_back(t);
+    for (auto& t : pkg_system_targets) test_link.targets.push_back(t);
     // 1.4.2 F-12: resolve project-root-relative link paths when ezmk test is
     // invoked from a subdirectory (no-op at the project root).
     if (!util::cwd_is(proj_root)) {

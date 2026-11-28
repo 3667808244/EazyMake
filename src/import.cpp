@@ -397,7 +397,7 @@ struct ImportedProject {
     std::vector<std::string> include_dirs;
     std::map<std::string, std::string> macros;
     std::vector<std::string> compile_flags;
-    std::vector<std::string> system_targets;    // 无法识别的链接库（去 -l）
+    std::vector<std::string> targets;    // 无法识别的链接库（去 -l）
     std::set<std::string> find_packages;        // find_package → ezmk 包名
     std::map<std::string, std::string> find_pkg_versions;
     std::vector<std::string> todos;             // 未解析参数/未求值条件块的 TODO 注释
@@ -650,7 +650,7 @@ ImportedProject build_project(const std::vector<CmakeCall>& calls,
                     std::string low = lib;
                     ascii_lower(low);
                     if (p.find_packages.count(low)) continue;  // 走 [depends]
-                    p.system_targets.push_back(lib);
+                    p.targets.push_back(lib);
                 }
             }
         } else if (call.name == "find_package") {
@@ -794,7 +794,7 @@ std::string build_toml(const ImportedProject& p) {
     t += "[link]\n";
     t += "flags = []\n";
     t += "link_dirs = []\n";
-    t += "system_target = " + str_array(p.system_targets) + "\n\n";
+    t += "targets = " + str_array(p.targets) + "\n\n";
 
     t += "[depends]\n";
     for (auto& name : p.find_packages) {

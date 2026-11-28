@@ -58,7 +58,7 @@ struct LinkSection {
     std::vector<std::string> flags;
     std::vector<std::string> msvc_flags;       // 0.2.1+ MSVC-only link flags
     std::vector<std::string> link_dirs;       // -L paths (default [])
-    std::vector<std::string> system_targets;  // -l libs (e.g. "pthread")
+    std::vector<std::string> targets;  // -l libs (e.g. "pthread"); TOML [link].targets
 };
 
 // 0.9.6+ — Version constraint for dependency entries
@@ -187,11 +187,21 @@ struct BaseDirConfig {
     std::optional<fs::path> logs;
 };
 
+// 1.5.1: CI behaviour mode. Off = interactive (default); Normal = non-interactive,
+// implicit prompts denied; Jsonl = Normal + JSONL logs.
+enum class CiMode { Off, Normal, Jsonl };
+
+// Parse a ci_mode value case-insensitively; throws std::runtime_error on an
+// unknown value (callers add the field/source context).
+CiMode parse_ci_mode(std::string_view text);
+
 struct SettingsConfig {
     std::string natural_language = "auto";
     std::string color_mode = "auto";
     std::string color_theme = "default";
     std::string log_level = "info";
+    // 1.5.1: Off / Normal / Jsonl; env EZMK_CI_MODE overrides this.
+    CiMode ci_mode = CiMode::Off;
     // 1.5.0-dev.9: diagnostics policy: "always" / "warning" / "error".
     std::string compiler_output = "error";
     std::string linker_output = "error";

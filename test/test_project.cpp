@@ -274,7 +274,7 @@ TEST_CASE("create_project: link section defaults are empty", "[project]") {
     auto cfg = parse_config(guard.temp_dir / "link_def/ezmk.toml");
     REQUIRE(cfg.link.flags.empty());
     REQUIRE(cfg.link.link_dirs.empty());
-    REQUIRE(cfg.link.system_targets.empty());
+    REQUIRE(cfg.link.targets.empty());
 }
 
 TEST_CASE("create_project: depends section defaults are empty", "[project]") {

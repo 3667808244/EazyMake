@@ -36,7 +36,7 @@ static fs::path write_minimal_ezmk_toml(const fs::path& dir,
     std::ofstream of(p);
     of << "[project]\nname = \"hooktest\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n\n";
     of << "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n";
-    of << "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n";
+    of << "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n";
     of << "[depends]\nlib = []\n\n";
     if (!hooks_section.empty()) {
         of << hooks_section;

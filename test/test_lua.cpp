@@ -36,7 +36,7 @@ static void write_minimal_config(const fs::path& dir) {
     std::ofstream of(dir / "ezmk.toml");
     of << "[project]\nname = \"testproj\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
        << "[compile]\nflags = [\"-Wall\", \"-Wextra\"]\ninclude_dirs = [\"include\"]\n\n"
-       << "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+       << "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
        << "[depends]\nlib = []\n";
 }
 
@@ -1242,7 +1242,7 @@ TEST_CASE("lua: list_sources respects src_dirs config", "[lua][api][0.2.3]") {
         std::ofstream of(tmp.path / "ezmk.toml");
         of << "[project]\nname = \"testproj\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
            << "[compile]\nflags = [\"-Wall\"]\ninclude_dirs = [\"include\"]\nsrc_dirs = [\"src\", \"lib\"]\n\n"
-           << "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+           << "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
            << "[depends]\nlib = []\n";
     }
     fs::create_directories(tmp.path / "src");
@@ -1270,7 +1270,7 @@ TEST_CASE("lua: list_sources honors /** recursive src_dirs", "[lua][api][1.4.10]
         std::ofstream of(tmp.path / "ezmk.toml");
         of << "[project]\nname = \"testproj\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
            << "[compile]\nflags = [\"-Wall\"]\ninclude_dirs = [\"include\"]\nsrc_dirs = [\"src/**\"]\n\n"
-           << "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+           << "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
            << "[depends]\nlib = []\n";
     }
     fs::create_directories(tmp.path / "src" / "core");

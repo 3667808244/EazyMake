@@ -40,7 +40,7 @@ void write_ezmk_test_proj(const fs::path& proj_dir, const std::string& proj_name
         "[project]\nname = \"" + proj_name + "\"\ntype = \"executable\"\n"
         "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
         "[compile]\nflags = [\"-Wall\"]\ninclude_dirs = [\"include\"]\n\n"
-        "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+        "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
         "[depends]\nlib = []\n\n"
         "[test]\ndirs = [\"test\"]\nframework = \"ezmk\"\n");
 }
@@ -210,7 +210,7 @@ void write_watch_run_proj(const fs::path& proj_dir, const std::string& name) {
         "[project]\nname = \"" + name + "\"\ntype = \"executable\"\n"
         "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
         "[compile]\ninclude_dirs = [\"include\"]\n\n"
-        "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+        "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
         "[depends]\nlib = []\n");
 }
 

@@ -481,9 +481,11 @@ bool resolve_ask(PermCategory cat, std::string_view target) {
     if (g_ask_allow.count(key)) return true;
     if (g_ask_deny.count(key))  return false;
 
-    // Non-interactive (no TTY, or -y): fail safe → deny, and report the target.
+    // Non-interactive (no TTY, -y, or CI mode): fail safe → deny, and report.
     bool tty = EZMK_ISATTY(EZMK_FILENO(stdin)) != 0;
-    if (g_noninteractive || !tty) {
+    const bool ci_mode =
+        config::runtime_config().settings.ci_mode != config::CiMode::Off;
+    if (g_noninteractive || !tty || ci_mode) {
         util::warn(std::string("permission denied (non-interactive): ") +
                    cat_str + " " + std::string(target));
         return false;

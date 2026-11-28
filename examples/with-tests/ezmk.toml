@@ -18,7 +18,7 @@ flags = ["-O2", "-DNDEBUG"]
 [link]
 flags = []
 link_dirs = []
-system_target = []
+targets = []
 
 # 测试框架依赖（教程 09「测试你的项目」）：ezmk test 会使用 catch2 包提供的
 # 实现（libcatch2.a）；主程序由 ezmk test 自动生成（Catch2 v3 兼容）。
