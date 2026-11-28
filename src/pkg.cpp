@@ -352,6 +352,14 @@ config::LanguageInfo negotiate_package_std(const config::LanguageInfo& pkg_lang,
 }
 
 static bool confirm(std::string_view msg, bool assume_yes = false) {
+    // 1.5.1: CI normal/jsonl denies implicit prompts. -y is an explicit
+    // confirmation and is still honored (1.5.2 adds the trust-level gate).
+    if (!assume_yes &&
+        config::runtime_config().settings.ci_mode != config::CiMode::Off) {
+        util::error(ezmk::i18n::fmt(ezmk::i18n::I18nKey::ci_prompt_denied,
+                                    {{"msg", std::string(msg)}}));
+        return false;
+    }
     if (assume_yes) {
         util::info(std::string(msg) + ezmk::i18n::get(ezmk::i18n::I18nKey::auto_yes));
         return true;
@@ -461,7 +469,8 @@ static bool run_install_script(const fs::path& script, const fs::path& cwd,
     // (-y / non-interactive) — the old code spawned one unconditionally, which
     // blocked CI and, with no editor available, silently skipped the review
     // while still running the script.
-    if (!assume_yes) {
+    if (!assume_yes &&
+        config::runtime_config().settings.ci_mode == config::CiMode::Off) {
         util::open_in_editor(script);
     }
 
@@ -1355,7 +1364,16 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                         if (want_mode == 1) choice = 'a';
                         else if (want_mode == 2) choice = 'd';
 
-                        // Prompt if in normal mode and interactive
+                        // Prompt if in normal mode and interactive. CI mode
+                        // is non-interactive: deny and skip instead of blocking.
+                        if (choice == 0 &&
+                            config::runtime_config().settings.ci_mode !=
+                                config::CiMode::Off) {
+                            util::error(ezmk::i18n::fmt(
+                                ezmk::i18n::I18nKey::ci_prompt_denied,
+                                {{"msg", std::string(cur) + " -> " + dep.name}}));
+                            choice = 'd';
+                        }
                         if (choice == 0) {
                             // Print header on first prompt
                             if (!want_header_printed) {
@@ -2522,8 +2540,8 @@ void info(const std::string& pkg_name, const std::vector<cli::Scope>& scopes) {
             // system targets
             {
                 std::string line = ezmk::i18n::get(ezmk::i18n::I18nKey::pkg_info_system_targets) + ":";
-                for (auto& t : cfg.link.system_targets) line += " " + t;
-                if (cfg.link.system_targets.empty()) line += none_str;
+                for (auto& t : cfg.link.targets) line += " " + t;
+                if (cfg.link.targets.empty()) line += none_str;
                 util::info_line(line);
             }
 

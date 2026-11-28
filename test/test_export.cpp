@@ -311,7 +311,7 @@ TEST_CASE("export cmake: external include dir stays absolute + comment", "[expor
 
 TEST_CASE("export cmake: link mapping — system_targets + -l/-L split", "[export]") {
     auto cfg = make_exe_config();
-    cfg.link.system_targets = {"dl"};
+    cfg.link.targets = {"dl"};
     cfg.link.flags = {"-lpthread", "-Lextra_lib", "-s"};
     cfg.link.link_dirs = {"mylib"};
     auto t = build_cmake_text(cfg, fs::current_path(), ExportOptions{});

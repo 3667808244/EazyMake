@@ -91,6 +91,65 @@ TEST_CASE("integration: create project, build, and run (end-to-end)", "[integrat
     }
 }
 
+// 1.5.1: EZMK_CI_MODE=jsonl emits one JSON object per ezmk log line; an
+// invalid value fails fast instead of silently falling back.
+TEST_CASE("integration: EZMK_CI_MODE jsonl + invalid value (1.5.1)",
+          "[integration][1.5.1]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+
+    TempDir tmp;
+    {
+        ProcResult r = run_ezmk(
+            "project new ci_app --disable-git-init --disable-gitignore",
+            tmp.path);
+        REQUIRE(r.exit_code == 0);
+    }
+    fs::path proj = tmp.path / "ci_app";
+
+    RunOptions opts;
+    opts.timeout_sec = 300;
+    opts.env["EZMK_CI_MODE"] = "JsonL";
+    std::string cmd = build_ezmk_cmd("build", proj);
+#ifdef EZMK_WIN
+    cmd = "cmd /c " + cmd;
+#endif
+    ProcResult r = run_command(cmd, opts);
+    INFO("stderr: " << r.err);
+    REQUIRE(r.exit_code == 0);
+    REQUIRE(r.err.find("\x1b[") == std::string::npos);
+
+    size_t parsed = 0;
+    size_t start = 0;
+    while (start < r.err.size()) {
+        size_t end = r.err.find('\n', start);
+        std::string line = r.err.substr(start, end == std::string::npos
+                                                   ? std::string::npos
+                                                   : end - start);
+        start = (end == std::string::npos) ? r.err.size() : end + 1;
+        if (line.empty() || line[0] != '{') continue;
+        auto j = nlohmann::json::parse(line);
+        REQUIRE(j.contains("level"));
+        REQUIRE(j.contains("message"));
+        REQUIRE(j["message"].is_string());
+        parsed++;
+    }
+    REQUIRE(parsed > 0);
+
+    RunOptions bad;
+    bad.timeout_sec = 60;
+    bad.env["EZMK_CI_MODE"] = "json";
+    std::string bad_cmd = build_ezmk_cmd("version", proj);
+#ifdef EZMK_WIN
+    bad_cmd = "cmd /c " + bad_cmd;
+#endif
+    ProcResult br = run_command(bad_cmd, bad);
+    INFO("stderr: " << br.err);
+    REQUIRE(br.exit_code != 0);
+    REQUIRE(br.err.find("invalid ci_mode value") != std::string::npos);
+}
+
 // 1.5.0-pre.1 (A-02): a.c and a.cpp in the same directory must produce
 // distinct objects; before the fix both collapsed to a.o.
 TEST_CASE("integration: same-stem .c and .cpp objects do not collide",
@@ -445,7 +504,7 @@ TEST_CASE("integration: compile_commands auto-generation", "[integration]") {
             of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
                   "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
                   "[compile]\nflags = [\"-Wall\"]\ncompile_commands = true\n\n"
-                  "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+                  "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
                   "[depends]\nlib = []\n";
         }
 
@@ -853,7 +912,7 @@ TEST_CASE("integration: version constraint validation in build", "[integration][
             "[link]\n"
             "flags = []\n"
             "link_dirs = []\n"
-            "system_target = []\n"
+            "targets = []\n"
             "\n"
             "[depends]\n"
             "lib = [\"mylib@2.0.0\"]\n";
@@ -881,7 +940,7 @@ TEST_CASE("integration: version constraint validation in build", "[integration][
             "[link]\n"
             "flags = []\n"
             "link_dirs = []\n"
-            "system_target = []\n"
+            "targets = []\n"
             "\n"
             "[depends]\n"
             "lib = [\"mylib@1.0.0\"]\n";
@@ -916,7 +975,7 @@ TEST_CASE("integration: version constraint validation in build", "[integration][
             "[link]\n"
             "flags = []\n"
             "link_dirs = []\n"
-            "system_target = []\n"
+            "targets = []\n"
             "\n"
             "[depends]\n"
             "lib = [\"mylib^2.0.0\"]\n";
@@ -949,7 +1008,7 @@ TEST_CASE("integration: version constraint validation in build", "[integration][
             "[link]\n"
             "flags = []\n"
             "link_dirs = []\n"
-            "system_target = []\n"
+            "targets = []\n"
             "\n"
             "[depends]\n"
             "lib = [\"mylib^3.0.0\"]\n";
@@ -982,7 +1041,7 @@ TEST_CASE("integration: version constraint validation in build", "[integration][
             "[link]\n"
             "flags = []\n"
             "link_dirs = []\n"
-            "system_target = []\n"
+            "targets = []\n"
             "\n"
             "[depends]\n"
             "lib = [\"mylib\"]\n";
@@ -1603,7 +1662,7 @@ TEST_CASE("integration: ezmk test works with catch2 v3", "[integration][1.2.0-de
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-Wall\"]\ninclude_dirs = [\"include\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = [\"catch2\"]\n\n"
               "[test]\ndirs = [\"test\"]\nframework = \"catch2\"\n";
     }
@@ -2076,7 +2135,7 @@ TEST_CASE("integration: custom src_dirs+include_dirs package builds and links (d
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-Wall\"]\ncompile_commands = true\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = [\"conv\"]\n";
     }
     file_write(proj_dir / "src" / "main.cpp",
@@ -2165,7 +2224,7 @@ TEST_CASE("integration: [test] default_profile + include_dirs + link_targets (de
               "macros.TEST_PROFILE = 1\n\n"
               "[compile.profile.debug]\n"
               "macros.TEST_PROFILE = 2\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = []\n\n"
               "[test]\ndirs = [\"test\"]\nframework = \"ezmk\"\n"
               "default_profile = \"tsan\"\n"
@@ -2274,7 +2333,7 @@ TEST_CASE("integration: precompiled toolchain-tagged archive selected + linked (
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-Wall\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = [\"prec\"]\n";
     }
     file_write(proj_dir / "src" / "main.cpp",
@@ -2343,7 +2402,7 @@ TEST_CASE("integration: precompiled os-arch fallback warns (dev.10)", "[integrat
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-Wall\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = [\"prec2\"]\n";
     }
     file_write(proj_dir / "src" / "main.cpp",
@@ -2439,7 +2498,7 @@ TEST_CASE("integration: ezmk test links project objects (dev.11)", "[integration
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-Wall\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = []\n\n"
               "[test]\ndirs = [\"test\"]\nframework = \"ezmk\"\n";
     }
@@ -2476,7 +2535,7 @@ TEST_CASE("integration: ezmk test compile path is injection-safe (dev.11)", "[in
         of << "[project]\nname = \"" << proj_name << "\"\ntype = \"executable\"\n"
               "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = [\"-DTESTINJ=$(touch injected.marker)\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = []\n\n"
               "[test]\ndirs = [\"test\"]\nframework = \"ezmk\"\n";
     }
@@ -2516,7 +2575,7 @@ TEST_CASE("integration: mutual deps stop auto-install recursion (dev.11)", "[int
             of << "[project]\nname = \"" << name << "\"\ntype = \"static\"\n"
                   "version = \"1.0.0\"\nlanguage = \"C++17\"\n\n"
                   "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n"
-                  "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+                  "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
                   "[depends]\nlib = [" << deps << "]\n";
         }
         return d;
@@ -2591,7 +2650,7 @@ TEST_CASE("integration: repo pkg without index sha256 warns (1.5.0-dev.12)",
         of << "[project]\nname = \"nohash\"\ntype = \"static\"\n"
               "version = \"1.0.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n";
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n";
     }
     ProcResult packed =
         run_ezmk("project pack --output \"" + repo_dir.string() + "\"", lib);
@@ -2648,7 +2707,7 @@ TEST_CASE("integration: dir install keeps auto-installed deps (1.4.6 Q-02)", "[i
         of << "[project]\nname = \"qd_dep\"\ntype = \"static\"\n"
               "version = \"1.0.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = []\n";
     }
     ProcResult pk = run_ezmk("project pack --output \"" + repo_dir.string() + "\"", dep);
@@ -2680,7 +2739,7 @@ TEST_CASE("integration: dir install keeps auto-installed deps (1.4.6 Q-02)", "[i
         of << "[project]\nname = \"qsrc\"\ntype = \"static\"\n"
               "version = \"1.0.0\"\nlanguage = \"C++17\"\n\n"
               "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n"
-              "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+              "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
               "[depends]\nlib = [\"qd_dep\"]\n";
     }
 
@@ -2785,7 +2844,7 @@ TEST_CASE("integration: auto-install enforces version constraint (dev.11)", "[in
             of << "[project]\nname = \"" << name << "\"\ntype = \"static\"\n"
                   "version = \"" << version << "\"\nlanguage = \"C++17\"\n\n"
                   "[compile]\nflags = []\ninclude_dirs = [\"include\"]\n\n"
-                  "[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n\n"
+                  "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
                   "[depends]\nlib = [" << deps << "]\n";
         }
         return d;
@@ -3341,7 +3400,7 @@ TEST_CASE("integration: subdirectory build resolves relative link dirs (1.4.2 F-
     file_write(proj / "ezmk.toml",
         "[project]\nname = \"consumer\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
         "[compile]\ninclude_dirs = [\"libs\"]\n\n"
-        "[link]\nlink_dirs = [\"libs\"]\nsystem_target = [\"helper\"]\n");
+        "[link]\nlink_dirs = [\"libs\"]\ntargets = [\"helper\"]\n");
     file_write(proj / "src" / "main.cpp",
         "#include \"helper.hpp\"\nint main() { return helper_value() == 7 ? 0 : 1; }\n");
 

@@ -403,7 +403,7 @@ std::string build_cmake_text(const config::EzConfig& cfg,
 
     // ---- Link ----
     std::vector<std::string> link_dirs = link.link_dirs;
-    std::vector<std::string> link_libs = link.system_targets;
+    std::vector<std::string> link_libs = link.targets;
     std::vector<std::string> link_opts;
     for (const auto& f : link.flags) {
         if (f.rfind("-l", 0) == 0 && f.size() > 2) {

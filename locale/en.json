@@ -435,6 +435,8 @@
     "pack_precompiled_requires_static": "project pack --precompiled requires type=\"static\", got type=\"{{type}}\"",
     "pack_invalid_format": "invalid pack format: {{format}}",
     "pack_invalid_name": "invalid pack name (must be a basename): {{name}}",
-    "lua_permissions_undeclared": "script permissions not declared; all file/command access allowed. Define [utils.permissions] to restrict."
+    "lua_permissions_undeclared": "script permissions not declared; all file/command access allowed. Define [utils.permissions] to restrict.",
+    "link_system_target_deprecated": "[link].system_target is deprecated; use [link].targets (removed in 2.0.0; targets wins when both are set)",
+    "ci_prompt_denied": "CI mode: refusing interactive prompt (use -y to confirm): {msg}"
   }
 }

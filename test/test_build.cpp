@@ -966,7 +966,7 @@ TEST_CASE("inject_precompiled_marker: result parses and sets precompiled",
     TempDir tmp;
     std::string toml = "[project]\nname = \"foo\"\ntype = \"static\"\nversion = \"0.1.0\"\n"
                        "language = \"C++17\"\n\n[compile]\nflags = []\ninclude_dirs = []\n"
-                       "\n[link]\nflags = []\nlink_dirs = []\nsystem_target = []\n";
+                       "\n[link]\nflags = []\nlink_dirs = []\ntargets = []\n";
     auto path = tmp.path / "ezmk.toml";
     std::ofstream(path) << inject_precompiled_marker(toml);
 

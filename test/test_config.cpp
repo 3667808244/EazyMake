@@ -716,7 +716,7 @@ version = "1.0.0"
     // link defaults
     REQUIRE(cfg.link.flags.empty());
     REQUIRE(cfg.link.link_dirs.empty());
-    REQUIRE(cfg.link.system_targets.empty());
+    REQUIRE(cfg.link.targets.empty());
 
     // depends defaults
     REQUIRE(cfg.depends.libs.empty());
@@ -778,7 +778,7 @@ version = "1.0.0"
 [link]
 flags = ["-static"]
 link_dirs = ["/usr/local/lib"]
-system_target = ["pthread", "m"]
+targets = ["pthread", "m"]
 )");
     auto cfg = parse_config(toml);
     fs::remove(toml);
@@ -787,9 +787,53 @@ system_target = ["pthread", "m"]
     REQUIRE(cfg.link.flags[0] == "-static");
     REQUIRE(cfg.link.link_dirs.size() == 1);
     REQUIRE(cfg.link.link_dirs[0] == "/usr/local/lib");
-    REQUIRE(cfg.link.system_targets.size() == 2);
-    REQUIRE(cfg.link.system_targets[0] == "pthread");
-    REQUIRE(cfg.link.system_targets[1] == "m");
+    REQUIRE(cfg.link.targets.size() == 2);
+    REQUIRE(cfg.link.targets[0] == "pthread");
+    REQUIRE(cfg.link.targets[1] == "m");
+}
+
+// 1.5.1: ci_mode values are case-insensitive; jsonl replaces the old json
+// spelling and unknown values fail fast.
+TEST_CASE("parse_ci_mode: case-insensitive values (1.5.1)", "[config][1.5.1]") {
+    using namespace ezmk::config;
+    REQUIRE(parse_ci_mode("off") == CiMode::Off);
+    REQUIRE(parse_ci_mode("OFF") == CiMode::Off);
+    REQUIRE(parse_ci_mode("Normal") == CiMode::Normal);
+    REQUIRE(parse_ci_mode("JSONL") == CiMode::Jsonl);
+    REQUIRE_THROWS_AS(parse_ci_mode("json"), std::runtime_error);
+    REQUIRE_THROWS_AS(parse_ci_mode(""), std::runtime_error);
+}
+
+// 1.5.1: legacy [link].system_target remains readable; targets wins when both
+// are present (the deprecation warning is emitted once per parse).
+TEST_CASE("parse_config: legacy system_target + targets precedence (1.5.1)",
+          "[config][1.5.1]") {
+    using namespace ezmk::config;
+
+    auto legacy = write_temp_toml(R"(
+[project]
+name = "legacy"
+version = "1.0.0"
+[link]
+system_target = ["pthread"]
+)");
+    auto old_cfg = parse_config(legacy);
+    fs::remove(legacy);
+    REQUIRE(old_cfg.link.targets.size() == 1);
+    REQUIRE(old_cfg.link.targets[0] == "pthread");
+
+    auto both = write_temp_toml(R"(
+[project]
+name = "both"
+version = "1.0.0"
+[link]
+targets = ["a"]
+system_target = ["b"]
+)");
+    auto both_cfg = parse_config(both);
+    fs::remove(both);
+    REQUIRE(both_cfg.link.targets.size() == 1);
+    REQUIRE(both_cfg.link.targets[0] == "a");
 }
 
 TEST_CASE("parse_config: depends section", "[config]") {

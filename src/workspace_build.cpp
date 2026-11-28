@@ -138,6 +138,13 @@ void print_prefixed(const std::string& member, const std::string& text,
 // 1.4.0-dev.7: yes/no confirmation for `workspace scan` merges (same pattern
 // as pkg.cpp's confirm; -y auto-accepts, interactive [y/N] otherwise).
 bool confirm(std::string_view msg, bool assume_yes) {
+    // 1.5.1: CI mode denies implicit prompts; -y is explicit and honored.
+    if (!assume_yes &&
+        config::runtime_config().settings.ci_mode != config::CiMode::Off) {
+        util::error(ezmk::i18n::fmt(ezmk::i18n::I18nKey::ci_prompt_denied,
+                                    {{"msg", std::string(msg)}}));
+        return false;
+    }
     if (assume_yes) {
         util::info(std::string(msg) + ezmk::i18n::get(ezmk::i18n::I18nKey::auto_yes));
         return true;

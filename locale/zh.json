@@ -435,6 +435,8 @@
     "pack_precompiled_requires_static": "project pack --precompiled 要求 type=\"static\"，当前为 \"{{type}}\"",
     "pack_invalid_format": "无效的打包格式：{{format}}",
     "pack_invalid_name": "无效的包名（必须是 basename）：{{name}}",
-    "lua_permissions_undeclared": "脚本未声明权限；允许所有文件/命令访问。定义 [utils.permissions] 以限制。"
+    "lua_permissions_undeclared": "脚本未声明权限；允许所有文件/命令访问。定义 [utils.permissions] 以限制。",
+    "link_system_target_deprecated": "[link].system_target 已弃用，请改用 [link].targets（2.0.0 移除；两者同时存在时 targets 优先）",
+    "ci_prompt_denied": "CI 模式：拒绝交互式确认（可用 -y 显式确认）：{msg}"
   }
 }

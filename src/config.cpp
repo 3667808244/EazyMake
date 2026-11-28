@@ -884,7 +884,20 @@ static void parse_link(const toml::table& root, EzConfig& cfg) {
         cfg.link.flags = extract_string_array(link->get("flags"), "link.flags");
         cfg.link.msvc_flags = extract_string_array(link->get("msvc_flags"), "link.msvc_flags");
         cfg.link.link_dirs = extract_string_array(link->get("link_dirs"), "link.link_dirs");
-        cfg.link.system_targets = extract_string_array(link->get("system_target"), "link.system_targets");
+        // 1.5.1: [link].targets is the canonical key; [link].system_target is
+        // deprecated but still read (removed in 2.0.0). If both are present,
+        // the new key wins and the old one is ignored.
+        const auto* targets_node = link->get("targets");
+        const auto* legacy_node = link->get("system_target");
+        if (targets_node) {
+            cfg.link.targets = extract_string_array(targets_node, "link.targets");
+            if (legacy_node) {
+                util::warn(ezmk::i18n::I18nKey::link_system_target_deprecated);
+            }
+        } else if (legacy_node) {
+            cfg.link.targets = extract_string_array(legacy_node, "link.system_target");
+            util::warn(ezmk::i18n::I18nKey::link_system_target_deprecated);
+        }
     }
 }
 
@@ -1395,7 +1408,7 @@ void write_default_config(const fs::path& toml_path, std::string_view project_na
     content += "[link]\n";
     content += "flags = []\n";
     content += "link_dirs = []\n";
-    content += "system_target = []\n";
+    content += "targets = []\n";
     content += "\n";
     content += "[depends]\n";
     content += "lib = []\n";
@@ -1503,7 +1516,7 @@ bool is_known_base_dir_key(const std::string& k) {
 bool is_known_settings_key(const std::string& k) {
     static const std::set<std::string> keys = {
         "natural_language", "color_mode", "color_theme", "log_level",
-        "compiler_output", "linker_output",
+        "ci_mode", "compiler_output", "linker_output",
         "cxx", "cc", "linker", "use_cache", "network_timeout", "retries",
         "proxy", "install_prefix",
         "initial_commit", "auto_init_git", "gen_gitignore", "gen_readme",
@@ -1705,6 +1718,15 @@ void parse_settings_table(const toml::table& t, SettingsConfig& s,
     read_string(t, "log_level", "settings.log_level", file, s.log_level);
     validate_enum(file, "settings.log_level", s.log_level,
                   {"off", "error", "warn", "info", "debug"});
+    // 1.5.1: ci_mode is case-insensitive; parse_ci_mode throws on bad values.
+    std::string ci_mode_text = "off";
+    read_string(t, "ci_mode", "settings.ci_mode", file, ci_mode_text);
+    try {
+        s.ci_mode = parse_ci_mode(ci_mode_text);
+    } catch (const std::exception& e) {
+        throw std::runtime_error("config field 'settings.ci_mode' in " +
+                                 file.string() + ": " + e.what());
+    }
     read_string(t, "compiler_output", "settings.compiler_output", file,
                 s.compiler_output);
     validate_enum(file, "settings.compiler_output", s.compiler_output,
@@ -1868,6 +1890,18 @@ void parse_runtime_file(const fs::path& file, BaseDirConfig& dirs,
     }
 }
 
+// 1.5.1: EZMK_CI_MODE overrides [settings].ci_mode. std::getenv(nullptr) and
+// an empty value both mean "not set"; invalid values fail fast.
+static void apply_ci_mode_env(SettingsConfig& s) {
+    const char* env = std::getenv("EZMK_CI_MODE");
+    if (!env || env[0] == '\0') return;
+    try {
+        s.ci_mode = parse_ci_mode(env);
+    } catch (const std::exception& e) {
+        throw std::runtime_error("EZMK_CI_MODE: " + std::string(e.what()));
+    }
+}
+
 void load_runtime_config_impl(int argc, const char* const* argv) {
     bool no_config = false;
     std::optional<fs::path> explicit_config;
@@ -1919,6 +1953,7 @@ void load_runtime_config_impl(int argc, const char* const* argv) {
     rc.config_disabled = no_config;
     rc.explicit_config = explicit_config.has_value();
     if (no_config) {
+        apply_ci_mode_env(rc.settings);
         rc.loaded = true;
         g_runtime_config = std::move(rc);
         g_runtime_loaded = true;
@@ -1945,6 +1980,7 @@ void load_runtime_config_impl(int argc, const char* const* argv) {
         rc.user_config_file = user_file;
     }
 
+    apply_ci_mode_env(rc.settings);
     rc.loaded = true;
     g_runtime_config = std::move(rc);
     g_runtime_loaded = true;
@@ -1968,6 +2004,7 @@ static const char* kDefaultUserConfigTemplate = R"EZMK(# EazyMake user configura
 # natural_language = "auto"
 # color_mode = "auto"
 # log_level = "info"
+# ci_mode = "off"
 # compiler_output = "error"
 # linker_output = "error"
 # cxx = ""
@@ -1993,6 +2030,21 @@ static const char* kDefaultUserConfigTemplate = R"EZMK(# EazyMake user configura
 )EZMK";
 
 } // anonymous namespace
+
+// 1.5.1: public parser (also used by tests); defined outside the anonymous
+// namespace so it has external linkage as declared in config.hpp.
+// 1.5.1: case-insensitive ci_mode parser (settings + EZMK_CI_MODE).
+CiMode parse_ci_mode(std::string_view text) {
+    std::string v(text);
+    for (char& c : v) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (v == "off") return CiMode::Off;
+    if (v == "normal") return CiMode::Normal;
+    if (v == "jsonl") return CiMode::Jsonl;
+    throw std::runtime_error("invalid ci_mode value '" + std::string(text) +
+                             "' (expected off|normal|jsonl)");
+}
 
 fs::path default_user_config_file() {
     return default_user_config_dir() / "config.toml";
