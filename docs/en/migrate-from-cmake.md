@@ -37,7 +37,7 @@ These standard commands are mapped to `ezmk.toml`:
 | `target_include_directories(t PRIVATE <dir...>)` | `[compile].include_dirs` |
 | `target_compile_definitions(t PRIVATE <NAME=VAL...>)` | `[compile.macros]` |
 | `target_compile_options(t PRIVATE <flag...>)` | `[compile].flags` |
-| `target_link_libraries(t PRIVATE <lib...>)` | `[link].system_target` (unrecognized libs) |
+| `target_link_libraries(t PRIVATE <lib...>)` | `[link].targets` (unrecognized libs) |
 
 **Multiple targets**: only the first / main target is imported; others are left
 out. Split multi-target projects into separate EazyMake projects.
@@ -96,6 +96,6 @@ maps to `ezmk pkg install <name>` (or the commented `[depends]` entries above).
 
 1. Review every `# TODO:` comment in the generated `ezmk.toml`.
 2. Uncomment and fix the `[depends]` entries; run `ezmk pkg install <name>`.
-3. Verify `[compile.macros]` (especially platform macros) and `[link].system_target`.
+3. Verify `[compile.macros]` (especially platform macros) and `[link].targets`.
 4. Run `ezmk build` then `ezmk run`. Use `ezmk project cc` to regenerate
    `compile_commands.json` for clangd/LSP.

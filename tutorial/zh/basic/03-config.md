@@ -25,7 +25,7 @@ msvc_flags = ["/O2", "/DNDEBUG"]
 [link]
 flags = []
 link_dirs = []
-system_target = []
+targets = []
 
 [depends]
 lib = []
@@ -80,7 +80,7 @@ DEBUG = true           # → -DDEBUG
 |---|---|
 | `flags` | 链接器标志 |
 | `link_dirs` | 库搜索目录（`-L`） |
-| `system_target` | 要链接的系统库（例如 `["pthread", "m"]`） |
+| `targets` | 要链接的系统库（例如 `["pthread", "m"]`） |
 
 ## `[depends]`
 

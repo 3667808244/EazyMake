@@ -33,7 +33,7 @@
   - 直接在每个目标平台构建（如按 OS/架构的 CI 矩阵）。
   - 需要从单一宿主全量交叉编译 → 用 CMake + toolchain 文件。
 
-> 注意：`[link].system_target` 是**链接系统库**（`-lpthread`、`-lm`）——名字里带 target，但与交叉编译无关。
+> 注意：`[link].targets` 是**链接系统库**（`-lpthread`、`-lm`）——名字里带 target，但与交叉编译无关。
 
 ### 完全脚本化 / 编程式构建
 

@@ -133,7 +133,7 @@ flags = ["-Wall", "-Wextra", "-O2"]
 include_dirs = ["include"]
 
 [link]
-system_target = ["pthread"]
+targets = ["pthread"]
 
 [depends]
 lib = ["fmt", "zlib"]           # 硬性依赖

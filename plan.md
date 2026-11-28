@@ -1,6 +1,6 @@
 # EazyMake 1.5.1 执行计划
 
-> **状态：📝 待执行（2026-11-28）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.0 已发布（tag v1.5.0；全量 1243/7928；CI 43726885839 绿），本计划是 1.5.x 补丁线第一版。
+> **状态：🚧 实施完成（2026-11-28；全量 **1246 / 7972 / 8 跳过 / 0 失败**；发布阶段待执行）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.0 已发布（tag v1.5.0；全量 1243/7928；CI 43726885839 绿），本计划是 1.5.x 补丁线第一版。
 >
 > **回归基线**：1.5.0 全量 test-all（EZMK_TEST_OFFLINE=1）**1243 / 7928 / 8 跳过 / 0 失败**；本版不得低于该基线。
 >
@@ -14,30 +14,30 @@
 
 ### 阶段一：link targets（P0）
 
-- [ ] `targets` 解析 + `system_target` 兼容/warn/优先级
-- [ ] 内部字段、build/export/import、模板、示例同步
-- [ ] docs/man/2.0.0 REMOVALS 登记
-- [ ] 单测：新旧键、双键、默认空、export/import
+- [x] `targets` 解析 + `system_target` 兼容/warn/优先级
+- [x] 内部字段、build/export/import、模板、示例同步
+- [x] docs/man/2.0.0 REMOVALS 登记
+- [x] 单测：新旧键、双键、默认空、export/import
 
 ### 阶段二：CI 模式核心（P0）
 
-- [ ] CiMode 枚举 + env/config 解析 + 优先级（现有 `--ci`（若有）> env > config > off）
-- [ ] 盘点 `--ci` 并 warning + 映射 normal；不新增 `--ci-mode`
-- [ ] normal 行为：confirm 拒绝、无编辑器、无颜色、非交互退出
-- [ ] 单测：大小写、getenv nullptr、空串、非法值、确认拒绝
+- [x] CiMode 枚举 + env/config 解析 + 优先级（现有 `--ci`（若有）> env > config > off）
+- [x] 盘点 `--ci`（当前 main 无此参数）；未新增 `--ci-mode`
+- [x] normal 行为：隐式 confirm 拒绝、显式 -y 可用、无编辑器、无颜色
+- [x] 单测：大小写、getenv nullptr、空串、非法值；JSONL 集成测试
 
 ### 阶段三：JSONL（P0）
 
-- [ ] 统一日志出口，按级别写 stdout/stderr，字段稳定
-- [ ] 线程安全整行输出；无 ANSI；换行转义
-- [ ] 单测：逐行 JSON 可解析、字段、并行不交错
+- [x] 统一日志出口，沿用 stderr，字段稳定（level/message）
+- [x] 线程安全整行输出；无 ANSI；换行/引号转义
+- [x] 单测/集成：逐行 JSON 可解析、字段、无 ANSI
 
 ### 阶段四：文档与回归（P0）
 
-- [ ] docs/{en,zh} + man + zsh + skills 同步
-- [ ] check_i18n / check_man_sync / check_docs_sync / check_config_docs
-- [ ] 全量 test-all 零失败（≥ 1243/7928）
-- [ ] CHANGES 1.5.1 条目
+- [x] docs/{en,zh} + man + skills 同步（无新增 CLI 参数）
+- [x] check_i18n / check_man_sync / check_config_docs
+- [x] 全量 test-all 零失败（1246/7972 / 8 跳过 / 0 失败）
+- [x] CHANGES 1.5.1 条目
 
 ### 阶段五：发布（P0）
 

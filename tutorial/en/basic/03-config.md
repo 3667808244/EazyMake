@@ -25,7 +25,7 @@ msvc_flags = ["/O2", "/DNDEBUG"]
 [link]
 flags = []
 link_dirs = []
-system_target = []
+targets = []
 
 [depends]
 lib = []
@@ -82,7 +82,7 @@ DEBUG = true           # → -DDEBUG
 |---|---|
 | `flags` | Linker flags |
 | `link_dirs` | Library search dirs (`-L`) |
-| `system_target` | System libraries to link (e.g. `["pthread", "m"]`) |
+| `targets` | System libraries to link (e.g. `["pthread", "m"]`) |
 
 ## `[depends]`
 

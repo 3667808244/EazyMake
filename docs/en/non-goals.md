@@ -33,7 +33,7 @@ When a requirement hits one of these, the recommended move is to grow into CMake
   - Build on each target platform directly (e.g. a per-OS/per-arch CI matrix).
   - Use CMake with a toolchain file for full cross-compilation from a single host.
 
-> Note: `[link].system_target` links **system libraries** (`-lpthread`, `-lm`) — despite the name, it has nothing to do with cross-compilation targets.
+> Note: `[link].targets` links **system libraries** (`-lpthread`, `-lm`) — despite the name, it has nothing to do with cross-compilation targets.
 
 ### Fully programmatic builds
 

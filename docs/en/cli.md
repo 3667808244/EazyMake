@@ -603,6 +603,7 @@ Overrides the UI language for this invocation. It takes precedence over `EZMK_LA
 | Variable | Scope | Purpose |
 |---|---|---|
 | `EZMK_LANG` | runtime | UI language (`en` / `zh` / variant tags like `zh-TW`, 1.3.0+), overrides system detection (`src/i18n.cpp`) |
+| `EZMK_CI_MODE` | runtime | CI mode: `off` / `normal` / `jsonl` (case-insensitive), overrides `[settings].ci_mode`; unset falls back to it. `normal` denies implicit prompts; `jsonl` also emits one JSON object per log line (1.5.1+) |
 | `EZMK_GLOBAL_CONFIG_DIR` | runtime | Directory containing the global `config.toml` (default `/etc/ezmk` / `C:\.ezmk\config`, 1.5.0+) |
 | `EZMK_USER_CONFIG_DIR` | runtime | Directory containing the user-level `config.toml` (default `$XDG_CONFIG_HOME/ezmk` / `%USERPROFILE%\.ezmk\config`, 1.5.0+) |
 | `XDG_CONFIG_HOME` | runtime | Base directory for the default Unix user config path (1.5.0+) |

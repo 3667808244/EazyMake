@@ -67,6 +67,18 @@
 | 联动 | `include/ezmk/repo.hpp` + `src/repo.cpp` 注释；`test/test_repo.cpp`；`.claude/skills/ezmk-repo`（若提及函数名） |
 | 风险 | 低——该函数是路径查询工具，仓库外消费方稀少；与 R-03 同批处理可共享一次回归 |
 
+### R-05 `[link].system_target`（旧 TOML 键，1.5.1 新增）
+
+| 项 | 内容 |
+|----|------|
+| 现状证据 | 读取回退：`src/config.cpp` 的 `parse_link()`（新键 `targets` 优先；旧键 `system_target` 兼容并 warn）；i18n key `link_system_target_deprecated`（def/en/zh）；man `ezmk.toml.5` 的 `targets` 段注明旧别名 |
+| 承诺 | `CHANGES.md` 1.5.1：「旧 `system_target` 兼容并警告，2.0.0 移除」；docs/en|zh 的 project_config / package_authoring / migrate-from-cmake / glossary 已改用 `targets` 并说明旧键 |
+| 移除内容 | `parse_link()` 的旧键分支 + 双键警告 + i18n key `link_system_target_deprecated` + man 旧别名段落 + 兼容测试 |
+| 迁移写法 | `[link]
+targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
+| 联动 | `src/config.cpp`；`man/ezmk.toml.5`；相关 docs/教程/示例；`test/test_config.cpp` 旧键用例；`check_i18n.py` 键数回落 |
+| 风险 | 存量项目若长期不迁移，2.0.0 后旧键会被拒绝（按 D-09 的 fail-fast 策略给迁移报错）；1.5.1 的警告窗口需覆盖整个 1.5.x |
+
 ## 3 需在 2.0.0 计划中拍板的决策项
 
 > 每项给"选项 + 倾向"，**结论必须在 2.0.0 设计文档里落定**再开工。

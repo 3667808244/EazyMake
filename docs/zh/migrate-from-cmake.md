@@ -36,7 +36,7 @@ ezmk project import --overwrite     # 覆盖已存在的 ezmk.toml
 | `target_include_directories(t PRIVATE <dir...>)` | `[compile].include_dirs` |
 | `target_compile_definitions(t PRIVATE <NAME=VAL...>)` | `[compile.macros]` |
 | `target_compile_options(t PRIVATE <flag...>)` | `[compile].flags` |
-| `target_link_libraries(t PRIVATE <lib...>)` | `[link].system_target`（无法识别的库） |
+| `target_link_libraries(t PRIVATE <lib...>)` | `[link].targets`（无法识别的库） |
 
 **多 target 项目**：仅导入第一个/主 target，其余忽略。多 target 建议拆分为多个
 EazyMake 项目。
@@ -87,6 +87,6 @@ post_build = "scripts/strip_symbols.lua" # 链接后执行
 
 1. 逐条审阅生成的 `ezmk.toml` 里的 `# TODO:` 注释。
 2. 取消注释并修正 `[depends]` 条目，执行 `ezmk pkg install <name>`。
-3. 核对 `[compile.macros]`（尤其平台宏）与 `[link].system_target`。
+3. 核对 `[compile.macros]`（尤其平台宏）与 `[link].targets`。
 4. 运行 `ezmk build` 再 `ezmk run`。用 `ezmk project cc` 重新生成
    `compile_commands.json`（clangd/LSP）。

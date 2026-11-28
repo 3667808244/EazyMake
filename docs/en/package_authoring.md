@@ -140,7 +140,7 @@ MY_STRING = "hello"
 [link]
 flags = ["-pthread"]              # Link flags for the consumer
 link_dirs = []                    # Additional -L paths
-system_target = ["pthread"]       # -l system libraries
+targets = ["pthread"]       # -l system libraries
 
 [link.profile.release]            # 0.2.3+ profile-specific link flags
 flags = ["-flto"]
@@ -509,7 +509,7 @@ namespace hello {
 lib = ["hello-lib"]
 
 [link]
-system_target = ["hello-lib"]   # -lhello-lib
+targets = ["hello-lib"]   # -lhello-lib
 ```
 
 ### User's `src/main.cpp`:

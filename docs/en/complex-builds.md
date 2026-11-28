@@ -40,7 +40,7 @@ Building for a target platform or architecture **different from the host** you r
 - **Why it's out of scope**: toolchain detection is host-only (`detect_toolchain()` probes the host's compiler). There is no `--target`, no target triple, no sysroot, and packages install only for the host platform.
 - **What to do instead**: build natively on each target platform (a per-OS/per-arch CI matrix), or use CMake with a toolchain file for true cross-compilation.
 
-> `[link].system_target` links **system libraries** (`-lpthread`, `-lm`). Despite the name, it has nothing to do with cross-compilation targets.
+> `[link].targets` links **system libraries** (`-lpthread`, `-lm`). Despite the name, it has nothing to do with cross-compilation targets.
 
 ### 3. Programmable / custom build logic
 

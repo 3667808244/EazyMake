@@ -40,7 +40,7 @@ EazyMake 面向**单产物、声明式、中小型**的项目。只要越过这�
 - **为什么超出范围**：工具链检测仅宿主（`detect_toolchain()` 只探测宿主编译器）。没有 `--target`、没有 target triple、没有 sysroot，包也只按宿主平台安装。
 - **替代方案**：在每个目标平台原生构建（按 OS/架构的 CI 矩阵），或需要真正交叉编译时用 CMake + toolchain 文件。
 
-> `[link].system_target` 是链接**系统库**（`-lpthread`、`-lm`）。名字里带 target，但与交叉编译无关。
+> `[link].targets` 是链接**系统库**（`-lpthread`、`-lm`）。名字里带 target，但与交叉编译无关。
 
 ### 3. 可编程 / 自定义构建逻辑
 

@@ -29,7 +29,33 @@
 - **环境：** `EZMK_GLOBAL_CONFIG_DIR` / `EZMK_USER_CONFIG_DIR` / `XDG_CONFIG_HOME` 的配置目录解析。
 - **行为语义（1.5.0）：** `[project].name` 必填（缺失解析期报错）；三平台递归 watch；TOML 类型错误 fail-fast；`[settings].linker` 对 GCC/Clang 构建与测试链接生效。
 
+**v1.5.1 扩展：**
+
+- **配置：** `[link].targets`（系统库；旧 `system_target` 兼容并警告，2.0.0 移除）；`[settings].ci_mode`（`off` / `normal` / `jsonl`，大小写不敏感）。
+- **环境：** `EZMK_CI_MODE`，覆盖 `[settings].ci_mode`；未设置时回退配置。
+- **行为：** `normal` 拒绝隐式确认（显式 `-y` 仍确认）；`jsonl` 额外把 ezmk 自身日志输出为单行 JSON（`level` / `message`）。不新增 CLI 参数。
+
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
+
+## 1.5.1 (开发中) — targets 与 CI 模式
+
+> **状态：🚧 实施完成（2026-11-28；全量 1246/7972 / 8 跳过 / 0 失败；发布待执行）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；基线 1.5.0 全量 1243/7928。
+
+### 新增
+
+- `[settings].ci_mode`：`off` / `normal` / `jsonl`（大小写不敏感）；默认 `off`。
+- `EZMK_CI_MODE` 环境变量：覆盖 `[settings].ci_mode`；未设置时回退配置。
+- JSONL 日志：`jsonl` 模式下 ezmk 自身 info/warn/error/fatal 输出为单行 JSON，无 ANSI；编译器/链接器诊断保持原文。
+
+### 行为变更
+
+- `[link].system_target` 标记弃用：仍可读取并输出一次警告；新键 `[link].targets` 优先，二者同时存在时旧键忽略；2.0.0 移除。
+- CI `normal`/`jsonl` 下拒绝隐式交互确认；显式 `-y` 仍确认。Lua 权限询问在 CI 模式下按非交互拒绝。
+
+### 文档
+
+- docs/en|zh 的 cli、user_config、project_config、package_authoring、migrate-from-cmake、glossary 等同步 `targets` / `ci_mode`。
+- man/ezmk.1、man/ezmk.toml.5 同步；默认用户模板加入 `# ci_mode = "off"`。
 
 ## 1.5.0 (2026-11-15) — 用户/全局配置层
 

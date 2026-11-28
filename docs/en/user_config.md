@@ -51,6 +51,7 @@ Path rules:
 | `color_mode` | string | `"auto"` | `auto` / `off` / `16colors` / `256colors` / `truecolor` |
 | `color_theme` | string | `"default"` | Reserved; only `default` is accepted today |
 | `log_level` | string | `"info"` | `off` / `error` / `warn` / `info` / `debug`; `fatal` is never filtered |
+| `ci_mode` | string | `"off"` | CI mode: `off` / `normal` / `jsonl` (case-insensitive). `normal` denies implicit prompts (explicit `-y` still confirms); `jsonl` also emits one JSON object per log line. `EZMK_CI_MODE` overrides this key (1.5.1+) |
 | `compiler_output` | string | `"error"` | Successful compile diagnostics: `always` / `warning` / `error`. `error` keeps the pre-1.5.0-dev.9 behavior; failed compiles always show diagnostics |
 | `linker_output` | string | `"error"` | Successful link/archive diagnostics: `always` / `warning` / `error`. Failed links always show diagnostics |
 | `cxx` | string | empty | C++ compiler path; empty = `$CXX` / auto-detect. Relative paths resolve against the project root |

@@ -716,6 +716,23 @@ BCP 47\-style tags are normalized
 .B zh_CN.UTF\-8 ).
 Unknown variants fall back to the base language and then to English.
 .TP
+.B EZMK_CI_MODE
+CI mode:
+.BR off ,
+.BR normal ,
+or
+.BR jsonl
+(case\-insensitive; default
+.BR off ) .
+.B normal
+denies implicit prompts; explicit
+.B \-y
+still confirms.
+.B jsonl
+also emits one JSON object per log line.
+Overrides
+.BR [settings].ci_mode .
+.TP
 .B EZMK_GLOBAL_CONFIG_DIR
 Directory containing the global
 .BR config.toml .

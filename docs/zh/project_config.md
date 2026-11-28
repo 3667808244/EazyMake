@@ -162,7 +162,7 @@
 | `flags` | string[] | 否 | `[]` | 链接时添加的标志 |
 | `msvc_flags` | string[] | 否 | `[]` | **0.2.1+** MSVC 专用链接标志（不翻译，仅 MSVC 工具链时追加） |
 | `link_dirs` | string[] | 否 | `[]` | 链接时 `-L` 搜索路径，相对于项目根目录 |
-| `system_target` | string[] | 否 | `[]` | 需要链接的系统库（如 `"pthread"`、`"m"`） |
+| `targets` | string[] | 否 | `[]` | 需要链接的系统库（如 `"pthread"`、`"m"`）。旧键 `system_target` 仍可读取并警告（2.0.0 移除）；两者同时存在时 `targets` 优先（1.5.1+） |
 
 ---
 
@@ -555,7 +555,7 @@ export_objs = true
 flags = []
 msvc_flags = []
 link_dirs = []
-system_target = ["pthread"]
+targets = ["pthread"]
 
 [link.profile.release]
 flags = ["-flto"]

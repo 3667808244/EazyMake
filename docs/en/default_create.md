@@ -58,7 +58,7 @@ export_objs = true
 [link]
 flags = []
 link_dirs = []
-system_target = []
+targets = []
 
 [depends]
 lib = []

@@ -114,7 +114,7 @@ MY_STRING = "hello"
 [link]
 flags = ["-pthread"]              # 消费者的链接选项
 link_dirs = []                    # 额外的 -L 路径
-system_target = ["pthread"]       # -l 系统库
+targets = ["pthread"]       # -l 系统库
 
 [link.profile.release]            # 0.2.3+ profile 专属链接选项
 flags = ["-flto"]
@@ -471,7 +471,7 @@ namespace hello {
 lib = ["hello-lib"]
 
 [link]
-system_target = ["hello-lib"]   # -lhello-lib
+targets = ["hello-lib"]   # -lhello-lib
 ```
 
 ### 用户的 `src/main.cpp`：
