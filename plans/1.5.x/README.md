@@ -22,7 +22,7 @@
 | [1.5.0-pre.2](1.5.0-pre.2.md) | 发布前聚合收口（第二轮） | dev.8~dev.12 聚合复核 / pre.1 延后项裁定 / 文档与用户触达 / i18n / CHANGES / 发布流水线预检 / 发布门槛预核对 | dev.12 | ✅ 收口完成（2026-11-15；全量 1243/7928；CI `43700818244` 绿） |
 | [1.5.0](1.5.0.md) | 用户/全局配置层（正式版） | 聚合 dev.1~dev.12 + pre.1/pre.2；版本号 / CHANGES / tag / Release / 三渠道分发 | dev.12、pre.1、pre.2 | ✅ 已发布（2026-11-15；tag `v1.5.0`；1243/7928；winget PR #480904 待审批） |
 | [1.5.1](1.5.1.md) | `[link].targets` 重命名 + CI 模式 | `targets` 新键 + `system_target` 兼容；`EZMK_CI_MODE` / `[settings].ci_mode` / JSONL；`--ci` 弃用（不新增 `--ci-mode`） | 1.5.0 | ✅ 已发布（2026-11-28；tag `v1.5.1`；1246/7972；winget PR #491730 待审批） |
-| [1.5.2](1.5.2.md) | 仓库信任等级 | `no / normal / full` + `repo add --trust_level` + 安装决策矩阵 + CI 联动 | 1.5.1 | 🚧 发布准备（2026-11-29；1252/8027；版本号 1.5.2，tag/Release 待执行） |
+| [1.5.2](1.5.2.md) | 仓库信任等级 | `no / normal / full` + `repo add --trust_level` + 安装决策矩阵 + CI 联动 | 1.5.1 | ✅ 已发布（2026-11-29；tag `v1.5.2`；1252/8027；winget PR #492343 待审批） |
 | [1.5.3](1.5.3.md) | `src_dirs` / `include_dirs` glob | `*` / `?` / `**` / `[]`、目录/文件语义、pack/export/缓存对齐 | 1.5.2 | 📝 已立项（2026-11-28，待执行） |
 
 > **全量源代码审查**（pre.1 输入）：[1.5.0-pre.1-audit.md](1.5.0-pre.1-audit.md) —— 47 项（P1 4 / P2 23 / P3 20，无 P0）。
