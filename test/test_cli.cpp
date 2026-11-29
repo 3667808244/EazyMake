@@ -421,6 +421,15 @@ TEST_CASE("cli parse: repo add basic", "[cli]") {
     REQUIRE(args.repo_opts.scopes[0] == Scope::Project); // default
 }
 
+TEST_CASE("cli parse: repo add --trust_level (1.5.2)", "[cli][1.5.2]") {
+    auto args = TestArgs({"repo", "add", "https://github.com/user/repo.git",
+                          "--trust_level", "FULL"}).parse();
+    REQUIRE(args.cmd == Command::RepoAdd);
+    REQUIRE(args.repo_opts.trust_level == "FULL");
+    auto def = TestArgs({"repo", "add", "https://github.com/user/repo.git"}).parse();
+    REQUIRE(def.repo_opts.trust_level == "normal");
+}
+
 TEST_CASE("cli parse: repo add with --name", "[cli]") {
     auto args = TestArgs({"repo", "add",
                           "https://github.com/user/repo.git",

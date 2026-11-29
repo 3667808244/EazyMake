@@ -150,6 +150,7 @@ struct RepoOptions {
     std::string url;               // for add: git URL or local path
     std::string name;              // for add (--name override) / for remove
     std::string branch = "main";   // for add (--branch)
+    std::string trust_level = "normal"; // for add (--trust_level; 1.5.2+)
 };
 
 struct CliArgs {

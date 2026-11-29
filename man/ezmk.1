@@ -568,6 +568,28 @@ from the URL.
 .B repo add
 only: check out this branch, tag or commit of a git repository.
 .TP
+.BR \-\-trust_level " \fIlevel\fR"
+.B repo add
+only: repository trust level
+.BR no ,
+.B normal
+(default) or
+.BR full .
+.B no
+asks for every package and
+.B \-y
+does not bypass it;
+.B normal
+auto-installs
+.B .zip
+/
+.B .tar.gz
+/
+.B .tgz
+archives that have a sha256 in the index;
+.B full
+auto-installs everything. CI modes refuse whatever they would have prompted for.
+.TP
 .BR \-v ", " \-\-verbose
 Print detailed progress for every package and repository command.
 .SS Workspace options

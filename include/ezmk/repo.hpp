@@ -11,12 +11,21 @@ namespace fs = std::filesystem;
 
 // ---- Data types ----
 
+// 1.5.2: repository trust level. Normal (default) auto-installs verifiable
+// zip/tar.gz archives; No asks for every package; Full installs everything.
+enum class TrustLevel { No, Normal, Full };
+
+// Parse/format the wire values "no" / "normal" / "full" (case-insensitive).
+TrustLevel parse_trust_level(std::string_view text);
+std::string_view trust_level_name(TrustLevel level);
+
 struct RepoEntry {
     std::string name;        // repo identifier
     std::string url;         // git clone URL or local path
     std::string type = "git"; // "git" or "local"
     std::string branch = "main";
     std::string last_update; // ISO 8601 timestamp
+    TrustLevel trust_level = TrustLevel::Normal;  // 1.5.2+
 };
 
 // ---- Path resolution ----
@@ -68,6 +77,7 @@ struct PkgSearchResult {
     std::string sha256;      // from index.toml, empty if not provided
     std::string version;     // 0.2.3+: version from index.toml
     std::string repo_name;   // 0.2.5+: source repo name
+    TrustLevel trust_level = TrustLevel::Normal;  // 1.5.2+ source repo trust
 };
 
 // Search registered repos (in scope order) for a package by name.

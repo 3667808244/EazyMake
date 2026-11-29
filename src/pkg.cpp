@@ -392,6 +392,67 @@ bool url_integrity_confirm(const std::string& url, bool has_sha256, bool assume_
     return true;
 }
 
+// 1.5.2: pure trust matrix. Full always auto; No always asks (and is refused
+// in CI); Normal auto-installs only a verifiable zip/tar.gz with sha256 and
+// asks/refuses otherwise.
+RepoTrustAction decide_repo_trust(repo::TrustLevel level, bool auto_archive,
+                                  bool ci_mode) {
+    if (level == repo::TrustLevel::Full) return RepoTrustAction::Auto;
+    if (level == repo::TrustLevel::No) {
+        return ci_mode ? RepoTrustAction::Deny : RepoTrustAction::Ask;
+    }
+    if (auto_archive) return RepoTrustAction::Auto;
+    return ci_mode ? RepoTrustAction::Deny : RepoTrustAction::Ask;
+}
+
+namespace {
+struct TrustGateResult {
+    bool allowed = false;
+    bool prompted = false;  // a trust prompt was shown (skip a second integrity prompt)
+    bool full = false;      // Full level: never prompt for missing sha256 either
+};
+
+bool is_auto_trusted_archive(const fs::path& p, std::string_view sha256) {
+    if (sha256.empty() || fs::is_directory(p)) return false;
+    std::string name = p.filename().string();
+    for (char& c : name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    auto ends = [&](std::string_view suffix) {
+        return name.size() >= suffix.size() &&
+               name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+    };
+    return ends(".zip") || ends(".tar.gz") || ends(".tgz");
+}
+
+TrustGateResult repo_trust_gate(repo::TrustLevel level, const std::string& pkg,
+                                const std::string& repo_name,
+                                const fs::path& archive,
+                                std::string_view sha256, bool assume_yes) {
+    const bool ci = config::runtime_config().settings.ci_mode != config::CiMode::Off;
+    const std::string level_name(repo::trust_level_name(level));
+    auto deny_ci = [&]() {
+        util::fatal(ezmk::i18n::fmt(ezmk::i18n::I18nKey::pkg_trust_denied_ci,
+                                    {{"pkg", pkg}, {"repo", repo_name},
+                                     {"level", level_name}}));
+    };
+    const bool auto_archive = is_auto_trusted_archive(archive, sha256);
+    const auto action = decide_repo_trust(level, auto_archive, ci);
+    if (action == RepoTrustAction::Auto) {
+        return {true, false, level == repo::TrustLevel::Full};
+    }
+    if (action == RepoTrustAction::Deny) deny_ci();
+    std::string msg = ezmk::i18n::fmt(ezmk::i18n::I18nKey::pkg_trust_confirm,
+                                      {{"pkg", pkg}, {"repo", repo_name},
+                                       {"level", level_name}});
+    // -y must not bypass a No-trust repo; for Normal it is an explicit consent.
+    const bool assume = (level == repo::TrustLevel::No) ? false : assume_yes;
+    if (!confirm(msg, assume)) {
+        util::info(ezmk::i18n::I18nKey::install_cancelled);
+        return {false, true, false};
+    }
+    return {true, true, false};
+}
+} // namespace
+
 fs::path detect_install_script(const fs::path& pkg_root,
                                 std::string_view basename) {
     auto script_dir = pkg_root / "script";
@@ -2092,6 +2153,8 @@ InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
     std::string prov_kind;    // "url" / "local" / "repo"
     std::string prov_source;  // URL, local path or repo name
     bool source_is_repo = false;  // 1.5.0-dev.12 (A-04): repo index hash policy
+    bool repo_trust_prompted = false;  // 1.5.2: gate already asked about this repo pkg
+    bool repo_trust_full = false;      // 1.5.2: Full trust skips the sha256 prompt
 
     if (is_url) {
         prov_kind = "url";
@@ -2189,6 +2252,20 @@ InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
             }
             util::info(ezmk::i18n::I18nKey::found_in_repo, {{"path", archive_path.string()}});
 
+            // 1.5.2: repo-level trust gate. Applies to explicit installs and
+            // transitive auto-installs alike; local/URL sources never reach here.
+            // --locked without an archive hash fails in the integrity check
+            // below; do not show a trust prompt first.
+            if (!(locked && expected_sha256.empty() &&
+                  !fs::is_directory(archive_path))) {
+                auto trust = repo_trust_gate(search_result.trust_level, pkg_file,
+                                             prov_source, archive_path,
+                                             expected_sha256, assume_yes);
+                if (!trust.allowed) return InstallOutcome::Cancelled;
+                repo_trust_prompted = trust.prompted;
+                repo_trust_full = trust.full;
+            }
+
             // 1.2.4: directory package — the repo's `file` points at a directory
             // (index `type = "dir"`, or a bare directory path). Reuse the dev.7
             // directory-install path; a directory has no archive, so SHA-256
@@ -2217,7 +2294,9 @@ InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
             ezmk::i18n::I18nKey::pkg_repo_missing_sha256,
             {{"pkg", pkg_file}, {"repo", prov_source}});
         util::warn(msg);
-        if (!confirm(msg, assume_yes)) {
+        // The trust gate already asked for Normal/No (and Full auto-installs
+        // everything); do not ask the same package twice.
+        if (!repo_trust_full && !repo_trust_prompted && !confirm(msg, assume_yes)) {
             util::info(ezmk::i18n::I18nKey::install_cancelled);
             return InstallOutcome::Cancelled;
         }

@@ -121,6 +121,16 @@ std::vector<RepoEntry> parse_repo_list_toml(const fs::path& path) {
             if (auto v = (*tbl)["type"].value<std::string>())  e.type = *v;
             if (auto v = (*tbl)["branch"].value<std::string>()) e.branch = *v;
             if (auto v = (*tbl)["last_update"].value<std::string>()) e.last_update = *v;
+            if (auto v = (*tbl)["trust_level"].value<std::string>()) {
+                // Legacy TOML is a tolerant read: an unknown value must not
+                // discard the whole registry, so warn and fall back to normal.
+                try {
+                    e.trust_level = parse_trust_level(*v);
+                } catch (const std::exception& ex) {
+                    util::warn(std::string("repo '") + e.name +
+                               "': ignoring " + ex.what() + " — using normal");
+                }
+            }
 
             if (admit_entry(e)) entries.push_back(std::move(e));
         }
@@ -152,6 +162,9 @@ std::vector<RepoEntry> parse_repo_list_json(const fs::path& path) {
             // writer); a local repo comes back with branch == "main".
             e.branch = r.value("branch", "");
             e.last_update = r.value("last_update", "");
+            // 1.5.2: optional; missing means normal. An unknown value is a
+            // registry error (fail loud, like other malformed list.json data).
+            e.trust_level = parse_trust_level(r.value("trust_level", "normal"));
 
             if (admit_entry(e)) entries.push_back(std::move(e));
         }
@@ -166,6 +179,27 @@ std::vector<RepoEntry> parse_repo_list_json(const fs::path& path) {
 }
 
 } // namespace
+
+TrustLevel parse_trust_level(std::string_view text) {
+    std::string v(text);
+    for (char& c : v) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
+    if (v == "no") return TrustLevel::No;
+    if (v == "normal") return TrustLevel::Normal;
+    if (v == "full") return TrustLevel::Full;
+    throw std::runtime_error("invalid trust_level value '" + std::string(text) +
+                             "' (expected no|normal|full)");
+}
+
+std::string_view trust_level_name(TrustLevel level) {
+    switch (level) {
+    case TrustLevel::No: return "no";
+    case TrustLevel::Normal: return "normal";
+    case TrustLevel::Full: return "full";
+    }
+    return "normal";
+}
 
 std::vector<RepoEntry> load_repo_list(cli::Scope scope) {
     auto json_path = repo_list_path(scope);
@@ -211,6 +245,7 @@ void save_repo_list(cli::Scope scope, const std::vector<RepoEntry>& entries) {
         if (e.type == "git") {
             r["branch"] = e.branch;
         }
+        r["trust_level"] = trust_level_name(e.trust_level);
         r["last_update"] = e.last_update;
         repos.push_back(std::move(r));
     }
@@ -518,6 +553,7 @@ void add(const cli::RepoOptions& opts) {
 
     RepoEntry entry;
     entry.name = repo_name;
+    entry.trust_level = parse_trust_level(opts.trust_level);
 
     if (util::is_git_url(opts.url)) {
         entry.type = "git";
@@ -705,6 +741,7 @@ void list(const std::vector<cli::Scope>& scopes) {
                 } else {
                     line << " (local)";
                 }
+                line << " [" << trust_level_name(e.trust_level) << "]";
                 if (!e.last_update.empty()) {
                     line << "  " << e.last_update;
                 }
@@ -750,6 +787,8 @@ void info(std::string_view name, const std::vector<cli::Scope>& scopes) {
                             + ": " + e.url);
             util::info_line(ezmk::i18n::get(ezmk::i18n::I18nKey::repo_info_type)
                             + ": " + e.type);
+            util::info_line(ezmk::i18n::get(ezmk::i18n::I18nKey::repo_info_trust)
+                            + ": " + std::string(trust_level_name(e.trust_level)));
             if (e.type == "git") {
                 util::info_line(ezmk::i18n::get(ezmk::i18n::I18nKey::repo_info_branch)
                                 + ": " + e.branch);
@@ -827,6 +866,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
         std::string sha256;
         std::string repo_name;
         int scope_index; // 0=project, 1=user, 2=global
+        TrustLevel trust_level;
     };
     std::vector<Match> matches;
     int repos_searched = 0;
@@ -850,7 +890,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
                 util::file_exists(result.archive_path)) {
                 matches.push_back({result.version, result.archive_path,
                                    result.sha256, result.repo_name,
-                                   static_cast<int>(si)});
+                                   static_cast<int>(si), e.trust_level});
             }
         }
     }
@@ -876,7 +916,8 @@ PkgSearchResult search_package(std::string_view pkg_name,
                     {"count", std::to_string(repos_searched)}}));
     }
 
-    return {best->archive_path, best->sha256, best->version, best->repo_name};
+    return {best->archive_path, best->sha256, best->version, best->repo_name,
+            best->trust_level};
 }
 
 // 0.9.6+ — Version-constrained variant.
@@ -894,6 +935,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
         std::string sha256;
         std::string repo_name;
         int scope_index;
+        TrustLevel trust_level;
     };
     std::vector<Match> matches;
     int repos_searched = 0;
@@ -917,7 +959,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
                 util::file_exists(result.archive_path)) {
                 matches.push_back({result.version, result.archive_path,
                                    result.sha256, result.repo_name,
-                                   static_cast<int>(si)});
+                                   static_cast<int>(si), e.trust_level});
             }
         }
     }
@@ -996,7 +1038,8 @@ PkgSearchResult search_package(std::string_view pkg_name,
                     {"count", std::to_string(repos_searched)}}));
     }
 
-    return {best->archive_path, best->sha256, best->version, best->repo_name};
+    return {best->archive_path, best->sha256, best->version, best->repo_name,
+            best->trust_level};
 }
 
 } // namespace ezmk::repo

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include "ezmk/cli.hpp"
 #include "ezmk/config.hpp"
+#include "ezmk/repo.hpp"
 #include "ezmk/toolchain.hpp"
 
 namespace ezmk::pkg {
@@ -28,6 +29,11 @@ std::vector<fs::path> pkg_search_dirs(const std::vector<cli::Scope>& scopes);
 // 1.4.2 F-29: the returned outcome distinguishes a completed install from a
 // user-cancelled one — `update_all` must not count a cancelled install as
 // updated. Hard failures still surface as ezmk::fatal_error / std::exception.
+// 1.5.2: repository trust decision (pure; exposed for the matrix tests).
+enum class RepoTrustAction { Auto, Ask, Deny };
+RepoTrustAction decide_repo_trust(repo::TrustLevel level, bool auto_archive,
+                                  bool ci_mode);
+
 enum class InstallOutcome { Ok, Cancelled };
 InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
                        std::string_view expected_sha256 = {},

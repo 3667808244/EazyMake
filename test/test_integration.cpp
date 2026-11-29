@@ -2626,6 +2626,47 @@ TEST_CASE("integration: mutual deps stop auto-install recursion (dev.11)", "[int
     REQUIRE((r.out + r.err).find("circular") != std::string::npos);
 }
 
+// 1.5.2: repo-level trust is persisted, displayed, and enforced in CI:
+// --trust_level no refuses the package before any archive handling.
+TEST_CASE("integration: repo trust_level no refuses in CI (1.5.2)",
+          "[integration][1.5.2]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    EnvGuard lang("EZMK_LANG", "en");
+    TempDir tmp;
+    {
+        ProcResult r = run_ezmk(
+            "project new trustapp --disable-git-init --disable-gitignore", tmp.path);
+        REQUIRE(r.exit_code == 0);
+    }
+    fs::path proj = tmp.path / "trustapp";
+    fs::path repo_dir = tmp.path / "trustrepo";
+    fs::create_directories(repo_dir);
+    file_write(repo_dir / "trustpkg-1.0.0.tar.gz", "not a real archive");
+    file_write(repo_dir / "index.toml",
+        "[repo]\nname = \"trustrepo\"\n\n"
+        "[[packages]]\nname = \"trustpkg\"\nversion = \"1.0.0\"\n"
+        "file = \"trustpkg-1.0.0.tar.gz\"\n"
+        "sha256 = \"0000000000000000000000000000000000000000000000000000000000000000\"\n");
+
+    ProcResult ra = run_ezmk("repo add -p \"" + repo_dir.string() +
+                             "\" --trust_level no", proj);
+    INFO("repo add stderr: " << ra.err);
+    REQUIRE(ra.exit_code == 0);
+
+    ProcResult list = run_ezmk("repo list -p", proj);
+    INFO("repo list stderr: " << list.err);
+    REQUIRE(list.err.find("[no]") != std::string::npos);
+
+    EnvGuard ci("EZMK_CI_MODE", "normal");
+    ProcResult inst = run_ezmk("pkg install trustpkg -p -y", proj);
+    INFO("install stderr: " << inst.err);
+    INFO("install stdout: " << inst.out);
+    REQUIRE(inst.exit_code != 0);
+    REQUIRE((inst.out + inst.err).find("CI mode refuses") != std::string::npos);
+}
+
 // 1.5.0-dev.12 (A-04): a repo package whose index.toml omits sha256 cannot be
 // verified. Install must warn (confirmation auto-accepted by -y) instead of
 // silently skipping integrity checks; a repo-supplied .sha256 sidecar is not

@@ -340,6 +340,7 @@ _ezmk_repo_add() {
         '(-p -u -g)-g[Global scope]' \
         '--name[Repository name override]:name:' \
         '--branch[Git branch to track]:branch:("main" "master" "stable" "develop")' \
+        '--trust_level[Repository trust level]:level:(no normal full)' \
         '1:git URL or local path:_files -/'
 }
 

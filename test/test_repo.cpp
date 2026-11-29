@@ -151,12 +151,14 @@ TEST_CASE("load_repo_list + save_repo_list: round-trip", "[repo]") {
     e1.type = "git";
     e1.branch = "main";
     e1.last_update = "2026-06-22T12:00:00Z";
+    e1.trust_level = TrustLevel::Full;
     entries.push_back(e1);
     RepoEntry e2;
     e2.name = "local-dev";
     e2.url = "E:/packages/my-dev-repo";
     e2.type = "local";
     e2.last_update = "2026-06-22T10:00:00Z";
+    e2.trust_level = TrustLevel::No;
     entries.push_back(e2);
 
     save_repo_list(Scope::Project, entries);
@@ -169,10 +171,46 @@ TEST_CASE("load_repo_list + save_repo_list: round-trip", "[repo]") {
     REQUIRE(loaded[0].type == "git");
     REQUIRE(loaded[0].branch == "main");
     REQUIRE(loaded[0].last_update == "2026-06-22T12:00:00Z");
+    REQUIRE(loaded[0].trust_level == TrustLevel::Full);
     REQUIRE(loaded[1].name == "local-dev");
     REQUIRE(loaded[1].url == "E:/packages/my-dev-repo");
     REQUIRE(loaded[1].type == "local");
     REQUIRE(loaded[1].last_update == "2026-06-22T10:00:00Z");
+    REQUIRE(loaded[1].trust_level == TrustLevel::No);
+}
+
+// 1.5.2: wire values are case-insensitive; unknown values are rejected.
+TEST_CASE("parse_trust_level: case-insensitive values (1.5.2)", "[repo][1.5.2]") {
+    REQUIRE(parse_trust_level("no") == TrustLevel::No);
+    REQUIRE(parse_trust_level("NO") == TrustLevel::No);
+    REQUIRE(parse_trust_level("Normal") == TrustLevel::Normal);
+    REQUIRE(parse_trust_level("FULL") == TrustLevel::Full);
+    REQUIRE_THROWS_AS(parse_trust_level("bogus"), std::runtime_error);
+    REQUIRE(trust_level_name(TrustLevel::No) == "no");
+    REQUIRE(trust_level_name(TrustLevel::Normal) == "normal");
+    REQUIRE(trust_level_name(TrustLevel::Full) == "full");
+}
+
+TEST_CASE("load_repo_list: missing trust_level defaults to normal (1.5.2)",
+          "[repo][1.5.2]") {
+    TempDir tmp;
+    CwdGuard cwd;
+    fs::create_directories(repo_list_path(Scope::Project).parent_path());
+    ezmk::util::file_write(repo_list_path(Scope::Project),
+        R"({"version":1,"repos":[{"name":"r","url":"u","type":"git","branch":"main","last_update":""}]})");
+    auto entries = load_repo_list(Scope::Project);
+    REQUIRE(entries.size() == 1);
+    REQUIRE(entries[0].trust_level == TrustLevel::Normal);
+}
+
+TEST_CASE("load_repo_list: unknown trust_level is a registry error (1.5.2)",
+          "[repo][1.5.2]") {
+    TempDir tmp;
+    CwdGuard cwd;
+    fs::create_directories(repo_list_path(Scope::Project).parent_path());
+    ezmk::util::file_write(repo_list_path(Scope::Project),
+        R"({"version":1,"repos":[{"name":"r","url":"u","type":"git","branch":"main","trust_level":"bogus"}]})");
+    REQUIRE_THROWS_AS(load_repo_list(Scope::Project), std::runtime_error);
 }
 
 // ===================================================================
@@ -186,6 +224,7 @@ TEST_CASE("RepoEntry: default values", "[repo]") {
     REQUIRE(e.type == "git");
     REQUIRE(e.branch == "main");
     REQUIRE(e.last_update.empty());
+    REQUIRE(e.trust_level == TrustLevel::Normal);
 }
 
 TEST_CASE("RepoEntry: assigned values", "[repo]") {
