@@ -146,6 +146,7 @@ Entries with `type = "local"` do not write `branch`.
 | `url`         | git clone URL (`type = "git"`) or local directory path (`type = "local"`) |
 | `type`        | `"git"` or `"local"`                                                 |
 | `branch`      | Tracked branch, valid when `type = "git"`, default `main`            |
+| `trust_level` | Repository trust (`no` / `normal` / `full`, 1.5.2+); missing = `normal` |
 | `last_update` | For `type = "git"`, the commit time of the tracked branch's latest commit (`git log -1 --format=%cI`); for `type = "local"`, the wall-clock time of the last `update`. A pull that brings no new commits leaves the value unchanged |
 
 - **Format and migration (1.4.5+)**: `list.json` (JSON). The pre-1.4.5 `list.toml` is still readable and is migrated automatically on the next `repo add/remove/update` (the old file is then deleted). After downgrading to 1.4.4 or earlier the registry shows up empty (installed packages are unaffected; re-running `ezmk repo add` restores it).
@@ -175,7 +176,7 @@ For `type = "local"` repositories, there is no `.cache/` directory — the local
 Register a new repository and clone it to the local cache.
 
 ```
-ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>]
+ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>] [--trust_level <no|normal|full>]
 ```
 
 | Parameter           | Description                                                                 |
@@ -186,6 +187,7 @@ ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>]
 | `<url>`             | git clone URL (e.g. `https://github.com/user/repo.git`) or local directory path |
 | `--name <name>`     | Repository name (optional). If omitted, inferred from URL: last path segment, `.git` stripped |
 | `--branch <branch>` | Branch to track, git repos only, default `main`                             |
+| `--trust_level <no\|normal\|full>` | Repository trust (1.5.2+), default `normal`. `no` asks for every package (`-y` does not bypass); `normal` auto-installs zip/tar.gz with an index sha256 and asks otherwise; `full` auto-installs everything |
 
 **Examples**:
 
@@ -195,6 +197,9 @@ ezmk repo add git@github.com:user/ezmk-repo.git
 
 # Register with custom name and branch
 ezmk repo add -u https://github.com/example/repo.git --name community --branch stable
+
+# Mark a third-party repo as untrusted (ask for every package)
+ezmk repo add -u https://github.com/example/repo.git --trust_level no
 
 # Register a local directory (for development/debugging)
 ezmk repo add -p E:/packages/my-dev-repo --name local-dev

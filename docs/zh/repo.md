@@ -135,6 +135,7 @@ file = "packages/mylib/"
 | `url`         | git clone URL（`type = "git"`）或本地目录路径（`type = "local"`） |
 | `type`        | `"git"` 或 `"local"`                                              |
 | `branch`      | 跟踪的分支，`type = "git"` 时有效，默认 `main`                    |
+| `trust_level` | 仓库信任等级（`no` / `normal` / `full`，1.5.2+）；缺省 = `normal` |
 | `last_update` | `type = "git"` 时为被跟踪分支最新 commit 的时间（`git log -1 --format=%cI`）；`type = "local"` 时为最后一次 `update` 的墙钟时间。pull 未带来新提交时该值不变 |
 
 - **格式与迁移（1.4.5+）**：`list.json`（JSON）。1.4.5 之前的 `list.toml` 仍可读取，并在下次 `repo add/remove/update` 时自动迁移（旧文件随即删除）。降级到 1.4.4 及更早版本后注册表会显示为空（已安装的包不受影响，重新 `ezmk repo add` 即可恢复）。
@@ -162,7 +163,7 @@ file = "packages/mylib/"
 注册一个新仓库，并 clone 到本地缓存。
 
 ```
-ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>]
+ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>] [--trust_level <no|normal|full>]
 ```
 
 | 参数                | 说明                                                                 |
@@ -173,6 +174,7 @@ ezmk repo add [-p|-u|-g] <url> [--name <name>] [--branch <branch>]
 | `<url>`             | git clone URL（如 `https://github.com/user/repo.git`）或本地目录路径 |
 | `--name <name>`     | 仓库名称（可选）。省略时从 URL 推断：取路径末尾，去掉 `.git`         |
 | `--branch <branch>` | 跟踪的分支，仅对 git 仓库有效，默认 `main`                           |
+| `--trust_level <no\|normal\|full>` | 仓库信任等级（1.5.2+），默认 `normal`。`no` 逐包询问（`-y` 不越过）；`normal` 自动安装带 index sha256 的 zip/tar.gz，其他询问；`full` 全部自动 |
 
 **示例**：
 
@@ -182,6 +184,9 @@ ezmk repo add git@github.com:user/ezmk-repo.git
 
 # 注册并自定义名称和分支
 ezmk repo add -u https://github.com/example/repo.git --name community --branch stable
+
+# 第三方仓库设为非信任（逐包询问）
+ezmk repo add -u https://github.com/example/repo.git --trust_level no
 
 # 注册本地目录（开发调试用）
 ezmk repo add -p E:/packages/my-dev-repo --name local-dev

@@ -29,6 +29,11 @@
 - **环境：** `EZMK_GLOBAL_CONFIG_DIR` / `EZMK_USER_CONFIG_DIR` / `XDG_CONFIG_HOME` 的配置目录解析。
 - **行为语义（1.5.0）：** `[project].name` 必填（缺失解析期报错）；三平台递归 watch；TOML 类型错误 fail-fast；`[settings].linker` 对 GCC/Clang 构建与测试链接生效。
 
+**v1.5.2 扩展：**
+
+- **仓库：** 注册表新增可选 `trust_level`（`no` / `normal` / `full`，默认 `normal`）；`repo add --trust_level` 设置。
+- **安装：** 按仓库等级自动安装/确认/拒绝；CI 模式 fail-closed；`-y` 不越过 `no`。
+
 **v1.5.1 扩展：**
 
 - **配置：** `[link].targets`（系统库；旧 `system_target` 兼容并警告，2.0.0 移除）；`[settings].ci_mode`（`off` / `normal` / `jsonl`，大小写不敏感）。
@@ -36,6 +41,25 @@
 - **行为：** `normal` 拒绝隐式确认（显式 `-y` 仍确认）；`jsonl` 额外把 ezmk 自身日志输出为单行 JSON（`level` / `message`）。不新增 CLI 参数。
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
+
+## 1.5.2 (开发中) — 仓库信任等级
+
+> **状态：🚧 实施完成（2026-11-29；全量 1252/8027 / 8 跳过 / 0 失败；发布待执行）** —— 详细设计见 [plans/1.5.x/1.5.2.md](plans/1.5.x/1.5.2.md)；基线 1.5.1 全量 1246/7972。
+
+### 新增
+
+- 每个仓库可选 `trust_level`（`no` / `normal` / `full`，默认 `normal`）；`list.json` 缺字段按 normal，旧 `list.toml` 同样兼容。
+- `ezmk repo add --trust_level=no|normal|full`；`repo list` 显示等级，`repo info` 显示 Trust level；`repo update` 保留等级。
+- 安装决策矩阵：`no` 逐包询问（`-y` 不越过）；`normal` 自动安装带 index sha256 的 zip/tar.gz/tgz，其他询问；`full` 全部自动。CI 模式下，本应询问的路径改为拒绝。
+
+### 行为变更
+
+- 现有仓库缺少 `trust_level` 时按 `normal`：带 sha256 的 zip/tar.gz 包由逐次确认变为自动安装；需要逐包确认的仓库请设为 `no`。
+- 本地归档/目录、URL 直装不套用仓库等级，沿用现有确认/`-y` 语义。
+
+### 文档
+
+- docs/en|zh 的 repo/pkg/cli、man/ezmk.1、res/ezmk.zsh、CHANGES 同步。
 
 ## 1.5.1 (2026-11-28) — targets 与 CI 模式
 

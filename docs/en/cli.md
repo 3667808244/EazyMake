@@ -395,7 +395,7 @@ See [`pkg.md`](pkg.md) for the package format and dependency resolution.
 
 | Command | Description |
 |---|---|
-| `ezmk repo add [scope] <git_url\|path> [--name <n>] [--branch <b>]` | Register and clone |
+| `ezmk repo add [scope] <git_url\|path> [--name <n>] [--branch <b>] [--trust_level <no\|normal\|full>]` | Register and clone |
 | `ezmk repo remove [scope] <name>` | Unregister and delete cache |
 | `ezmk repo update [scope] [<name>]` | `git pull` to refresh (all if `<name>` omitted) |
 | `ezmk repo list [scope]` | List registered repos |

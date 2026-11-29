@@ -326,7 +326,7 @@ workspace = ["strutil"]           # 兄弟成员（末段或完整相对路径�
 
 | 命令 | 描述 |
 |---|---|
-| `ezmk repo add [scope] <git_url\|path> [--name <n>] [--branch <b>]` | 注册并克隆仓库 |
+| `ezmk repo add [scope] <git_url\|path> [--name <n>] [--branch <b>] [--trust_level <no\|normal\|full>]` | 注册并克隆仓库 |
 | `ezmk repo remove [scope] <name>` | 取消注册并删除缓存 |
 | `ezmk repo update [scope] [<name>]` | `git pull` 刷新（省略 `<name>` 则刷新全部） |
 | `ezmk repo list [scope]` | 列出已注册仓库 |
