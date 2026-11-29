@@ -1,6 +1,6 @@
 # EazyMake 1.5.2 执行计划
 
-> **状态：🚧 实施完成（2026-11-29；全量 **1252 / 8027 / 8 跳过 / 0 失败**；发布阶段待执行）** —— 详细设计见 [plans/1.5.x/1.5.2.md](plans/1.5.x/1.5.2.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.1 已发布（tag v1.5.1；全量 1246/7972）。
+> **状态：🚧 发布准备（2026-11-29；全量 **1252 / 8027 / 8 跳过 / 0 失败**；版本号已置 1.5.2，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.2.md](plans/1.5.x/1.5.2.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.1 已发布（tag v1.5.1；全量 1246/7972）。
 >
 > **回归基线**：1.5.1 全量 test-all（EZMK_TEST_OFFLINE=1）**1246 / 7972 / 8 跳过 / 0 失败**；本版不得低于该基线。
 >
@@ -34,8 +34,8 @@
 
 ### 阶段四：发布（P0，待阶段三通过）
 
-- [ ] `build.sh` fallback → 1.5.2；构建重新生成 version.hpp
-- [ ] CHANGES 1.5.2 聚合条目 + 发布说明
+- [x] `build.sh` fallback → 1.5.2；构建重新生成 version.hpp（`ezmk version` → 1.5.2）
+- [x] CHANGES 1.5.2 聚合条目 + 发布说明
 - [ ] 提交 release: 1.5.2 并 push；CI 绿
 - [ ] tag v1.5.2 + GitHub Release（核对资产/man/digest/`ezmk version`）
 - [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
