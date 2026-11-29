@@ -128,6 +128,24 @@ A `script/` directory may be placed at the package root, containing install life
 > sandbox-safe, replacing the separate `.sh` / `.ps1` / `.bat` fallbacks. The shell
 > variants stay for legacy packages that have not migrated.
 
+### Repository trust levels (1.5.2+)
+
+Each registered repository has a trust level, set with
+`ezmk repo add --trust_level=no|normal|full` (default `normal`). It applies to
+`pkg install` by package name and to automatic dependency installs; local
+archives/directories and URL installs keep their existing confirmation flow.
+
+| Trust | Normal mode | CI mode (`normal`/`jsonl`) |
+|---|---|---|
+| `no` | Ask for every package; `-y` does **not** bypass | Refuse every package |
+| `normal` | Auto-install `*.zip` / `*.tar.gz` / `*.tgz` with an index sha256; ask otherwise | Auto-install that set; refuse the rest |
+| `full` | Auto-install everything | Auto-install everything |
+
+A missing `trust_level` in `list.json` (or legacy `list.toml`) means
+`normal`. The CI mode itself is selected by `EZMK_CI_MODE` or
+`[settings].ci_mode` (1.5.1+); `jsonl` changes only the log format, not the
+security decision.
+
 **Execution flow**:
 1. Extract package to temporary directory
 2. Detect and execute `preinstall` script (if present):

@@ -122,6 +122,22 @@ utils 工具包（`type = "utils"`，详见 [`utils.md`](utils.md)）：
 
 > **为什么优先使用 `.lua` 钩子？** 一份 Lua 脚本即可跨平台运行且沙箱安全，替代各自独立的 `.sh` / `.ps1` / `.bat` 脚本。Shell 变体保留给尚未迁移的旧包作为兼容。
 
+### 仓库信任等级（1.5.2+）
+
+每个已注册仓库都有信任等级，通过
+`ezmk repo add --trust_level=no|normal|full` 设置（默认 `normal`）。它作用于
+按包名执行的 `pkg install` 以及依赖自动安装；本地归档/目录、URL 直装沿用原有确认流程。
+
+| 等级 | 普通模式 | CI 模式（`normal`/`jsonl`） |
+|---|---|---|
+| `no` | 每个包都询问；`-y` **不**越过 | 全部拒绝 |
+| `normal` | 带 index sha256 的 `*.zip` / `*.tar.gz` / `*.tgz` 自动安装，其他询问 | 上述集合自动，其他拒绝 |
+| `full` | 全部自动安装 | 全部自动安装 |
+
+`list.json`（或旧 `list.toml`）缺少 `trust_level` 时按 `normal`。CI 模式由
+`EZMK_CI_MODE` 或 `[settings].ci_mode` 选择（1.5.1+）；`jsonl` 只改变日志格式，
+不改变安全决策。
+
 **执行流程**：
 1. 解压包到临时目录
 2. 检测并执行 `preinstall` 脚本（若存在）：
