@@ -1263,3 +1263,31 @@ TEST_CASE("is_git_install_source: plain names and local paths never match", "[pk
     REQUIRE_FALSE(is_git_install_source("/abs/path/repo.git"));
     REQUIRE_FALSE(is_git_install_source("\\abs\\path\\repo.git"));
 }
+
+// 1.5.2: repository trust decision matrix.
+TEST_CASE("repo trust matrix: level x auto-archive x CI (1.5.2)",
+          "[pkg][1.5.2]") {
+    using ezmk::repo::TrustLevel;
+    using ezmk::pkg::RepoTrustAction;
+    // Full: always auto, even in CI / without a verifiable archive.
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Full, false, false) ==
+            RepoTrustAction::Auto);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Full, false, true) ==
+            RepoTrustAction::Auto);
+    // No: ask normally; refuse in CI; -y is handled by the caller, not here.
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::No, false, false) ==
+            RepoTrustAction::Ask);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::No, true, false) ==
+            RepoTrustAction::Ask);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::No, false, true) ==
+            RepoTrustAction::Deny);
+    // Normal: auto only for a verifiable archive; otherwise ask/refuse.
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Normal, true, false) ==
+            RepoTrustAction::Auto);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Normal, true, true) ==
+            RepoTrustAction::Auto);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Normal, false, false) ==
+            RepoTrustAction::Ask);
+    REQUIRE(ezmk::pkg::decide_repo_trust(TrustLevel::Normal, false, true) ==
+            RepoTrustAction::Deny);
+}

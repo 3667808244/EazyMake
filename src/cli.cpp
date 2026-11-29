@@ -823,6 +823,7 @@ namespace ezmk::cli
             std::vector<OptionSpec> spec = {
                 {'\0', "name", true},
                 {'\0', "branch", true},
+                {'\0', "trust_level", true},
             };
             add_scope_specs(spec);
             add_verbose_spec(spec);
@@ -841,6 +842,8 @@ namespace ezmk::cli
                 opts.name = *n;
             if (auto b = p.value("branch"))
                 opts.branch = *b;
+            if (auto t = p.value("trust_level"))
+                opts.trust_level = *t;
             args.repo_opts = std::move(opts);
             return args;
         }

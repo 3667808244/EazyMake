@@ -58,7 +58,7 @@ LUA_MAIN_SOURCE = "src/ezmk_lua_main.cpp"
 # Deliberately updated by hand. Lower extraction numbers mean the regexes no
 # longer understand the source, NOT that the CLI shrank silently.
 BASELINE = {
-    "long_options": 37,
+    "long_options": 38,
     "short_options": 12,    # includes -V (test --verbose alias)
     "shorthands": 28,       # 25 two-letter + 3 single-letter (u/h/v)
     "top_aliases": 7,       # build run clean watch install test pack
@@ -355,7 +355,7 @@ def main():
     check_baseline(report, counts)
 
     # ---- 1) long options --------------------------------------------------
-    man_longs = set(m.group(1) for m in re.finditer(r"(?<![\w-])--([A-Za-z][A-Za-z0-9-]*)", ezmk1))
+    man_longs = set(m.group(1) for m in re.finditer(r"(?<![\w-])--([A-Za-z][A-Za-z0-9_-]*)", ezmk1))
     for name in sorted(longs - man_longs):
         report.fail("long options", f"--{name} is in src/cli.cpp but not documented in ezmk(1)")
     for name in sorted(man_longs - longs - EXTRA_LONG_OK):

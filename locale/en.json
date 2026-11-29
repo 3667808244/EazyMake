@@ -437,6 +437,9 @@
     "pack_invalid_name": "invalid pack name (must be a basename): {{name}}",
     "lua_permissions_undeclared": "script permissions not declared; all file/command access allowed. Define [utils.permissions] to restrict.",
     "link_system_target_deprecated": "[link].system_target is deprecated; use [link].targets (removed in 2.0.0; targets wins when both are set)",
-    "ci_prompt_denied": "CI mode: refusing interactive prompt (use -y to confirm): {msg}"
+    "ci_prompt_denied": "CI mode: refusing interactive prompt (use -y to confirm): {msg}",
+    "repo_info_trust": "Trust level",
+    "pkg_trust_confirm": "Package '{pkg}' from repo '{repo}' (trust: {level}) requires confirmation — continue?",
+    "pkg_trust_denied_ci": "CI mode refuses package '{pkg}' from repo '{repo}' (trust: {level})"
   }
 }
