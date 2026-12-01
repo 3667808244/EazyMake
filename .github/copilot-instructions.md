@@ -1,6 +1,6 @@
 # EazyMake — Copilot Instructions
 
-This is the EazyMake build tool project. See `CLAUDE.md` for project overview and `.claude/skills/` for domain-specific development guides.
+This is the EazyMake build tool project. See `AGENTS.md` for project overview and `.agents/skills/` for domain-specific development guides.
 
 ## Build
 
@@ -8,7 +8,7 @@ Run `bash build.sh` to compile. Use `bash build.sh -v` for verbose output.
 
 ## Test
 
-Run `bash build.sh test` to run the Catch2 test suite (~987 cases; skips tests tagged `[integration]`). Use `bash build.sh test-all` to include integration tests (1099 cases / 6342 assertions — 1094 passed / 5 skipped).
+Run `bash build.sh test` to run the Catch2 test suite (~1128 cases; skips tests tagged `[integration]`). Use `bash build.sh test-all` to include integration tests (1252 cases / 8027 assertions — 8 skipped).
 
 ## Key directories
 
@@ -21,4 +21,4 @@ Run `bash build.sh test` to run the Catch2 test suite (~987 cases; skips tests t
 | `plans/` | Version planning |
 | `locale/` | Translation files (en.json + zh.json) |
 | `scripts/` | Build helper scripts |
-| `.claude/skills/` | AI agent skills (domain-specific guides) |
+| `.agents/skills/` | AI agent skills (domain-specific guides) |

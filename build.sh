@@ -69,11 +69,11 @@ const std::vector<Example>& embedded_examples() {
 CPPEOF
 fi
 
-# 1.5.0-dev.8: Generate embedded user-project skill data (.claude/skills/ezmk-user-*)
+# 1.5.0-dev.8: Generate embedded user-project skill data (.agents/skills/ezmk-user-*)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_skills.py .claude/skills/ > src/skill_data.cpp
+    python3 scripts/embed_skills.py .agents/skills/ > src/skill_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_skills.py .claude/skills/ > src/skill_data.cpp
+    python scripts/embed_skills.py .agents/skills/ > src/skill_data.cpp
 else
     echo "Warning: Python not found — agent skills will be empty" >&2
     cat > src/skill_data.cpp << 'CPPEOF'
@@ -127,7 +127,7 @@ CXXFLAGS="${CXXFLAGS:--std=c++17 -O2 -Wall -Wextra -Wno-unused-function -Wno-typ
 # 1.5.0-dev.12 (A-17): the generators below rewrite these files on every run, so
 # their mtime must not participate in the staleness check — otherwise the
 # binaries were rebuilt on every invocation. Their real inputs are listed in the
-# loops instead (locale/, examples/, .claude/skills/, scripts/, res/).
+# loops instead (locale/, examples/, .agents/skills/, scripts/, res/).
 is_generated_file() {
     case "$1" in
         src/locale_data.cpp|src/example_data.cpp|src/skill_data.cpp|include/ezmk/version.hpp|include/ezmk/logo.gen.h)
@@ -150,7 +150,7 @@ build_ezmk_lua() {
         need_build=true
     else
         for src in $LUA_RUNTIME_SRC include/ezmk/*.hpp include/*.hpp \
-                   locale/*.json examples/* .claude/skills/*/SKILL.md \
+                   locale/*.json examples/* .agents/skills/*/SKILL.md \
                    scripts/*.py res/* build.sh; do
             is_generated_file "$src" && continue
             if [ "$src" -nt "$lua_bin" ]; then
@@ -266,7 +266,7 @@ if $BUILD_TEST; then
         else
             # Check if any real source/generator input is newer than the binary
             for src in src/*.cpp include/ezmk/*.hpp include/*.hpp \
-                       locale/*.json examples/* .claude/skills/*/SKILL.md \
+                       locale/*.json examples/* .agents/skills/*/SKILL.md \
                        scripts/*.py res/* src/vendor/*.c src/vendor/lua/*.c build.sh; do
                 is_generated_file "$src" && continue
                 if [ "$src" -nt "$EZMK_BIN" ]; then

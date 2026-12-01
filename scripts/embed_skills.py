@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-embed_skills.py — embed the user-project skills from .claude/skills/ into
+embed_skills.py — embed the user-project skills from .agents/skills/ into
 src/skill_data.cpp.
 
 Only directories named ezmk-user-* are embedded (1.5.0-dev.8). Each must have
@@ -8,7 +8,7 @@ a SKILL.md with YAML frontmatter name/description; the name must match the
 directory name. Descriptions are later used by AGENTS.md generation.
 
 Usage:
-  python3 scripts/embed_skills.py .claude/skills/ > src/skill_data.cpp
+  python3 scripts/embed_skills.py .agents/skills/ > src/skill_data.cpp
 """
 
 import os

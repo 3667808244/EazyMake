@@ -5,7 +5,7 @@
 namespace ezmk::skills {
 
 // 1.5.0-dev.8: user-project skills embedded at build time from
-// .claude/skills/ezmk-user-*/. The table is generated into
+// .agents/skills/ezmk-user-*/. The table is generated into
 // src/skill_data.cpp by scripts/embed_skills.py (gitignored).
 struct Skill {
     const char* name;
