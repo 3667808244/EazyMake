@@ -331,8 +331,8 @@ TEST_CASE("create_project: agent skills distribution",
         REQUIRE(fs::exists(root / ".claude" / "skills" / name / "SKILL.md"));
         REQUIRE(fs::exists(root / ".github" / "skills" / name / "SKILL.md"));
         REQUIRE(fs::exists(root / ".agents" / "skills" / name / "SKILL.md"));
-        REQUIRE(file_read(root / ".claude" / "skills" / name / "SKILL.md") ==
-                file_read(repo / ".claude" / "skills" / name / "SKILL.md"));
+        REQUIRE(file_read(root / ".agents" / "skills" / name / "SKILL.md") ==
+                file_read(repo / ".agents" / "skills" / name / "SKILL.md"));
     }
     auto agents = file_read(root / "AGENTS.md");
     REQUIRE(agents.find("## Agent skills") != std::string::npos);

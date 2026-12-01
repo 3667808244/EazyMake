@@ -452,7 +452,7 @@ post_build = "scripts/post.lua"
 on_failure = "scripts/fail.lua"
 ```
 
-See `utils.md` (Lua API reference) and CLAUDE.md (build hook implementation details).
+See `utils.md` (Lua API reference) and AGENTS.md (build hook implementation details).
 
 > **CMake export (1.2.0-dev.8+):** `ezmk project export cmake` maps `pre_build` /
 > `post_build` to `add_custom_command(TARGET ... PRE_BUILD/POST_BUILD)` that invokes
