@@ -7,6 +7,8 @@
 # tree). All other text files follow the platform default (git autocrlf).
 
 examples/** text eol=lf
-# 1.5.0-dev.8: skills are embedded byte-for-byte (scripts/embed_skills.py);
-# force LF so a Windows checkout cannot inject CR bytes.
+# 1.5.0-dev.8 / 1.5.6: skills are embedded byte-for-byte from .agents/skills
+# (scripts/embed_skills.py); force LF so a Windows checkout cannot inject CR
+# bytes. The .claude compatibility stubs stay LF as well.
+.agents/skills/** text eol=lf
 .claude/skills/** text eol=lf
