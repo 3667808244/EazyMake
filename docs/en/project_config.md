@@ -116,8 +116,8 @@ code supports a baseline standard (optionally up to a documented upper bound):
 |-------|------|----------|---------|-------------|
 | `flags` | string[] | No | `[]` | Compile flags (e.g. `-Wall`, `-O2`). GCC/Clang format, auto-translated under MSVC |
 | `msvc_flags` | string[] | No | `[]` | **0.2.1+** MSVC-specific compile flags (not translated, only appended when using MSVC toolchain) |
-| `include_dirs` | string[] | No | `["include"]` | `-I` search paths during compilation, relative to project root; also honored for packages (1.2.0-dev.9+, resolved relative to the package root, order-preserving dedup against the default `include/`). `<proj_root>/include` is always added to `-I` whenever it exists, whether or not `include_dirs` lists it; an explicit `include_dirs = []` silently falls back to `["include"]` (asymmetric with `src_dirs = []`, which errors) |
-| `src_dirs` | string[] | No | `["src"]` | **0.2.2+** Source file search directories; supports multiple directories (e.g. `["src", "lib"]`). Explicitly setting to `[]` causes an error; also honored for packages (1.2.0-dev.9+, package sources are collected from these directories, missing dirs warn + skip). **Flat by default** — only files **directly inside** each directory are collected; an entry ending in `/**` (e.g. `["src/**"]`) is searched recursively (see the note below) |
+| `include_dirs` | string[] | No | `["include"]` | `-I` search paths during compilation, relative to project root; also honored for packages (1.2.0-dev.9+, resolved relative to the package root, order-preserving dedup against the default `include/`). `<proj_root>/include` is always added to `-I` whenever it exists, whether or not `include_dirs` lists it; an explicit `include_dirs = []` silently falls back to `["include"]` (asymmetric with `src_dirs = []`, which errors). **1.5.3+:** glob entries (`*`, `?`, `**`, `[]`) expand to directories; matched files warn and are skipped; literal entries are unchanged |
+| `src_dirs` | string[] | No | `["src"]` | **0.2.2+** Source file search directories; supports multiple directories (e.g. `["src", "lib"]`). Explicitly setting to `[]` causes an error; also honored for packages (1.2.0-dev.9+, package sources are collected from these directories, missing dirs warn + skip). **Flat by default** — only files **directly inside** each directory are collected; an entry ending in `/**` is recursive. **1.5.3+:** entries with `*`, `?`, `**` or `[]` are globs: matched files are selected, matched directories contribute their direct sources (see the note below) |
 | `ezmk_macros` | bool | No | `true` | **0.2.2+** Whether to auto-inject `EZMK_*` standard preprocessor macros (`EZMK`/`EZMK_VERSION`/`EZMK_PROJECT_*`) |
 | `compile_commands` | bool | No | `false` | **1.1.1+** Auto-generate `compile_commands.json` (clangd index) after a successful build |
 | `default_profile` | string | No | `""` | **1.2.0+** Profile applied when no `--profile` is passed. When set, a plain `ezmk build` merges that profile (same lookup/merge/error path as an explicit `--profile`); when empty, no profile applies |
@@ -127,19 +127,23 @@ code supports a baseline standard (optionally up to a documented upper bound):
 
 Note: Legacy field `include_dir` (singular) is deprecated; if encountered during parsing, it is automatically mapped to `include_dirs`.
 
-> **Source-directory recursion (1.4.10+):** `src_dirs` (and `[test].dirs`) collect only the source files **directly inside** each listed directory by default; an entry ending in `/**` is searched **recursively**:
+> **Source-directory patterns (1.4.10 / 1.5.3):** `src_dirs` (and `[test].dirs`) collect only the source files **directly inside** each listed directory by default; an entry ending in `/**` is recursive. A 1.5.3 glob entry uses `*`, `?`, `**` and `[]`:
 >
 > ```toml
 > [compile]
-> src_dirs = ["src/**", "lib"]   # src is recursive; lib stays top-level only
+> src_dirs = ["src", "lib/*/src", "platform/**/src", "generated/**/*.cpp"]
+> include_dirs = ["include", "lib/*/include"]
 > ```
 >
 > Rules and boundaries:
-> - Per entry, and freely mixable. `/**` is a **directory-level switch**, not a glob — `src/**/*.cpp` or `src/**/` is treated as a literal directory name (a missing directory only warns).
-> - Recursive entries deduplicate by **project-root-relative path**, so same-named files in different subdirectories all compile; flat entries keep **filename** dedup (the first one wins, with a duplicate warning).
-> - Recursive scanning prunes `.`-prefixed directories (`.git` / `.ezmk`, ...) and any directory named `build`, never follows directory symlinks, and returns sorted paths.
-> - All platforms watch recursively (1.5.0-dev.12): Linux/macOS expand the subtree into per-directory watches and pick up new subdirectories within ~2 s; Windows watches the subtree natively.
-> - `ezmk project pack` always copies the whole `src_dirs` subtree into a source package (regardless of `/**`); which files a consumer compiles is decided by that consumer own `src_dirs`.
+> - Literal directories stay flat. `/**` stays recursive (legacy, unchanged). A glob entry is expanded at build/test/pack time.
+> - `*` / `?` match within one path segment; `**` matches zero or more whole segments; `[]` is a character class. Brace expansion and `!` negation are not supported. Escape a literal meta character with a backslash; use `/` as the separator on every platform.
+> - A matched **directory** contributes its direct source files (flat); a matched **file** is included when its extension is a source extension. Paths are sorted and deduplicated by project-relative path.
+> - `**` must be a whole segment; malformed patterns (unclosed `[`, `a**`, `..` escapes) fail at config parse time.
+> - Scanning prunes `.`-prefixed directories (`.git` / `.ezmk`, ...) and any directory named `build`, never follows directory symlinks, and caps one expansion at 100,000 hits.
+> - `include_dirs` globs expand to directories only; a file hit warns and is skipped. Missing literal include directories warn and are skipped; the default `include/` rule is unchanged.
+> - `ezmk project pack` copies the expanded source set for glob entries (project-relative layout preserved); a literal/`/**` entry keeps the old subtree copy. Consumers decide which files they compile.
+> - All platforms watch recursively (1.5.0-dev.12); changing the match set invalidates the compile cache through the expanded include signature.
 
 > **`source_date_epoch` resolution priority (only when `deterministic = true`):**
 > `[compile].source_date_epoch` → environment variable `SOURCE_DATE_EPOCH` →
@@ -510,7 +514,7 @@ Configuration for `ezmk test` (build and run project tests).
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `dirs` | string[] | No | `["test"]` | Test source file directories (**not recursive** — list subdirectories explicitly) |
+| `dirs` | string[] | No | `["test"]` | Test source file directories (**not recursive** by default; use a `/**` suffix or a 1.5.3 glob entry to recurse) |
 | `framework` | string | No | `"catch2"` | Test framework: `"catch2"` or `"ezmk"` (case-insensitive) |
 | `default_profile` | string | No | `""` | **1.2.0-dev.12+** Profile applied when no `--profile` is given (reuses `[compile.profile.<name>]` / `[link.profile.<name>]`, symmetric with `[compile].default_profile`) |
 | `include_dirs` | string[] | No | `[]` | **1.2.0-dev.12+** Test-only `-I` directories (resolved relative to the project root, missing dirs skipped); does not pollute the main build |
