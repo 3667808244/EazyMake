@@ -1,6 +1,6 @@
 # EazyMake 1.5.3 执行计划
 
-> **状态：✅ 实施完成（2026-12-05；全量 **1256 / 8052 / 8 跳过 / 0 失败**）** —— 详细设计见 [plans/1.5.x/1.5.3.md](plans/1.5.x/1.5.3.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.2 已发布（tag v1.5.2；全量 1252/8027）。
+> **状态：🚧 发布准备（2026-12-05；全量 **1256 / 8052 / 8 跳过 / 0 失败**；版本号 1.5.3，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.3.md](plans/1.5.x/1.5.3.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.2 已发布（tag v1.5.2；全量 1252/8027）。
 >
 > **回归基线**：1.5.2 全量 test-all（EZMK_TEST_OFFLINE=1）**1252 / 8027 / 8 跳过 / 0 失败**；本版不得低于该基线。
 >
@@ -37,6 +37,15 @@
 - [x] docs/{en,zh} project_config、man/ezmk.toml.5、CHANGES 1.5.3
 - [x] check_i18n / check_man_sync / check_config_docs + groff
 - [x] 全量 test-all 零失败（1256/8052 / 8 跳过 / 0 失败）
+
+### 阶段五：发布（P0）
+
+- [x] `build.sh` fallback → 1.5.3；`ezmk version` → 1.5.3
+- [x] CHANGES 1.5.3 聚合条目 + 发布说明
+- [ ] 提交 release: 1.5.3 并 push；CI 绿
+- [ ] tag v1.5.3 + GitHub Release（核对资产/man/digest/`ezmk version`）
+- [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
+- [ ] 状态回填（plan / 系列 README / plans README / CHANGES）
 
 ## 3 发布门槛
 

@@ -24,7 +24,7 @@
 | [1.5.1](1.5.1.md) | `[link].targets` 重命名 + CI 模式 | `targets` 新键 + `system_target` 兼容；`EZMK_CI_MODE` / `[settings].ci_mode` / JSONL；`--ci` 弃用（不新增 `--ci-mode`） | 1.5.0 | ✅ 已发布（2026-11-28；tag `v1.5.1`；1246/7972；winget PR #491730 待审批） |
 | [1.5.2](1.5.2.md) | 仓库信任等级 | `no / normal / full` + `repo add --trust_level` + 安装决策矩阵 + CI 联动 | 1.5.1 | ✅ 已发布（2026-11-29；tag `v1.5.2`；1252/8027；winget PR #492343 待审批） |
 | [1.5.2.1](1.5.2.1.md) | DSH agent 资产迁移 | `AGENTS.md` + `.agents/skills`；`CLAUDE.md` / `.claude/skills` 保留一行引用；构建/测试/文档同步 | 1.5.2 | ✅ 完成（2026-12-02；维护补丁，不单独发布） |
-| [1.5.3](1.5.3.md) | `src_dirs` / `include_dirs` glob | `*` / `?` / `**` / `[]`、目录/文件语义、pack/export/缓存对齐 | 1.5.2.1 | ✅ 实施完成（2026-12-05；1256/8052；未发布） |
+| [1.5.3](1.5.3.md) | `src_dirs` / `include_dirs` glob | `*` / `?` / `**` / `[]`、目录/文件语义、pack/export/缓存对齐 | 1.5.2.1 | 🚧 发布准备（2026-12-05；1256/8052；版本号 1.5.3，tag/Release 待执行） |
 | [1.5.4](1.5.4.md) | 代码质量与潜在漏洞审计 | 审计台账（P0~P3）+ 内存/并发/路径/解压/进程/网络/Lua/信任边界 + P0/P1 修复 | 1.5.3 | 📝 已立项（2026-11-29，待执行） |
 | [1.5.5](1.5.5.md) | `ezmk config` 命令组 | `config show/edit/reset`、有效合并 TOML、编辑器解析、时间戳备份、CI no-op | 1.5.4 | 📝 已立项（2026-11-29，待执行） |
 
