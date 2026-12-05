@@ -132,11 +132,20 @@ Array of strings, optional, default
 search paths, relative to the project root. The project's
 .B include/
 directory is always added when it exists, whether or not it is listed here.
+Since 1.5.3 an entry may be a glob
+.RB ( * ", " ? ", " ** ", " [] );
+only matched directories are accepted, while a matched file warns and is
+skipped.
 .TP
 .B src_dirs
 Array of strings, optional, default
 .BR ["src"] .
-Directories scanned for source files. An explicitly empty array is an error. Only files directly inside each directory are scanned by default; an entry ending in /** is searched recursively.
+Directories scanned for source files. An explicitly empty array is an error.
+Only files directly inside each directory are scanned by default; an entry
+ending in /** is searched recursively. Since 1.5.3 an entry may be a glob:
+matched files are selected and matched directories contribute their direct
+sources. ** must be a whole path segment; hidden/build directories and
+directory symlinks are pruned.
 .TP
 .B ezmk_macros
 Boolean, optional, default
@@ -301,7 +310,7 @@ See
 .B dirs
 Array of strings, optional, default
 .BR ["test"] .
-Directories holding test sources. An empty array falls back to the default. Like src_dirs, the search is flat by default; an entry ending in /** is searched recursively.
+Directories holding test sources. An empty array falls back to the default. Like src_dirs, the search is flat by default; an entry ending in /** is searched recursively, and a 1.5.3 glob entry follows the same expansion rules.
 .TP
 .B framework
 String, optional, default

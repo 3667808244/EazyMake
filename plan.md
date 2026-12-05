@@ -1,55 +1,52 @@
-# EazyMake 1.5.2 执行计划
+# EazyMake 1.5.3 执行计划
 
-> **状态：✅ 已发布（2026-11-29；tag `v1.5.2`；Release run `46255809681`；全量 **1252 / 8027 / 8 跳过 / 0 失败**）** —— 详细设计见 [plans/1.5.x/1.5.2.md](plans/1.5.x/1.5.2.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.1 已发布（tag v1.5.1；全量 1246/7972）。
+> **状态：✅ 实施完成（2026-12-05；全量 **1256 / 8052 / 8 跳过 / 0 失败**）** —— 详细设计见 [plans/1.5.x/1.5.3.md](plans/1.5.x/1.5.3.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。1.5.2 已发布（tag v1.5.2；全量 1252/8027）。
 >
-> **回归基线**：1.5.1 全量 test-all（EZMK_TEST_OFFLINE=1）**1246 / 7972 / 8 跳过 / 0 失败**；本版不得低于该基线。
+> **回归基线**：1.5.2 全量 test-all（EZMK_TEST_OFFLINE=1）**1252 / 8027 / 8 跳过 / 0 失败**；本版不得低于该基线。
 >
-> **范围**：仓库信任等级（`no / normal / full`，默认 `normal`）、`repo add --trust_level`、安装决策矩阵、`list.json` 迁移、`repo list/info/update`、文档/测试。**公共 API 无破坏性变更**。
+> **范围**：`src_dirs` / `include_dirs` / `[test].dirs` 的受控 glob、展开语义、pack/export/compile_commands/缓存签名；保持 `/**` 旧语法。**公共 API 无破坏性变更**。
 
 ## 1 背景
 
-1.5.1 提供了 CI 模式（`off / normal / jsonl`），但包安装仍只有全局确认/`-y`。1.5.2 把“是否自动安装”变成仓库属性：官方/可信仓库可自动安装，第三方仓库逐包确认，CI 下按等级 fail-closed。
+1.5.2 的源目录仍是“目录 + `/**`”两种形态；无法表达 `src/**/*.cpp`、`lib/*/src`。1.5.3 增加受控 glob 子集，字面目录完全保持旧行为。
 
 ## 2 执行阶段
 
-### 阶段一：数据模型与 CLI（P0）
+### 阶段一：glob 引擎（P0）
 
-- [x] `TrustLevel` 枚举 + 文本解析（大小写/非法值）
-- [x] `RepoEntry.trust_level`；`list.json` 可选字段（缺失 normal）、旧 TOML 兼容
-- [x] `repo add --trust_level`；`repo list/info` 展示；`repo update` 保留
-- [x] 单测：缺字段、旧格式、等级读写、CLI 解析
+- [x] 语法 `*` / `?` / `**` / `[]` / 转义 / 配置期校验
+- [x] 展开器：根、剪枝（hidden/build/目录符号链接）、去重、排序、100k 上限
+- [x] 单测：语法/转义/匹配/剪枝/包含目录
 
-### 阶段二：安装决策（P0）
+### 阶段二：src_dirs / include_dirs / test.dirs（P0）
 
-- [x] 3×2 矩阵（等级 × CI）接入显式安装与 auto-install
-- [x] `-y` 不越过 no；normal 的 zip/tar.gz + sha256 自动；full 全自动
-- [x] CI normal/jsonl 拒绝；本地/URL 安装不受影响
-- [x] 单测/集成：矩阵全组合、no 在 CI 拒绝、repo list 展示
+- [x] 字面 / 旧 `/**` / glob 三分支；目录 vs 文件语义
+- [x] include 文件匹配告警；缺失策略
+- [x] 缓存签名纳入展开后的 include 集合
+- [x] 单测：混合配置、空匹配、重复、非目录 include
 
-### 阶段三：文档与回归（P0）
+### 阶段三：子系统对齐（P0）
 
-- [x] docs/{en,zh} repo/pkg/cli、man、zsh、CHANGES 同步
-- [x] check_i18n / check_man_sync / check_config_docs
-- [x] 全量 test-all 零失败（1252/8027 / 8 跳过 / 0 失败）
+- [x] pack 对 glob 复制展开后的源文件集合
+- [x] export 显式文件列表 + 展开 include；import 不需要改
+- [x] compile_commands / workspace 复用同一展开；@link 保持现状
+- [x] 集成：glob 项目 build/run + export 单测
 
-### 阶段四：发布（P0，待阶段三通过）
+### 阶段四：文档与回归（P0）
 
-- [x] `build.sh` fallback → 1.5.2；构建重新生成 version.hpp（`ezmk version` → 1.5.2）
-- [x] CHANGES 1.5.2 聚合条目 + 发布说明
-- [x] 提交 release: 1.5.2 并 push；CI 绿
-- [x] tag v1.5.2 + GitHub Release（核对资产/man/digest/`ezmk version`）
-- [x] Homebrew / winget / pacman / install 脚本更新与冒烟
-- [x] 状态回填（plan / 系列 README / plans README / CHANGES）
+- [x] docs/{en,zh} project_config、man/ezmk.toml.5、CHANGES 1.5.3
+- [x] check_i18n / check_man_sync / check_config_docs + groff
+- [x] 全量 test-all 零失败（1256/8052 / 8 跳过 / 0 失败）
 
 ## 3 发布门槛
 
-1. 旧 `list.json / list.toml` 零改动可用，缺字段按 `normal`；未知值 fail-fast；
-2. `-y` 不越过 `no`；CI 模式决策与 1.5.1 的 `CiMode` 一致；
-3. 全量 test-all 零失败，不低于 1246/7972；CI 在最后一次 push 上绿色；
-4. 公共 API 无破坏性变更；本地/URL 安装行为不变；
-5. 发布资产/三渠道与 install 脚本核对完成。
+1. 旧配置（字面目录、`/**`、`src_dirs = []` 报错、`include_dirs = []` 回落）零改动可用；
+2. glob 展开确定、可排序/去重；非法模式在配置期报错；
+3. 全量 test-all 零失败，不低于 1252/8027；CI 绿；
+4. 公共 API 无破坏性变更；pack/export/compile_commands/缓存对齐；
+5. 文档/man/i18n 同步。
 
 ## 4 备注
 
-- 信任是仓库属性，不新增全局默认键；改等级通过 `repo remove` + `repo add --trust_level`，后续如需 `repo trust` 另立。
-- 1.5.3（glob）在自身计划中执行；本文件只覆盖 1.5.2。
+- 本版不改变默认 `src_dirs = ["src"]` 的 flat 语义；2.0.0 的默认递归化（D-10）另行处理。
+- 1.5.4 审计在 1.5.3 收口后执行；1.5.5 config 命令组依赖 1.5.4。
