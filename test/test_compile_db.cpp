@@ -109,6 +109,9 @@ TEST_CASE("build_compile_args: test-path input translates for MSVC", "[cache][co
     { std::ofstream(src) << "int main() {}\n"; }
     fs::path extra = proj / "pkg" / "include";
     fs::create_directories(extra);
+    // 1.5.3: missing include dirs are warn+skip; this fixture asserts the
+    // literal include/ entry, so create it.
+    fs::create_directories(proj / "include");
 
     CompileInput in;
     in.proj_root = proj;

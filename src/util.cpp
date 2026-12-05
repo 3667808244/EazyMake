@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <mutex>
 #include <set>
@@ -622,6 +623,284 @@ std::vector<fs::path> list_files(const fs::path& dir,
 // Directory symlinks are not followed (recursive_directory_iterator default),
 // which also makes self-referential links harmless. Sorted for determinism
 // (1.4.6 Q-19).
+// ===================================================================
+// 1.5.3: controlled glob subset (*, ?, **, []) for source/include dirs
+// ===================================================================
+namespace {
+
+bool glob_ci() {
+#ifdef EZMK_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+char glob_fold(char c) {
+    return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+}
+
+bool glob_char_eq(char a, char b, bool ci) {
+    return ci ? glob_fold(a) == glob_fold(b) : a == b;
+}
+
+bool glob_is_meta(char c) {
+    return c == '*' || c == '?' || c == '[';
+}
+
+bool glob_segment_match(std::string_view pat, std::string_view text, bool ci) {
+    size_t p = 0, t = 0;
+    size_t star_p = std::string_view::npos, star_t = 0;
+    while (t < text.size()) {
+        bool advanced = false;
+        if (p < pat.size()) {
+            char c = pat[p];
+            if (c == '\\' && p + 1 < pat.size() && glob_is_meta(pat[p + 1])) {
+                c = pat[p + 1];
+                if (glob_char_eq(c, text[t], ci)) { p += 2; ++t; advanced = true; }
+            } else if (c == '?') {
+                p++; t++; advanced = true;
+            } else if (c == '*') {
+                star_p = p++;
+                star_t = t;
+                continue;
+            } else if (c == '[') {
+                size_t after = 0;
+                bool matched = false;
+                size_t i = p + 1;
+                bool first = true;
+                while (i < pat.size() && (pat[i] != ']' || first)) {
+                    char lo = pat[i];
+                    if (lo == '\\' && i + 1 < pat.size()) lo = pat[++i];
+                    if (i + 2 < pat.size() && pat[i + 1] == '-' && pat[i + 2] != ']') {
+                        char hi = pat[i + 2];
+                        if (hi == '\\' && i + 3 < pat.size()) hi = pat[i + 3];
+                        if (glob_char_eq(lo, text[t], ci) ||
+                            (glob_fold(lo) <= glob_fold(text[t]) &&
+                             glob_fold(text[t]) <= glob_fold(hi))) {
+                            if (!ci && lo <= text[t] && text[t] <= hi) matched = true;
+                            else if (ci) matched = true;
+                        }
+                        i += (hi == pat[i + 2] ? 3 : 4);
+                    } else {
+                        if (glob_char_eq(lo, text[t], ci)) matched = true;
+                        ++i;
+                    }
+                    first = false;
+                }
+                if (i < pat.size() && pat[i] == ']') {
+                    after = i + 1;
+                    if (matched) { p = after; ++t; advanced = true; }
+                }
+            } else if (glob_char_eq(c, text[t], ci)) {
+                p++; t++; advanced = true;
+            }
+        }
+        if (!advanced) {
+            if (star_p == std::string_view::npos) return false;
+            p = star_p + 1;
+            t = ++star_t;
+        }
+    }
+    while (p < pat.size() && pat[p] == '*') ++p;
+    return p == pat.size();
+}
+
+std::vector<std::string_view> glob_split(std::string_view s) {
+    std::vector<std::string_view> out;
+    size_t start = 0;
+    while (start <= s.size()) {
+        size_t slash = s.find('/', start);
+        out.push_back(s.substr(start, slash == std::string_view::npos
+                                         ? std::string_view::npos
+                                         : slash - start));
+        if (slash == std::string_view::npos) break;
+        start = slash + 1;
+    }
+    return out;
+}
+
+std::string glob_normalize(std::string_view s) {
+    std::string out;
+    out.reserve(s.size());
+    size_t i = 0;
+    if (s.size() >= 2 && s[0] == '.' && s[1] == '/') i = 2;
+    for (; i < s.size(); ++i) {
+        char c = s[i];
+        if (c == '\\') {
+            // Keep an escape only when it protects a glob metacharacter;
+            // otherwise treat it as a path separator (Windows-friendly).
+            if (i + 1 < s.size() && glob_is_meta(s[i + 1])) {
+                out += '\\';
+                out += s[++i];
+            } else {
+                out += '/';
+            }
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+bool has_glob_meta(std::string_view pattern) {
+    for (size_t i = 0; i < pattern.size(); ++i) {
+        if (pattern[i] == '\\' && i + 1 < pattern.size()) { ++i; continue; }
+        if (glob_is_meta(pattern[i])) return true;
+    }
+    return false;
+}
+
+bool validate_glob_pattern(std::string_view pattern, std::string* error) {
+    auto fail = [&](const char* msg) {
+        if (error) *error = msg;
+        return false;
+    };
+    if (pattern.empty()) return fail("empty pattern");
+    std::string p = glob_normalize(pattern);
+    if (!p.empty() && p[0] == '/') return fail("absolute pattern");
+    if (p.size() >= 2 && std::isalpha(static_cast<unsigned char>(p[0])) &&
+        p[1] == ':') return fail("absolute pattern");
+    size_t i = 0;
+    while (i < p.size()) {
+        // Segment boundaries for '**'.
+        size_t seg_end = p.find('/', i);
+        if (seg_end == std::string::npos) seg_end = p.size();
+        std::string_view seg(p.data() + i, seg_end - i);
+        if (seg == "..") return fail("'..' is not allowed");
+        if (seg.find("**") != std::string_view::npos && seg != "**") {
+            return fail("'**' must be a whole path segment");
+        }
+        for (size_t j = 0; j < seg.size(); ++j) {
+            if (seg[j] == '\\') {
+                if (j + 1 >= seg.size()) return fail("trailing escape");
+                ++j;
+            } else if (seg[j] == '[') {
+                size_t close = seg.find(']', j + 1);
+                if (close == std::string_view::npos) return fail("unterminated '[' class");
+                j = close;
+            }
+        }
+        if (seg_end == p.size()) break;
+        i = seg_end + 1;
+    }
+    return true;
+}
+
+bool glob_match(std::string_view pattern, std::string_view rel_path) {
+    std::string p = glob_normalize(pattern);
+    std::string s = glob_normalize(rel_path);
+    auto pats = glob_split(p);
+    auto parts = glob_split(s);
+    const bool ci = glob_ci();
+    std::vector<std::vector<signed char>> memo(
+        pats.size() + 1, std::vector<signed char>(parts.size() + 1, -1));
+    std::function<bool(size_t, size_t)> go = [&](size_t pi, size_t si) -> bool {
+        signed char& m = memo[pi][si];
+        if (m != -1) return m != 0;
+        bool ok = false;
+        if (pi == pats.size()) {
+            ok = (si == parts.size());
+        } else if (pats[pi] == "**") {
+            ok = go(pi + 1, si) || (si < parts.size() && go(pi, si + 1));
+        } else if (si < parts.size()) {
+            ok = glob_segment_match(pats[pi], parts[si], ci) && go(pi + 1, si + 1);
+        }
+        m = ok ? 1 : 0;
+        return ok;
+    };
+    return go(0, 0);
+}
+
+std::vector<GlobHit> expand_glob(const fs::path& root, std::string_view pattern) {
+    static constexpr size_t kMaxHits = 100000;
+    std::string p = glob_normalize(pattern);
+    std::string err;
+    if (!validate_glob_pattern(p, &err)) {
+        throw std::runtime_error("invalid glob pattern '" + std::string(pattern) +
+                                 "': " + err);
+    }
+    auto segs = glob_split(p);
+    fs::path start = root;
+    for (auto seg : segs) {
+        if (seg == "**" || has_glob_meta(seg)) break;
+        start /= std::string(seg);
+    }
+    std::error_code ec;
+    if (!fs::is_directory(start, ec)) return {};
+
+    std::vector<GlobHit> hits;
+    std::function<void(const fs::path&)> walk = [&](const fs::path& dir) {
+        for (auto it = fs::directory_iterator(dir, ec);
+             !ec && it != fs::directory_iterator(); it.increment(ec)) {
+            const fs::path& path = it->path();
+            std::error_code lec;
+            if (it->is_symlink(lec)) continue;
+            bool is_dir = it->is_directory(lec);
+            std::string name = path.filename().string();
+            if (is_dir && ((!name.empty() && name[0] == '.') || name == "build")) {
+                continue;
+            }
+            std::error_code rec;
+            fs::path rel = fs::relative(path, root, rec);
+            if (rec) continue;
+            std::string rel_s = rel.generic_string();
+            if (glob_match(p, rel_s)) {
+                if (hits.size() >= kMaxHits) {
+                    throw std::runtime_error(
+                        "glob expansion exceeded 100,000 matches: " + std::string(pattern));
+                }
+                hits.push_back({path, is_dir});
+            }
+            if (is_dir) walk(path);
+        }
+    };
+    walk(start);
+    std::sort(hits.begin(), hits.end(), [](const GlobHit& a, const GlobHit& b) {
+        return a.path.generic_string() < b.path.generic_string();
+    });
+    hits.erase(std::unique(hits.begin(), hits.end(), [](const GlobHit& a, const GlobHit& b) {
+        return a.path == b.path;
+    }), hits.end());
+    return hits;
+}
+
+std::vector<fs::path> expand_include_dirs(const fs::path& root,
+                                         const std::vector<std::string>& specs) {
+    std::vector<fs::path> out;
+    std::set<std::string> seen;
+    auto add = [&](const fs::path& p) {
+        std::string key = p.lexically_normal().generic_string();
+        if (seen.insert(key).second) out.push_back(p);
+    };
+    for (const auto& spec : specs) {
+        if (has_glob_meta(spec)) {
+            bool any_dir = false;
+            for (const auto& hit : expand_glob(root, spec)) {
+                if (hit.is_dir) {
+                    add(hit.path);
+                    any_dir = true;
+                } else {
+                    util::warn("include glob matched a non-directory, skipping: " +
+                               hit.path.generic_string());
+                }
+            }
+            if (!any_dir) {
+                util::warn("include directory glob matched nothing, skipping: " + spec);
+            }
+            continue;
+        }
+        fs::path d = spec;
+        if (d.is_relative()) d = root / d;
+        std::error_code ec;
+        if (fs::is_directory(d, ec)) add(d);
+        else util::warn("include directory not found, skipping: " + spec);
+    }
+    return out;
+}
+
 std::vector<fs::path> list_files_recursive(const fs::path& dir,
                                            const std::vector<std::string>& exts) {
     std::vector<fs::path> result;

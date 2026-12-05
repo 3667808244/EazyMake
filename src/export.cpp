@@ -19,6 +19,24 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// 1.5.3: export keeps literal include_dirs byte-for-byte (even when the
+// directory does not exist yet, matching the pre-glob behavior); only glob
+// entries are expanded to concrete directories.
+std::vector<std::string> export_include_dirs(const fs::path& project_root,
+                                             const std::vector<std::string>& specs) {
+    std::vector<std::string> out;
+    for (const auto& spec : specs) {
+        if (!util::has_glob_meta(spec)) {
+            out.push_back(spec);
+            continue;
+        }
+        for (const auto& hit : util::expand_glob(project_root, spec)) {
+            if (hit.is_dir) out.push_back(hit.path.generic_string());
+        }
+    }
+    return out;
+}
+
 // Mirror build.cpp::escape_macro_value — string macro values are quoted (and
 // backslash-escaped), integer/empty values are bare. This keeps the generated
 // definitions byte-identical to what `ezmk build` injects.
@@ -172,7 +190,13 @@ std::string build_cmake_text(const config::EzConfig& cfg,
 
     // ---- Sources ----
     os << "\n# --- Sources ---\n";
-    if (opts.use_glob) {
+    // 1.5.3: a glob entry cannot be represented as a CMake GLOB reliably, so
+    // export it as an explicit file list (same policy as --no-glob).
+    bool has_glob = false;
+    for (const auto& d : compile.src_dirs) {
+        if (util::has_glob_meta(d)) { has_glob = true; break; }
+    }
+    if (opts.use_glob && !has_glob) {
         std::vector<std::string> src_dirs = compile.src_dirs;
         std::vector<bool> src_rec = compile.src_dirs_recursive;
         if (src_dirs.empty()) src_dirs.push_back("src");
@@ -228,6 +252,19 @@ std::string build_cmake_text(const config::EzConfig& cfg,
         for (size_t i = 0; i < src_dirs.size(); ++i) {
             const bool rec = i < src_rec.size() && src_rec[i];
             const std::string& d = src_dirs[i];
+            if (util::has_glob_meta(d)) {
+                for (const auto& hit : util::expand_glob(project_root, d)) {
+                    if (hit.is_dir) {
+                        for (const auto& f : util::list_files(hit.path,
+                                {".c", ".cc", ".cpp", ".cxx"})) {
+                            emit_file(f);
+                        }
+                    } else {
+                        emit_file(hit.path);
+                    }
+                }
+                continue;
+            }
             fs::path dir = fs::path(d).is_relative() ? (project_root / d) : fs::path(d);
             std::error_code ec;
             // 1.4.10: only a "/**" entry walks subdirectories.
@@ -291,7 +328,9 @@ std::string build_cmake_text(const config::EzConfig& cfg,
     // ---- Compile ----
     // Split `[compile].flags` into their semantic buckets so CMake manages each
     // concern in the idiomatic place (same split the design doc specifies).
-    std::vector<std::string> include_dirs = compile.include_dirs;
+    // 1.5.3: expand glob include dirs to concrete paths for CMake.
+    std::vector<std::string> include_dirs =
+        export_include_dirs(project_root, compile.include_dirs);
     std::vector<std::string> defs;
     std::vector<std::string> opt_flags;
     int std_num = 0;
@@ -691,7 +730,8 @@ VscodeFiles build_vscode_files(const config::EzConfig& cfg,
             nlohmann::json::array({"--compile-commands-dir=${workspaceFolder}"});
     } else {
         auto compile = effective_compile(cfg, profile);
-        std::vector<std::string> include_dirs = compile.include_dirs;
+        std::vector<std::string> include_dirs =
+            export_include_dirs(project_root, compile.include_dirs);
         std::vector<std::string> defines;
         for (const auto& f : compile.flags) {
             if (f.rfind("-I", 0) == 0 && f.size() > 2) {

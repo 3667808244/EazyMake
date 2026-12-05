@@ -223,14 +223,15 @@ std::vector<DepEntry> parse_depfile_and_hash(const fs::path& depfile) {
 }
 
 std::string compile_options_signature(const config::CompileSection& compile) {
-    return compile_options_signature(compile, {}, "", "", false);
+    return compile_options_signature(compile, {}, "", "", false, {});
 }
 
 std::string compile_options_signature(const config::CompileSection& compile,
                                       const std::vector<fs::path>& extra_includes,
                                       std::string_view std_flag,
                                       std::string_view stdlib,
-                                      bool use_pic) {
+                                      bool use_pic,
+                                      const fs::path& project_root) {
     std::string combined;
     // Language standard flag (e.g. "-std=c++17")
     if (!std_flag.empty()) {
@@ -242,8 +243,19 @@ std::string compile_options_signature(const config::CompileSection& compile,
         combined += f;
         combined += ' ';
     }
-    // Include dirs
+    // Include dirs. 1.5.3: glob entries fold in their expanded directories so a
+    // changed match set invalidates the cache; literal entries keep the raw
+    // string (the historical signature).
     for (auto& d : compile.include_dirs) {
+        if (!project_root.empty() && util::has_glob_meta(d)) {
+            for (const auto& hit : util::expand_glob(project_root, d)) {
+                if (!hit.is_dir) continue;
+                combined += "-I";
+                combined += hit.path.lexically_normal().generic_string();
+                combined += ' ';
+            }
+            continue;
+        }
         combined += "-I";
         combined += d;
         combined += ' ';
@@ -325,7 +337,7 @@ std::optional<fs::path> check_cache(const fs::path& src_file,
 
     // 2. Compile options signature (extra_includes + std_flag + stdlib + use_pic)
     auto cur_sig = compile_options_signature(compile, extra_includes, std_flag,
-                                             stdlib, use_pic);
+                                             stdlib, use_pic, proj_root);
     // 1.1.0: deterministic build — lockfile hash is part of the signature.
     // Must mirror build.cpp's save side exactly, or every build is a cache
     // miss (the saved signature carries the lock hash, the check doesn't).
@@ -466,9 +478,10 @@ static std::vector<fs::path> resolve_compile_include_paths(const CompileInput& i
     };
     auto def_inc = in.proj_root / "include";
     if (util::file_exists(def_inc)) add(def_inc);
-    for (auto& d : in.compile.include_dirs) {
-        fs::path resolved = d;
-        if (resolved.is_relative()) resolved = in.proj_root / resolved;
+    // 1.5.3: expand glob include_dirs; literal entries keep their old
+    // resolution and order. Missing/glob-file hits warn + skip.
+    for (auto& resolved : util::expand_include_dirs(in.proj_root,
+                                                    in.compile.include_dirs)) {
         add(resolved);
     }
     return result;
@@ -852,7 +865,8 @@ SingleCompileResult compile_one_source(const fs::path& src,
                 } else {
                     auto cur_sig = compile_options_signature(in.compile, in.extra_includes,
                                                             in.lang.std_flag,
-                                                            in.stdlib, in.use_pic);
+                                                            in.stdlib, in.use_pic,
+                                                            in.proj_root);
                     if (cur_sig != record.compile_options_signature) {
                         util::info(ezmk::i18n::I18nKey::cache_miss_options);
                     } else {

@@ -72,6 +72,22 @@ bool split_recursive_marker(const std::string& entry, std::string& path) {
     return false;
 }
 
+// 1.5.3: validate glob syntax at config parse time (results are expanded
+// later, when the filesystem may differ). Literal absolute paths keep working;
+// only entries that actually use glob metacharacters are constrained.
+static void validate_glob_specs(const char* field,
+                                const std::vector<std::string>& specs) {
+    for (const auto& spec : specs) {
+        if (!util::has_glob_meta(spec)) continue;
+        std::string err;
+        if (!util::validate_glob_pattern(spec, &err)) {
+            throw std::runtime_error("config field '" + std::string(field) +
+                                     "' has an invalid glob pattern '" + spec +
+                                     "': " + err);
+        }
+    }
+}
+
 // Split every entry of `dirs` in place; `recursive` ends up index-aligned.
 void split_source_dir_specs(std::vector<std::string>& dirs,
                             std::vector<bool>& recursive) {
@@ -778,9 +794,11 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
         } else {
             cfg.compile.include_dirs = extract_string_array(comp->get("include_dir"), "compile.include_dir");
         }
+        validate_glob_specs("compile.include_dirs", cfg.compile.include_dirs);
 
         // 0.2.2+: src_dirs — multiple source directories
         cfg.compile.src_dirs = extract_string_array(comp->get("src_dirs"), "compile.src_dirs");
+        validate_glob_specs("compile.src_dirs", cfg.compile.src_dirs);
 
         // 0.2.2+: ezmk_macros — inject EZMK_* standard macros (default true)
         if (auto ezm = comp->get("ezmk_macros")) {
@@ -1109,6 +1127,7 @@ static void parse_test(const toml::table& root, EzConfig& cfg,
     // 1.1.0-dev.6: [test] — test configuration
     if (auto test = root["test"].as_table()) {
         cfg.test.dirs = extract_string_array(test->get("dirs"), "test.dirs");
+        validate_glob_specs("test.dirs", cfg.test.dirs);
         if (auto fw = (*test)["framework"].value<std::string>()) {
             // Normalize framework name (case-insensitive, reuse normalize_lang)
             cfg.test.framework = normalize_lang(*fw);
@@ -1120,6 +1139,7 @@ static void parse_test(const toml::table& root, EzConfig& cfg,
         }
         // 1.2.0-dev.12: test-only include dirs (-I, resolved relative to project root)
         cfg.test.include_dirs = extract_string_array(test->get("include_dirs"), "test.include_dirs");
+        validate_glob_specs("test.include_dirs", cfg.test.include_dirs);
         // 1.2.0-dev.12: test-only link targets (-l system libraries)
         cfg.test.link_targets = extract_string_array(test->get("link_targets"), "test.link_targets");
         // 1.5.0-dev.5: per-test timeout (0 = no timeout) / default report dir.

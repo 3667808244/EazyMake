@@ -43,7 +43,7 @@ static void validate_test_cache_signature(cache::CacheRecord& record,
                                           const cache::CompileInput& cin) {
     auto cur_sig = cache::compile_options_signature(cin.compile, cin.extra_includes,
                                                     cin.lang.std_flag, cin.stdlib,
-                                                    cin.use_pic);
+                                                    cin.use_pic, cin.proj_root);
     bool invalidate = false;
     if (record.compile_options_signature != cur_sig) {
         record.compile_options_signature = cur_sig;
@@ -175,6 +175,7 @@ std::vector<fs::path> collect_sources(
     std::set<std::string> seen_names;  // flat mode: filename dedup (0.2.2+ semantics)
     std::set<std::string> seen_paths;  // 1.4.10: project-root-relative path dedup
     bool any_dir_exists = false;
+    bool any_glob = false;  // 1.5.3: at least one glob entry was declared
 
     auto rel_key = [&](const fs::path& f) {
         std::error_code ec;
@@ -185,6 +186,38 @@ std::vector<fs::path> collect_sources(
     for (size_t i = 0; i < src_dirs.size(); ++i) {
         const std::string& d = src_dirs[i];
         const bool rec = i < recursive.size() && recursive[i];
+
+        // 1.5.3: glob entry. Matched directories contribute their direct
+        // sources (flat); matched source files are taken as-is. The expansion
+        // prunes hidden/build directories and directory symlinks like the
+        // existing "/**" recursion.
+        if (util::has_glob_meta(d)) {
+            any_glob = true;
+            auto hits = util::expand_glob(proj_root, d);
+            if (hits.empty()) {
+                util::warn(std::string("source glob matched nothing, skipping: ") + d);
+                continue;
+            }
+            for (const auto& hit : hits) {
+                if (hit.is_dir) {
+                    any_dir_exists = true;
+                    for (const auto& f : util::list_files(hit.path, kSourceExts)) {
+                        if (seen_paths.insert(rel_key(f)).second) result.push_back(f);
+                    }
+                } else {
+                    std::string ext = hit.path.extension().string();
+                    if (std::find(kSourceExts.begin(), kSourceExts.end(), ext) ==
+                        kSourceExts.end()) {
+                        continue;
+                    }
+                    if (seen_paths.insert(rel_key(hit.path)).second) {
+                        result.push_back(hit.path);
+                    }
+                }
+            }
+            continue;
+        }
+
         fs::path dir = d;
         if (dir.is_relative()) dir = proj_root / dir;
 
@@ -214,8 +247,12 @@ std::vector<fs::path> collect_sources(
         }
     }
 
-    if (!any_dir_exists) {
+    if (!any_dir_exists && !any_glob) {
         util::fatal(ezmk::i18n::I18nKey::src_dir_missing);
+    }
+
+    if (any_glob) {
+        std::sort(result.begin(), result.end());
     }
 
     if (result.empty()) {
@@ -675,12 +712,11 @@ static std::vector<fs::path> package_include_dirs(const fs::path& pkg_root,
     std::vector<fs::path> dirs;
     auto pkg_include = pkg_root / "include";
     if (util::file_exists(pkg_include)) dirs.push_back(pkg_include);
-    for (auto& d : pkg_cfg.compile.include_dirs) {
-        fs::path resolved = d;
-        if (resolved.is_relative()) resolved = pkg_root / resolved;
-        if (util::file_exists(resolved) && resolved != pkg_include) {
-            dirs.push_back(resolved);
-        }
+    // 1.5.3: package include_dirs may be globs; resolve against the package
+    // root. Keep the default include/ dedup.
+    for (auto& resolved : util::expand_include_dirs(pkg_root,
+                                                    pkg_cfg.compile.include_dirs)) {
+        if (resolved != pkg_include) dirs.push_back(resolved);
     }
     return dirs;
 }
@@ -1165,7 +1201,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const cli::BuildOptions& opt
 
     auto cur_sig = cache::compile_options_signature(st.compile_cfg, st.extra_includes,
                                                     st.lang.std_flag,
-                                                    st.stdlib, st.use_pic);
+                                                    st.stdlib, st.use_pic, st.proj_root);
     // 1.1.0: deterministic build — include lockfile hash in signature
     // 1.4.5: hash the ACTIVE lockfile (ezmk.lock.json, else the legacy ezmk.lock)
     // so the save side and cache.cpp's check side always hash the same file.
@@ -2294,6 +2330,40 @@ void pack_project(const config::EzConfig& cfg,
                 e.pop_back();
         }
         for (const auto& d : cfg.compile.src_dirs) {
+            // 1.5.3: a glob entry contributes exactly its expanded source set
+            // (preserving project-relative paths), not the whole subtree.
+            if (util::has_glob_meta(d)) {
+                auto hits = util::expand_glob(proj_root, d);
+                if (hits.empty()) {
+                    util::warn(std::string("source glob matched nothing, skipping: ") + d);
+                    continue;
+                }
+                for (const auto& hit : hits) {
+                    auto copy_one = [&](const fs::path& f) {
+                        std::error_code rel_ec;
+                        fs::path rel = fs::relative(f, proj_root, rel_ec);
+                        if (rel_ec || rel.empty()) rel = f.filename();
+                        fs::path dst = stage_dir / rel;
+                        std::error_code ec;
+                        fs::create_directories(dst.parent_path(), ec);
+                        fs::copy_file(f, dst, fs::copy_options::overwrite_existing, ec);
+                        if (ec) {
+                            throw std::runtime_error(
+                                "failed to copy glob source into package: " +
+                                f.string() + " (" + ec.message() + ")");
+                        }
+                    };
+                    if (hit.is_dir) {
+                        for (const auto& f : util::list_files(
+                                 hit.path, {".c", ".cc", ".cpp", ".cxx"})) {
+                            copy_one(f);
+                        }
+                    } else {
+                        copy_one(hit.path);
+                    }
+                }
+                continue;
+            }
             fs::path src = d;
             if (src.is_relative()) src = proj_root / src;
             if (!util::file_exists(src)) {
@@ -3218,11 +3288,13 @@ void run_tests(const config::EzConfig& cfg,
     cin.dep_dir = cache_dir / "obj_test";
     cin.cache_obj_dir = cin.obj_dir;
     cin.extra_includes = std::move(pkg_includes);
-    // 1.2.0-dev.12: test-only include dirs (resolved against the project root)
-    for (auto& d : cfg.test.include_dirs) {
-        fs::path inc = d;
-        if (inc.is_relative()) inc = proj_root / inc;
-        if (util::file_exists(inc)) cin.extra_includes.push_back(inc);
+    // 1.2.0-dev.12 / 1.5.3: test-only include dirs (resolved against the
+    // project root; glob entries expanded).
+    {
+        auto test_includes = util::expand_include_dirs(proj_root,
+                                                       cfg.test.include_dirs);
+        cin.extra_includes.insert(cin.extra_includes.end(),
+                                  test_includes.begin(), test_includes.end());
     }
     // Merged link config: profile-merged link + test-only link targets.
     config::LinkSection test_link = applied.link;
