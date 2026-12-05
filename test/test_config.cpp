@@ -1107,8 +1107,10 @@ src_dirs = ["src/**", "lib", "gen/**"]
     REQUIRE(cfg.compile.src_dirs_recursive[2] == true);
 }
 
-// 1.4.10: any shape other than a trailing "/**" stays a literal directory path.
-TEST_CASE("parse_config: src_dirs non-marker shapes stay literal", "[config][1.4.10]") {
+// 1.5.3: "**" is only valid as a whole path segment; a malformed pattern is
+// rejected at config parse time instead of silently becoming a literal path.
+TEST_CASE("parse_config: malformed src_dirs glob is rejected (1.5.3)",
+          "[config][1.5.3]") {
     using namespace ezmk::config;
 
     auto toml = write_temp_toml(R"(
@@ -1117,17 +1119,10 @@ name = "testapp"
 version = "0.1.0"
 
 [compile]
-src_dirs = ["src/**/", "src/**x"]
+src_dirs = ["src/**x"]
 )");
-    auto cfg = parse_config(toml);
+    REQUIRE_THROWS_AS(parse_config(toml), std::runtime_error);
     fs::remove(toml);
-
-    REQUIRE(cfg.compile.src_dirs.size() == 2);
-    REQUIRE(cfg.compile.src_dirs[0] == "src/**/");
-    REQUIRE(cfg.compile.src_dirs[1] == "src/**x");
-    REQUIRE(cfg.compile.src_dirs_recursive.size() == 2);
-    REQUIRE(cfg.compile.src_dirs_recursive[0] == false);
-    REQUIRE(cfg.compile.src_dirs_recursive[1] == false);
 }
 
 // 1.4.10: the default src_dirs stays flat.

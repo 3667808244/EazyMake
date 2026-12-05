@@ -759,3 +759,26 @@ TEST_CASE("export cmake: std capability note — C unknown version is conservati
     REQUIRE(std_capability_note("C", 99, tc).empty());
     REQUIRE(std_capability_note("C", 0, tc).empty());   // no standard
 }
+
+// 1.5.3: a glob src_dirs entry is exported as an explicit file list (CMake
+// cannot represent the controlled subset reliably), and include globs expand
+// to directories.
+TEST_CASE("export cmake: glob src_dirs/include_dirs expand (1.5.3)",
+          "[export][1.5.3]") {
+    TempDir tmp;
+    fs::create_directories(tmp.path / "src" / "sub");
+    fs::create_directories(tmp.path / "include" / "mod");
+    ezmk::util::file_write(tmp.path / "src" / "main.cpp", "int main() { return 0; }\n");
+    ezmk::util::file_write(tmp.path / "src" / "sub" / "extra.cpp", "int extra() { return 1; }\n");
+    ezmk::util::file_write(tmp.path / "include" / "mod" / "api.h", "#pragma once\n");
+
+    auto cfg = make_exe_config();
+    cfg.compile.src_dirs = {"src/**/*.cpp"};
+    cfg.compile.include_dirs = {"include/*"};
+    auto text = build_cmake_text(cfg, tmp.path, ExportOptions{});
+    INFO("cmake: " << text);
+    REQUIRE(text.find("file(GLOB") == std::string::npos);
+    REQUIRE(text.find("src/main.cpp") != std::string::npos);
+    REQUIRE(text.find("src/sub/extra.cpp") != std::string::npos);
+    REQUIRE(text.find("include/mod") != std::string::npos);
+}

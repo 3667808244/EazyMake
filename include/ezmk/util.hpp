@@ -155,6 +155,35 @@ std::vector<fs::path> list_files(const fs::path& dir,
 std::vector<fs::path> list_files_recursive(const fs::path& dir,
                                            const std::vector<std::string>& exts);
 
+// ---- 1.5.3: controlled glob subset for src_dirs / include_dirs / test.dirs ----
+
+// True when the entry contains '*', '?' or '[' (a literal name with these
+// characters must escape them with '\').
+bool has_glob_meta(std::string_view pattern);
+// Validate the supported subset: *, ?, ** as a whole segment, [] classes,
+// backslash escapes; relative patterns only, no '..' escape. Returns false and
+// fills error on a syntax error.
+bool validate_glob_pattern(std::string_view pattern, std::string* error);
+// Match a normalized relative path (forward slashes) against a pattern.
+// Case-insensitive on Windows, case-sensitive elsewhere.
+bool glob_match(std::string_view pattern, std::string_view rel_path);
+
+struct GlobHit {
+    fs::path path;
+    bool is_dir = false;
+};
+
+// Expand a relative glob pattern under root. Hidden ('.'-prefixed) and
+// "build" directories are pruned at every depth; directory symlinks are not
+// followed. Throws std::runtime_error when the 100,000-hit limit is exceeded.
+std::vector<GlobHit> expand_glob(const fs::path& root, std::string_view pattern);
+
+// Expand [compile].include_dirs / [test].include_dirs: literal directories are
+// kept as before; glob hits must be directories (file hits warn + skip); missing
+// entries warn + skip. Order-preserving dedup by normalized path.
+std::vector<fs::path> expand_include_dirs(const fs::path& root,
+                                         const std::vector<std::string>& specs);
+
 // ---- Project root (1.2.0-dev.7) ----
 // Upward project-root search limit — prevents scanning up to the filesystem
 // root / user home when no ezmk.toml exists anywhere above the start point.

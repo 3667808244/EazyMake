@@ -150,6 +150,47 @@ TEST_CASE("integration: EZMK_CI_MODE jsonl + invalid value (1.5.1)",
     REQUIRE(br.err.find("invalid ci_mode value") != std::string::npos);
 }
 
+// 1.5.3: src_dirs/include_dirs globs must produce a real build, including
+// nested source files and directory expansion for -I.
+TEST_CASE("integration: src_dirs/include_dirs glob build (1.5.3)",
+          "[integration][1.5.3]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    TempDir tmp;
+    {
+        ProcResult r = run_ezmk(
+            "project new globapp --disable-git-init --disable-gitignore",
+            tmp.path);
+        REQUIRE(r.exit_code == 0);
+    }
+    fs::path proj = tmp.path / "globapp";
+    fs::create_directories(proj / "src" / "sub");
+    fs::create_directories(proj / "include" / "mod");
+    file_write(proj / "include" / "mod" / "extra.h",
+               "#pragma once\nint extra_value();\n");
+    file_write(proj / "src" / "sub" / "extra.cpp",
+               "#include \"extra.h\"\nint extra_value() { return 7; }\n");
+    file_write(proj / "src" / "main.cpp",
+               "#include <cstdio>\n#include \"extra.h\"\n"
+               "int main() { std::printf(\"glob=%d\\n\", extra_value()); return 0; }\n");
+    file_write(proj / "ezmk.toml",
+        "[project]\nname = \"globapp\"\ntype = \"executable\"\n"
+        "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
+        "[compile]\nsrc_dirs = [\"src/**/*.cpp\"]\n"
+        "include_dirs = [\"include/*\"]\n\n"
+        "[link]\ntargets = []\n");
+
+    ProcResult b = run_ezmk("build", proj);
+    INFO("build stderr: " << b.err);
+    INFO("build stdout: " << b.out);
+    REQUIRE(b.exit_code == 0);
+    ProcResult r = run_ezmk("run", proj);
+    INFO("run stdout: " << r.out);
+    REQUIRE(r.exit_code == 0);
+    REQUIRE(r.out.find("glob=7") != std::string::npos);
+}
+
 // 1.5.0-pre.1 (A-02): a.c and a.cpp in the same directory must produce
 // distinct objects; before the fix both collapsed to a.o.
 TEST_CASE("integration: same-stem .c and .cpp objects do not collide",

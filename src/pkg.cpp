@@ -1039,7 +1039,7 @@ fs::path compile_package(const fs::path& pkg_dir,
     // caches never hit; and a negotiation change (consumer standard) now
     // invalidates the package cache automatically.
     auto cur_sig = cache::compile_options_signature(cfg.compile, {}, lang.std_flag,
-                                                    cfg.project.stdlib, false);
+                                                    cfg.project.stdlib, false, pkg_dir);
     // 1.1.0: deterministic build — include lockfile hash
     // 1.2.0-dev.7: lockfile resolved against the located project root
     if (cfg.compile.deterministic) {

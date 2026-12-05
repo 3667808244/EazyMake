@@ -158,7 +158,8 @@ std::string compile_options_signature(const config::CompileSection& compile,
                                       const std::vector<fs::path>& extra_includes,
                                       std::string_view std_flag = "",
                                       std::string_view stdlib = "",
-                                      bool use_pic = false);
+                                      bool use_pic = false,
+                                      const fs::path& project_root = {});
 
 // Check whether a cached .o file is still valid, by comparing:
 //  1) source file hash, 2) compile options signature, 3) all stored header hashes.

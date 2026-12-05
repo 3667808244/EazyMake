@@ -1739,3 +1739,54 @@ TEST_CASE("make_temp_dir: creates unique private directories (1.5.0-dev.12)",
 }
 
 
+
+// ===================================================================
+// 1.5.3: glob engine
+// ===================================================================
+TEST_CASE("util: glob syntax and matching (1.5.3)", "[util][1.5.3]") {
+    REQUIRE_FALSE(has_glob_meta("src"));
+    REQUIRE(has_glob_meta("src/*"));
+    REQUIRE(has_glob_meta("src/**/*.cpp"));
+    REQUIRE_FALSE(has_glob_meta("src/\\*"));  // escaped meta
+
+    std::string err;
+    REQUIRE(validate_glob_pattern("src/**/*.cpp", &err));
+    REQUIRE(validate_glob_pattern("lib/*/include", &err));
+    REQUIRE_FALSE(validate_glob_pattern("src/[abc", &err));
+    REQUIRE_FALSE(validate_glob_pattern("src/a**/b", &err));
+    REQUIRE_FALSE(validate_glob_pattern("../src", &err));
+
+    REQUIRE(glob_match("src/*.cpp", "src/a.cpp"));
+    REQUIRE_FALSE(glob_match("src/*.cpp", "src/sub/a.cpp"));
+    REQUIRE(glob_match("src/**/*.cpp", "src/a.cpp"));
+    REQUIRE(glob_match("src/**/*.cpp", "src/sub/deep/a.cpp"));
+    REQUIRE(glob_match("lib/*/src", "lib/foo/src"));
+    REQUIRE_FALSE(glob_match("lib/*/src", "lib/foo/bar/src"));
+    REQUIRE(glob_match("src/[ab].cpp", "src/a.cpp"));
+    REQUIRE_FALSE(glob_match("src/[ab].cpp", "src/c.cpp"));
+}
+
+TEST_CASE("util: glob expansion prunes hidden/build dirs (1.5.3)",
+          "[util][1.5.3]") {
+    TempDir tmp;
+    fs::create_directories(tmp.path / "src" / "sub");
+    fs::create_directories(tmp.path / "src" / ".hidden");
+    fs::create_directories(tmp.path / "src" / "build");
+    file_write(tmp.path / "src" / "a.cpp", "int a;");
+    file_write(tmp.path / "src" / "sub" / "b.cpp", "int b;");
+    file_write(tmp.path / "src" / ".hidden" / "c.cpp", "int c;");
+    file_write(tmp.path / "src" / "build" / "d.cpp", "int d;");
+
+    auto hits = expand_glob(tmp.path, "src/**/*.cpp");
+    std::vector<std::string> names;
+    for (const auto& h : hits) {
+        REQUIRE_FALSE(h.is_dir);
+        names.push_back(h.path.filename().string());
+    }
+    std::sort(names.begin(), names.end());
+    REQUIRE(names == std::vector<std::string>{"a.cpp", "b.cpp"});
+
+    auto dirs = expand_include_dirs(tmp.path, {"src/*", "missing"});
+    REQUIRE_FALSE(dirs.empty());
+    for (const auto& d : dirs) REQUIRE(fs::is_directory(d));
+}
