@@ -18,12 +18,19 @@ set -euo pipefail
 #   EZMK_NO_COMPLETIONS  Set to 1 to skip zsh completion installation.
 #   EZMK_NO_MAN          Set to 1 to skip man page installation (1.4.3).
 #   EZMK_NO_DEFAULT_REPO Set to 1 to skip official repo pre-registration.
+#   EZMK_INSTALL_MIRROR Gitee mirror of the source repository, used when GitHub
+#                        is unreachable. Default: https://gitee.com/egglzh/EazyMake.git
+#                        Set to an empty string to use GitHub only.
 #   CXX / CC / CXXFLAGS  Passed through to build.sh (compiler override).
 #
 # Prefer to review before running:
 #   curl -fsSL <url> -o install.sh; less install.sh; bash install.sh
 
 REPO_URL="https://github.com/3667808244/EazyMake.git"
+# 1.5.4+: GitHub is unreachable on some networks (e.g. mainland China), so
+# fall back to the Gitee mirror of the same repository. `${VAR-default}` keeps
+# an explicitly empty value, which disables the mirror.
+REPO_URL_MIRROR="${EZMK_INSTALL_MIRROR-https://gitee.com/egglzh/EazyMake.git}"
 PREFIX="${PREFIX:-$HOME/.local}"
 
 # ------------------------------------------------------------------ logging ---
@@ -67,14 +74,33 @@ trap 'rm -rf "$WORK"' EXIT
 SRC_DIR="$WORK/EazyMake"
 
 # ----------------------------------------------------------------- clone ----
-info "Cloning EazyMake${EZMK_REF:+ (ref: $EZMK_REF)}"
-if [ -n "${EZMK_REF:-}" ]; then
-    git clone --depth 1 --branch "$EZMK_REF" "$REPO_URL" "$SRC_DIR" 2>/dev/null \
-        || git clone "$REPO_URL" "$SRC_DIR"  # fall back for arbitrary commits
-    ( cd "$SRC_DIR" && git checkout --quiet "$EZMK_REF" )
-else
-    git clone --depth 1 "$REPO_URL" "$SRC_DIR"
-fi
+# Try each source in order; the first successful clone wins.
+# A hanging connection would block the fallback, so abort any clone that
+# drops below ~1 KB/s for 20s (git-native, works on macOS too).
+GIT_LOWSPEED=(-c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20)
+CLONED_FROM=""
+for repo_url in "$REPO_URL" "$REPO_URL_MIRROR"; do
+    [ -n "$repo_url" ] || continue
+    info "Cloning EazyMake${EZMK_REF:+ (ref: $EZMK_REF)} from $repo_url"
+    rm -rf "$SRC_DIR"
+    if [ -n "${EZMK_REF:-}" ]; then
+        if git "${GIT_LOWSPEED[@]}" clone --depth 1 --branch "$EZMK_REF" "$repo_url" "$SRC_DIR" 2>/dev/null \
+           || git "${GIT_LOWSPEED[@]}" clone "$repo_url" "$SRC_DIR" 2>/dev/null; then
+            if ( cd "$SRC_DIR" && git checkout --quiet "$EZMK_REF" ); then
+                CLONED_FROM="$repo_url"
+                break
+            fi
+        fi
+    else
+        if git "${GIT_LOWSPEED[@]}" clone --depth 1 "$repo_url" "$SRC_DIR" 2>/dev/null; then
+            CLONED_FROM="$repo_url"
+            break
+        fi
+    fi
+    warn "Could not clone from $repo_url, trying next source."
+done
+[ -n "$CLONED_FROM" ] || die "Failed to clone EazyMake from any source."
+info "Source: $CLONED_FROM"
 
 # ----------------------------------------------------------------- build ----
 RESOLVED_VERSION="${EZMK_VERSION:-$(cd "$SRC_DIR" && git describe --tags --always 2>/dev/null || echo unknown)}"
@@ -122,11 +148,23 @@ fi
 # `ezmk pkg install <name>` works without manual `ezmk repo add`.
 # Set EZMK_NO_DEFAULT_REPO=1 to skip this.
 OFFICIAL_REPO_URL="https://github.com/3667808244/ezmk-repo.git"
+# Gitee mirror of the package repository, used when the GitHub clone fails.
+OFFICIAL_REPO_MIRROR="https://gitee.com/egglzh/ezmk-repo.git"
 OFFICIAL_REPO_NAME="official"
 
 if [ "${EZMK_NO_DEFAULT_REPO:-}" != "1" ]; then
-    if "$DEST" repo add -u "$OFFICIAL_REPO_URL" --name "$OFFICIAL_REPO_NAME" 2>/dev/null; then
-        info "Registered official repo ($OFFICIAL_REPO_NAME) to user scope"
+    REGISTERED_FROM=""
+    for repo_src in "$OFFICIAL_REPO_URL" "$OFFICIAL_REPO_MIRROR"; do
+        [ -n "$repo_src" ] || continue
+        if "$DEST" repo add -u "$repo_src" --name "$OFFICIAL_REPO_NAME" 2>/dev/null; then
+            REGISTERED_FROM="$repo_src"
+            break
+        fi
+        warn "Could not clone official repo from $repo_src, trying next source."
+    done
+
+    if [ -n "$REGISTERED_FROM" ]; then
+        info "Registered official repo ($OFFICIAL_REPO_NAME) from $REGISTERED_FROM"
         if "$DEST" repo update -u "$OFFICIAL_REPO_NAME" 2>/dev/null; then
             info "Updated official repo index"
         else
