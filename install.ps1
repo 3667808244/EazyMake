@@ -3,7 +3,8 @@
     EazyMake Windows installer — installs the prebuilt ezmk.exe from GitHub Releases.
 
 .DESCRIPTION
-    Downloads the prebuilt ezmk.exe from GitHub Releases, verifies SHA-256 integrity,
+    Downloads the prebuilt ezmk.exe from GitHub Releases (falls back to the Gitee mirror
+    when GitHub is unreachable), verifies SHA-256 integrity,
     installs to a user-local directory, configures PATH, and pre-registers the official
     package repository.
 
@@ -60,6 +61,19 @@ $Script:RepoOwner  = "3667808244"
 $Script:RepoName   = "EazyMake"
 $Script:ApiBase    = "https://api.github.com/repos/$RepoOwner/$RepoName"
 $Script:DownloadBase = "https://github.com/$RepoOwner/$RepoName/releases/download"
+# 1.5.4+: GitHub release assets are unreachable on some networks (e.g. mainland
+# China); fall back to a Gitee mirror. The mirror must use the same layout as
+# GitHub Releases: <base>/<tag>/<file>. Override with EZMK_INSTALL_MIRROR;
+# set it to an empty string to use GitHub only.
+$Script:MirrorBase = "https://gitee.com/egglzh/ezmk-dist/raw/master"
+if ($null -ne $env:EZMK_INSTALL_MIRROR) {
+    $m = $env:EZMK_INSTALL_MIRROR.Trim()
+    if ($m) {
+        $Script:MirrorBase = $m.TrimEnd("/")
+    } else {
+        $Script:MirrorBase = ""
+    }
+}
 $Script:OfficialRepo = "https://github.com/$RepoOwner/ezmk-repo.git"
 $Script:OfficialRepoName = "official"
 $Script:BinName    = "ezmk.exe"
@@ -197,24 +211,39 @@ function Invoke-BinaryDownload {
         Write-Die "Internal error: Invoke-BinaryDownload called without a destination directory."
     }
 
-    $url = "$Script:DownloadBase/$VersionTag/$BinName"
     $dest = Join-Path $DestDir $BinName
-    $checksumUrl = "$Script:DownloadBase/$VersionTag/$BinName.sha256"
     $checksumDest = Join-Path $DestDir "$BinName.sha256"
 
     Write-Info "Downloading $DisplayName (version $VersionTag)..."
-    Write-Info "  URL: $url"
 
     if (Test-DryRun) {
         Write-Host "       [DRY RUN] Would download to: $dest" -ForegroundColor DarkGray
         return @{ Binary = $dest; Checksum = $checksumDest }
     }
 
-    # Download binary
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
-    } catch {
-        Write-Die "Failed to download $DisplayName. Check your network and the version tag.`n  $($_.Exception.Message)"
+    # Try each download source in order; the first success wins.
+    $sources = @(
+        @{ Name = "GitHub"; Base = $Script:DownloadBase }
+        @{ Name = "Gitee";  Base = $Script:MirrorBase }
+    ) | Where-Object { $_.Base }
+
+    $okBase = $null
+    foreach ($src in $sources) {
+        $candidate = "$($src.Base)/$VersionTag/$BinName"
+        Write-Info "  URL: $candidate"
+        try {
+            Invoke-WebRequest -Uri $candidate -OutFile $dest -UseBasicParsing -TimeoutSec 60
+            $okBase = $src.Base
+            Write-Info "  Source: $($src.Name)"
+            break
+        } catch {
+            Write-Warn "$($src.Name) unavailable, trying next mirror."
+            Remove-Item $dest -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    if (-not $okBase) {
+        Write-Die "Failed to download $DisplayName from all mirrors. Check your network and the version tag."
     }
 
     if (-not (Test-Path $dest)) {
@@ -224,9 +253,10 @@ function Invoke-BinaryDownload {
     $size = (Get-Item $dest).Length
     Write-Info "Downloaded: $dest ($([math]::Round($size/1KB, 1)) KB)"
 
-    # Try to download checksum file (non-fatal if missing)
+    # Checksum must come from the same mirror as the binary; otherwise a working
+    $checksumUrl = "$okBase/$VersionTag/$BinName.sha256"
     try {
-        Invoke-WebRequest -Uri $checksumUrl -OutFile $checksumDest -UseBasicParsing
+        Invoke-WebRequest -Uri $checksumUrl -OutFile $checksumDest -UseBasicParsing -TimeoutSec 30
         Write-Info "Downloaded checksum: $checksumDest"
     } catch {
         Write-Warn "SHA-256 checksum file not available for this release (downloaded without verification)."
