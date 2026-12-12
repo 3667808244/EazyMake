@@ -180,6 +180,17 @@ function Test-Prerequisites {
     # Enable TLS 1.2
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Write-Info "PowerShell $($PSVersionTable.PSVersion) — OK"
+
+    # git is not needed to install ezmk.exe, but the official package repo IS
+    # a git repository: without git, repo registration and pkg install cannot
+    # work. Say so up front instead of failing later with a vague message.
+    if (Test-CommandExists "git") {
+        Write-Info "git found — package repository registration available"
+    } else {
+        Write-Warn "git not found — the official package repo cannot be registered."
+        Write-Warn "  ezmk.exe itself works, but 'ezmk pkg install' needs git."
+        Write-Warn "  Install git (e.g. 'winget install Git.Git') and re-run this installer."
+    }
 }
 
 # ── Version resolution ─────────────────────────────────────────────────────────
@@ -400,9 +411,15 @@ function Update-Path {
         return
     }
 
-    # Read current user PATH
-    $currentUserPath = [Environment]::GetEnvironmentVariable("Path", "User") -split ';' |
-        Where-Object { $_ -ne '' }
+    # Read current user PATH.
+    # NOTE: a single-entry PATH makes "-split ';' | Where-Object" emit a
+    # SCALAR string, and "scalar + string" concatenates without a separator,
+    # silently corrupting PATH (e.g. "...WindowsAppsC:\...\ezmk\bin").
+    # Forcing an array keeps the join below correct.
+    $currentUserPath = @(
+        [Environment]::GetEnvironmentVariable("Path", "User") -split ';' |
+            Where-Object { $_ -ne '' }
+    )
 
     # Check if already present (case-insensitive comparison on Windows).
     # NOTE: user PATH often contains directories that no longer exist.
@@ -563,7 +580,7 @@ function Show-PathReminder {
     if ($NoPath.IsPresent) { return }
 
     $binDir = Get-BinDir
-    $currentPath = [Environment]::GetEnvironmentVariable("Path", "User") -split ';'
+    $currentPath = @([Environment]::GetEnvironmentVariable("Path", "User") -split ';' | Where-Object { $_ -ne '' })
     $inPath = ($currentPath -contains $binDir)
 
     if (-not $inPath -and -not (Test-DryRun)) {
