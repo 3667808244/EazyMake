@@ -112,6 +112,22 @@ function Test-DryRun {
     return $DryRun.IsPresent
 }
 
+# Native tools (ezmk, git) write progress to stderr; with
+# $ErrorActionPreference = "Stop" PowerShell turns that into a terminating
+# error. Run them with stderr tolerated and hand back the real exit code.
+function Invoke-Native {
+    param(
+        [string]$Exe,
+        [string[]]$NativeArgs
+    )
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $out = & $Exe @NativeArgs 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    return @{ ExitCode = $code; Output = $out }
+}
+
 function Invoke-RealOrDry {
     param(
         [string]$Description,
@@ -429,7 +445,8 @@ function Register-OfficialRepo {
 
     if (Test-DryRun) {
         Write-Info "Registering official package repository ($Script:OfficialRepoName)..."
-        Write-Host "       [DRY RUN] Would run: $ezmkBin repo add -u $Script:OfficialRepo --name $Script:OfficialRepoName" -ForegroundColor DarkGray
+        Write-Host "       [DRY RUN] Would try repo add in order: $Script:OfficialRepoMirror, $Script:OfficialRepo" -ForegroundColor DarkGray
+        Write-Host "       [DRY RUN] Would run: $ezmkBin repo add -u <source> --name $Script:OfficialRepoName" -ForegroundColor DarkGray
         Write-Host "       [DRY RUN] Would run: $ezmkBin repo update -u $Script:OfficialRepoName" -ForegroundColor DarkGray
         return
     }
@@ -441,16 +458,21 @@ function Register-OfficialRepo {
 
     Write-Info "Registering official package repository ($Script:OfficialRepoName)..."
 
-    # repo add -u (user scope); try GitHub first, then the Gitee mirror.
+    # repo add -u (user scope); mirror first. "already registered" is success.
     $registered = $false
     foreach ($repoUrl in @($Script:OfficialRepoMirror, $Script:OfficialRepo) | Where-Object { $_ }) {
-        & $ezmkBin repo add -u $repoUrl --name $Script:OfficialRepoName 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) {
+        $add = Invoke-Native -Exe $ezmkBin -NativeArgs @("repo", "add", "-u", $repoUrl, "--name", $Script:OfficialRepoName)
+        if ($add.ExitCode -eq 0) {
             Write-Info "Registered official repo ($Script:OfficialRepoName) from $repoUrl"
             $registered = $true
             break
         }
-        Write-Warn "Could not clone from $repoUrl, trying next source."
+        if ($add.Output -match "already registered") {
+            Write-Info "Official repo ($Script:OfficialRepoName) already registered — keeping it."
+            $registered = $true
+            break
+        }
+        Write-Warn "Could not register from $repoUrl, trying next source."
     }
     if (-not $registered) {
         Write-Warn "Could not register official repo (it may already exist or network is unavailable)."
@@ -459,8 +481,8 @@ function Register-OfficialRepo {
     }
 
     # repo update -u (fetch index)
-    $updateResult = & $ezmkBin repo update -u $Script:OfficialRepoName 2>&1
-    if ($LASTEXITCODE -eq 0) {
+    $update = Invoke-Native -Exe $ezmkBin -NativeArgs @("repo", "update", "-u", $Script:OfficialRepoName)
+    if ($update.ExitCode -eq 0) {
         Write-Info "Updated official repo index"
     } else {
         Write-Warn "Could not update official repo (no network?); run 'ezmk repo update -u $Script:OfficialRepoName' later."
@@ -487,8 +509,8 @@ function Preinstall-OfficialUtils {
 
     Write-Info "Pre-installing official utils package ($pkgName)..."
 
-    $result = & $ezmkBin pkg install -g $pkgName -y 2>&1
-    if ($LASTEXITCODE -eq 0) {
+    $install = Invoke-Native -Exe $ezmkBin -NativeArgs @("pkg", "install", "-g", $pkgName, "-y")
+    if ($install.ExitCode -eq 0) {
         Write-Info "Pre-installed official utils package: $pkgName (cc, link, gen-build-package)"
     } else {
         Write-Warn "Could not pre-install $pkgName (no network?)."
@@ -516,9 +538,9 @@ function Confirm-Installation {
     Write-Info "Verifying installation..."
     Write-Host "────────────────────────────────────────────────────────────"
 
-    $versionOutput = & $ezmkBin version 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        Write-Host $versionOutput
+    $verify = Invoke-Native -Exe $ezmkBin -NativeArgs @("version")
+    if ($verify.ExitCode -eq 0) {
+        Write-Host $verify.Output
     } else {
         Write-Warn "ezmk --version returned non-zero exit code. Installation may be incomplete."
     }
