@@ -48,6 +48,22 @@ irm https://raw.githubusercontent.com/3667808244/EazyMake/main/install.ps1 | iex
 
 Downloads the prebuilt `ezmk.exe` from GitHub Releases, verifies SHA-256, installs to `%LOCALAPPDATA%\ezmk\bin`, and configures user PATH. Supports `-Version`, `-InstallDir`, `-NoPath`, `-DryRun` parameters. See [README](../../README.md#quick-start) for details.
 
+### Behind restricted networks (Gitee mirror)
+
+On some networks (e.g. mainland China) GitHub's `raw` and release assets are unreachable. Swap the installer URL for the Gitee mirror — the script falls back to Gitee for binary downloads, the source `git clone`, and official repo registration automatically.
+
+```bash
+# Linux / macOS / MSYS2
+curl -fsSL https://gitee.com/egglzh/EazyMake/raw/main/install.sh | bash
+```
+
+```powershell
+# Windows
+irm https://gitee.com/egglzh/EazyMake/raw/main/install.ps1 | iex
+```
+
+Set `EZMK_INSTALL_MIRROR` to point at your own mirror; set it to an empty string to use GitHub only.
+
 ---
 
 ## Top-level aliases (1.1.0+)

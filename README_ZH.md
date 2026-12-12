@@ -93,7 +93,21 @@ curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/install.sh
 irm https://raw.githubusercontent.com/3667808244/EazyMake/main/install.ps1 | iex
 ```
 
-可通过 `PREFIX`、`EZMK_REF`、`EZMK_VERSION`、`EZMK_NO_DEFAULT_REPO`、`EZMK_NO_COMPLETIONS`、`EZMK_NO_MAN` 自定义。详见[安装选项](#安装选项)。在 Linux / macOS / MSYS2 上安装脚本会一并安装手册页，`man ezmk` 与 `man 5 ezmk.toml` 可离线查阅。
+**国内网络：** GitHub 的 `raw` 与 Release 资产在部分网络下不可达。把地址换成 Gitee 镜像即可——脚本会自动把二进制下载、源码 `git clone` 与官方包仓库注册都降级到 Gitee。
+
+```bash
+# Linux / macOS / MSYS2
+curl -fsSL https://gitee.com/egglzh/EazyMake/raw/main/install.sh | bash
+```
+
+```powershell
+# Windows
+irm https://gitee.com/egglzh/EazyMake/raw/main/install.ps1 | iex
+```
+
+用 `EZMK_INSTALL_MIRROR` 可指向自建镜像；置为空字符串则只走 GitHub。
+
+可通过 `PREFIX`、`EZMK_REF`、`EZMK_VERSION`、`EZMK_NO_DEFAULT_REPO`、`EZMK_NO_COMPLETIONS`、`EZMK_NO_MAN`、`EZMK_INSTALL_MIRROR` 自定义。详见[安装选项](#安装选项)。在 Linux / macOS / MSYS2 上安装脚本会一并安装手册页，`man ezmk` 与 `man 5 ezmk.toml` 可离线查阅。
 
 ### 安装选项
 
@@ -105,6 +119,7 @@ irm https://raw.githubusercontent.com/3667808244/EazyMake/main/install.ps1 | iex
 | `EZMK_NO_DEFAULT_REPO` | 设为 `1` 跳过官方仓库预注册                          | （注册）                                |
 | `EZMK_NO_COMPLETIONS`  | 设为 `1` 跳过 zsh 补全安装                           | （有 zsh 时安装）                       |
 | `EZMK_NO_MAN`          | 设为 `1` 跳过手册页安装                              | （安装 `man ezmk` / `man 5 ezmk.toml`） |
+| `EZMK_INSTALL_MIRROR`  | 镜像根地址；置空则只走 GitHub                        | Gitee 镜像                              |
 | `-Version`（PS）       | 要安装的版本标签——**必须带 `v` 前缀**，如 `"v1.4.5"` | `"latest"`                              |
 | `-InstallDir`（PS）    | 安装根目录（二进制 → `<InstallDir>\bin`）            | `$env:LOCALAPPDATA\ezmk`                |
 | `-NoPath`（PS）        | 不修改用户 `PATH`                                    | （配置 PATH）                           |

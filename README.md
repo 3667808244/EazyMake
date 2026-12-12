@@ -94,7 +94,21 @@ curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/install.sh
 irm https://raw.githubusercontent.com/3667808244/EazyMake/main/install.ps1 | iex
 ```
 
-Customize with `PREFIX`, `EZMK_REF`, `EZMK_VERSION`, `EZMK_NO_DEFAULT_REPO`, `EZMK_NO_COMPLETIONS`, `EZMK_NO_MAN`. See [install options](#install-options). On Linux / macOS / MSYS2 the installer also ships the manual pages, so `man ezmk` and `man 5 ezmk.toml` work offline.
+**Behind restricted networks:** on some networks (e.g. mainland China) GitHub's `raw` and release assets are unreachable. Swap the URL for the Gitee mirror — the installer then falls back to Gitee for binary downloads, the source `git clone`, and official repo registration automatically.
+
+```bash
+# Linux / macOS / MSYS2
+curl -fsSL https://gitee.com/egglzh/EazyMake/raw/main/install.sh | bash
+```
+
+```powershell
+# Windows
+irm https://gitee.com/egglzh/EazyMake/raw/main/install.ps1 | iex
+```
+
+Set `EZMK_INSTALL_MIRROR` to point at your own mirror; set it to an empty string to use GitHub only.
+
+Customize with `PREFIX`, `EZMK_REF`, `EZMK_VERSION`, `EZMK_NO_DEFAULT_REPO`, `EZMK_NO_COMPLETIONS`, `EZMK_NO_MAN`, `EZMK_INSTALL_MIRROR`. See [install options](#install-options). On Linux / macOS / MSYS2 the installer also ships the manual pages, so `man ezmk` and `man 5 ezmk.toml` work offline.
 
 ### Install options
 
@@ -106,6 +120,7 @@ Customize with `PREFIX`, `EZMK_REF`, `EZMK_VERSION`, `EZMK_NO_DEFAULT_REPO`, `EZ
 | `EZMK_NO_DEFAULT_REPO` | Set to `1` to skip official repo registration | (registers) |
 | `EZMK_NO_COMPLETIONS` | Set to `1` to skip zsh completion install | (installs when zsh is present) |
 | `EZMK_NO_MAN` | Set to `1` to skip manual page install | (installs `man ezmk` / `man 5 ezmk.toml`) |
+| `EZMK_INSTALL_MIRROR` | Mirror base URL for source clone and binary download; empty string disables it | the Gitee mirror |
 | `-Version` (PS) | Version tag to install — **`v`-prefixed**, e.g. `"v1.4.5"` | `"latest"` |
 | `-InstallDir` (PS) | Root install directory (binary → `<InstallDir>\bin`) | `$env:LOCALAPPDATA\ezmk` |
 | `-NoPath` (PS) | Do not modify the user `PATH` | (PATH is configured) |

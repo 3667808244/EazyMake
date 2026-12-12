@@ -45,6 +45,22 @@ irm https://raw.githubusercontent.com/3667808244/EazyMake/main/install.ps1 | iex
 
 从 GitHub Releases 下载预编译的 `ezmk.exe`，校验 SHA-256，安装到 `%LOCALAPPDATA%\ezmk\bin`，并配置用户 PATH。支持 `-Version`、`-InstallDir`、`-NoPath`、`-DryRun` 参数。详见 [README](../../README_ZH.md#快速开始)。
 
+### 国内网络（Gitee 镜像）
+
+GitHub 的 `raw` 与 Release 资产在部分网络下不可达。把安装脚本地址换成 Gitee 镜像即可——脚本会自动把二进制下载、源码 `git clone` 与官方包仓库注册都降级到 Gitee。
+
+```bash
+# Linux / macOS / MSYS2
+curl -fsSL https://gitee.com/egglzh/EazyMake/raw/main/install.sh | bash
+```
+
+```powershell
+# Windows
+irm https://gitee.com/egglzh/EazyMake/raw/main/install.ps1 | iex
+```
+
+设 `EZMK_INSTALL_MIRROR` 可指向自建镜像；置为空字符串则只走 GitHub。
+
 ---
 
 ## 顶层别名（1.1.0+）
