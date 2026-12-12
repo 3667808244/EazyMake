@@ -121,9 +121,13 @@ function Invoke-Native {
         [string[]]$NativeArgs
     )
     $prevEap = $ErrorActionPreference
+    $prevLang = $env:EZMK_LANG
     $ErrorActionPreference = "Continue"
+    # Force English so the installer can match messages deterministically.
+    $env:EZMK_LANG = "en"
     $out = & $Exe @NativeArgs 2>&1 | Out-String
     $code = $LASTEXITCODE
+    $env:EZMK_LANG = $prevLang
     $ErrorActionPreference = $prevEap
     return @{ ExitCode = $code; Output = $out }
 }
@@ -512,6 +516,10 @@ function Preinstall-OfficialUtils {
     $install = Invoke-Native -Exe $ezmkBin -NativeArgs @("pkg", "install", "-g", $pkgName, "-y")
     if ($install.ExitCode -eq 0) {
         Write-Info "Pre-installed official utils package: $pkgName (cc, link, gen-build-package)"
+    } elseif ($install.Output -match "not found") {
+        # Deprecated package: cc/link became built-in CLI in 1.2.0, so the
+        # package may be absent from the official repo. Not a network fault.
+        Write-Info "Optional utils package $pkgName is not published in the registered repos — skipped."
     } else {
         Write-Warn "Could not pre-install $pkgName (no network?)."
         Write-Warn "Run 'ezmk pkg install -g $pkgName -y' manually later."
