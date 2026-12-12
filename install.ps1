@@ -381,10 +381,23 @@ function Update-Path {
     $currentUserPath = [Environment]::GetEnvironmentVariable("Path", "User") -split ';' |
         Where-Object { $_ -ne '' }
 
-    # Check if already present (case-insensitive comparison on Windows)
-    $alreadyPresent = $currentUserPath | Where-Object {
-        (Resolve-Path $_ -ErrorAction SilentlyContinue).ProviderPath.TrimEnd('\') -eq
-        (Resolve-Path $binDir -ErrorAction SilentlyContinue).ProviderPath.TrimEnd('\')
+    # Check if already present (case-insensitive comparison on Windows).
+    # NOTE: user PATH often contains directories that no longer exist.
+    # Resolve-Path returns $null for those, and under StrictMode reading
+    # .ProviderPath on $null throws PropertyNotFoundStrict, so guard both sides.
+    $binKey = $null
+    $resolvedBin = Resolve-Path -LiteralPath $binDir -ErrorAction SilentlyContinue
+    if ($resolvedBin) { $binKey = $resolvedBin.ProviderPath.TrimEnd('\') }
+
+    $alreadyPresent = $false
+    if ($binKey) {
+        foreach ($entry in $currentUserPath) {
+            $resolvedEntry = Resolve-Path -LiteralPath $entry -ErrorAction SilentlyContinue
+            if ($resolvedEntry -and $resolvedEntry.ProviderPath.TrimEnd('\') -eq $binKey) {
+                $alreadyPresent = $true
+                break
+            }
+        }
     }
 
     if ($alreadyPresent) {
