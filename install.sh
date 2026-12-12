@@ -103,7 +103,43 @@ done
 info "Source: $CLONED_FROM"
 
 # ----------------------------------------------------------------- build ----
-RESOLVED_VERSION="${EZMK_VERSION:-$(cd "$SRC_DIR" && git describe --tags --always 2>/dev/null || echo unknown)}"
+# A shallow clone carries no tags, so `git describe` degenerates to a bare
+# commit hash. Recover a human-meaningful label from the remote tags: when
+# HEAD is exactly a release tag use "1.5.3", otherwise "1.5.3-<short hash>".
+resolve_version() {
+    local describe head_sha tag tag_sha short
+    describe="$(cd "$SRC_DIR" && git describe --tags --always 2>/dev/null)" || describe=""
+    head_sha="$(cd "$SRC_DIR" && git rev-parse HEAD 2>/dev/null)" || head_sha=""
+
+    # Tags are present locally: describe already produced a version-like string.
+    case "$describe" in
+        *[0-9].[0-9]*) printf '%s\n' "${describe#v}"; return ;;
+    esac
+
+    # NOTE: `sort -V` is GNU-only; macOS ships BSD sort. Emit numeric keys
+    # with awk so POSIX `sort -k` orders them correctly on both.
+    tag="$(git ls-remote --tags --refs "$CLONED_FROM" 2>/dev/null \
+        | sed 's#.*refs/tags/##' \
+        | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+        | awk -F'[v.]' '{print $(NF-2) " " $(NF-1) " " $NF " " $0}' \
+        | sort -k1,1n -k2,2n -k3,3n \
+        | tail -1 | awk '{print $4}')" || tag=""
+
+    if [ -n "$tag" ]; then
+        tag_sha="$(git ls-remote --tags --refs "$CLONED_FROM" "refs/tags/$tag" 2>/dev/null \
+            | cut -f1 | head -1)" || tag_sha=""
+        short="$(cd "$SRC_DIR" && git rev-parse --short HEAD 2>/dev/null)" || short=""
+        if [ -n "$tag_sha" ] && [ "$tag_sha" = "$head_sha" ]; then
+            printf '%s\n' "${tag#v}"
+        else
+            printf '%s-%s\n' "${tag#v}" "$short"
+        fi
+        return
+    fi
+
+    printf '%s\n' "${describe:-unknown}"
+}
+RESOLVED_VERSION="${EZMK_VERSION:-$(resolve_version)}"
 info "Building ezmk $RESOLVED_VERSION"
 (
     cd "$SRC_DIR"
