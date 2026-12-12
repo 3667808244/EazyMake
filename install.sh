@@ -156,15 +156,24 @@ if [ "${EZMK_NO_DEFAULT_REPO:-}" != "1" ]; then
     REGISTERED_FROM=""
     for repo_src in "$OFFICIAL_REPO_URL" "$OFFICIAL_REPO_MIRROR"; do
         [ -n "$repo_src" ] || continue
-        if "$DEST" repo add -u "$repo_src" --name "$OFFICIAL_REPO_NAME" 2>/dev/null; then
+        # EZMK_LANG=en keeps the message matchable regardless of locale.
+        if ADD_OUT="$(EZMK_LANG=en "$DEST" repo add -u "$repo_src" --name "$OFFICIAL_REPO_NAME" 2>&1)"; then
             REGISTERED_FROM="$repo_src"
             break
         fi
+        case "$ADD_OUT" in
+            *"already registered"*)
+                info "Official repo ($OFFICIAL_REPO_NAME) already registered - keeping it."
+                REGISTERED_FROM="kept"
+                break ;;
+        esac
         warn "Could not clone official repo from $repo_src, trying next source."
     done
 
     if [ -n "$REGISTERED_FROM" ]; then
-        info "Registered official repo ($OFFICIAL_REPO_NAME) from $REGISTERED_FROM"
+        if [ "$REGISTERED_FROM" != "kept" ]; then
+            info "Registered official repo ($OFFICIAL_REPO_NAME) from $REGISTERED_FROM"
+        fi
         if "$DEST" repo update -u "$OFFICIAL_REPO_NAME" 2>/dev/null; then
             info "Updated official repo index"
         else
@@ -242,7 +251,7 @@ if [ "${EZMK_NO_MAN:-}" != "1" ]; then
             [ -f "$MAN_SRC_DIR/$page" ] && cp "$MAN_SRC_DIR/$page" "$MAN5_DIR/$page"
         done
         info "Installed man pages: $MAN1_DIR/ezmk.1, $MAN5_DIR/ezmk.toml.5 (plus companion pages when present)"
-        case ":$MANPATH:" in
+        case ":${MANPATH:-}:" in
             *":$PREFIX/share/man:"*) ;;
             *) echo
                echo "  'man ezmk' needs this prefix on the man path:"
