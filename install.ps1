@@ -75,6 +75,8 @@ if ($null -ne $env:EZMK_INSTALL_MIRROR) {
     }
 }
 $Script:OfficialRepo = "https://github.com/$RepoOwner/ezmk-repo.git"
+# Gitee mirror of the package repository, used when the GitHub clone fails.
+$Script:OfficialRepoMirror = "https://gitee.com/egglzh/ezmk-repo.git"
 $Script:OfficialRepoName = "official"
 $Script:BinName    = "ezmk.exe"
 $Script:LuaBinName = "ezmk-lua.exe"  # standalone Lua hook runtime (exported CMake builds)
@@ -423,11 +425,18 @@ function Register-OfficialRepo {
 
     Write-Info "Registering official package repository ($Script:OfficialRepoName)..."
 
-    # repo add -u (user scope)
-    $addResult = & $ezmkBin repo add -u $Script:OfficialRepo --name $Script:OfficialRepoName 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        Write-Info "Registered official repo ($Script:OfficialRepoName) to user scope"
-    } else {
+    # repo add -u (user scope); try GitHub first, then the Gitee mirror.
+    $registered = $false
+    foreach ($repoUrl in @($Script:OfficialRepo, $Script:OfficialRepoMirror) | Where-Object { $_ }) {
+        & $ezmkBin repo add -u $repoUrl --name $Script:OfficialRepoName 2>&1 | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Info "Registered official repo ($Script:OfficialRepoName) from $repoUrl"
+            $registered = $true
+            break
+        }
+        Write-Warn "Could not clone from $repoUrl, trying next source."
+    }
+    if (-not $registered) {
         Write-Warn "Could not register official repo (it may already exist or network is unavailable)."
         Write-Warn "Run 'ezmk repo add -u $Script:OfficialRepo --name $Script:OfficialRepoName' manually later."
         return
