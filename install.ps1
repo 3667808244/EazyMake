@@ -224,9 +224,12 @@ function Invoke-BinaryDownload {
     }
 
     # Try each download source in order; the first success wins.
+    # Mirror first: a blocked GitHub connection can hang during the response
+    # body read, which -TimeoutSec does not interrupt (it only covers headers),
+    # so GitHub-first would stall the fallback indefinitely.
     $sources = @(
-        @{ Name = "GitHub"; Base = $Script:DownloadBase }
         @{ Name = "Gitee";  Base = $Script:MirrorBase }
+        @{ Name = "GitHub"; Base = $Script:DownloadBase }
     ) | Where-Object { $_.Base }
 
     $okBase = $null
@@ -440,7 +443,7 @@ function Register-OfficialRepo {
 
     # repo add -u (user scope); try GitHub first, then the Gitee mirror.
     $registered = $false
-    foreach ($repoUrl in @($Script:OfficialRepo, $Script:OfficialRepoMirror) | Where-Object { $_ }) {
+    foreach ($repoUrl in @($Script:OfficialRepoMirror, $Script:OfficialRepo) | Where-Object { $_ }) {
         & $ezmkBin repo add -u $repoUrl --name $Script:OfficialRepoName 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Info "Registered official repo ($Script:OfficialRepoName) from $repoUrl"
