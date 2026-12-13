@@ -533,13 +533,11 @@ function Preinstall-OfficialUtils {
     $install = Invoke-Native -Exe $ezmkBin -NativeArgs @("pkg", "install", "-g", $pkgName, "-y")
     if ($install.ExitCode -eq 0) {
         Write-Info "Pre-installed official utils package: $pkgName (cc, link, gen-build-package)"
-    } elseif ($install.Output -match "not found") {
-        # Deprecated package: cc/link became built-in CLI in 1.2.0, so the
-        # package may be absent from the official repo. Not a network fault.
-        Write-Info "Optional utils package $pkgName is not published in the registered repos — skipped."
     } else {
-        Write-Warn "Could not pre-install $pkgName (no network?)."
-        Write-Warn "Run 'ezmk pkg install -g $pkgName -y' manually later."
+        # Optional and deprecated: cc/link became built-in CLI in 1.2.0, so the
+        # package may no longer be published. This is not necessarily a network
+        # problem, so do not blame the network (output language varies by locale).
+        Write-Info "Optional utils package $pkgName is unavailable — skipped (ezmk works without it)."
     }
 }
 

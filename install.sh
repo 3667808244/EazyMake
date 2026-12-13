@@ -226,19 +226,13 @@ fi
 # 1.1.0-dev.5: Pre-install official utils package (cc + link + gen-build-package).
 # Uses -g (global scope) so all projects can use the tools.
 # Non-fatal: the package is deprecated (cc/link became built-in CLI in 1.2.0)
-# and may no longer be published - that is not a network failure.
+# and may no longer be published - not necessarily a network failure, so do
+# not blame the network (and do not match localized message text).
 OFFICIAL_UTILS_PKG="ezmk-official-utils"
-# EZMK_LANG=en keeps the message matchable regardless of system locale.
-if UTILS_OUT="$(EZMK_LANG=en "$DEST" pkg install -g "$OFFICIAL_UTILS_PKG" -y 2>&1)"; then
+if "$DEST" pkg install -g "$OFFICIAL_UTILS_PKG" -y >/dev/null 2>&1; then
     info "Pre-installed official utils package: $OFFICIAL_UTILS_PKG"
 else
-    case "$UTILS_OUT" in
-        *"not found"*)
-            info "Optional utils package $OFFICIAL_UTILS_PKG is not published — skipped." ;;
-        *)
-            warn "Could not pre-install $OFFICIAL_UTILS_PKG (no network?)."
-            warn "Run 'ezmk pkg install -g $OFFICIAL_UTILS_PKG -y' later to get cc, link, and gen-build-package." ;;
-    esac
+    info "Optional utils package $OFFICIAL_UTILS_PKG is unavailable - skipped (ezmk works without it)."
 fi
 
 # ----------------------------------------------------- zsh completions ------
