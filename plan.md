@@ -1,6 +1,6 @@
 # EazyMake 1.5.4 执行计划
 
-> **状态：✅ 实现收口（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：✅ 实现收口（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI run 50335139603 全绿）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.3 全量 test-all **1256 用例 / 8052 断言 / 8 跳过 / 0 失败**（Windows，本地 2026-12-18 复验）；本版不得低于该基线。
 >
@@ -69,7 +69,7 @@
 - [x] 全量 test-all 零失败（≥ 1.5.3 基线）
 - [x] check_i18n / check_man_sync / check_config_docs
 - [x] CHANGES 1.5.4；审计台账归档；计划/索引状态回填
-- [ ] CI 绿；发布门槛核对（本地 test-all 1264/8087 全绿；待 push 后确认）
+- [x] CI 绿；发布门槛核对（CI run 50335139603 全绿，4 个 job 全部 success；本地 test-all 1264/8087 / 8 跳过 / 0 失败）
 
 ## 4 修复策略
 
