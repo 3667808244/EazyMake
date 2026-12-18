@@ -44,7 +44,7 @@
 
 ## 1.5.4 (2026-12-19) — 代码质量与潜在漏洞审计
 
-> **状态：🚧 发布准备（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI run 50335139603 全绿；tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)，逐项台账见 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)；基线 1.5.3 全量 1256/8052。
+> **状态：✅ 已发布（2026-12-19；tag `v1.5.4`；Release run `50403962343`）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)，逐项台账见 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)；基线 1.5.3 全量 1256/8052。
 
 ### 修复
 
@@ -68,6 +68,20 @@
 
 - 静态扫描 + 7 路人工审查（config / pkg / archive / build / lua / platform / scripts）；新增 9 个 1.5.4 用例（Windows 侧 8 个，test_util 的 POSIX brace-group 用例仅非 Windows 编译；全量 1256→1264 用例、8052→8087 断言）。
 - P2/P3 只登记不阻塞本版（见台账 §4）。
+
+### 发布
+
+- **tag**：v1.5.4（commit 42b88d4）；GitHub Release：https://github.com/3667808244/EazyMake/releases/tag/v1.5.4；Release run 50403962343 success（windows-x64 / linux-x64 / macos-arm64；macos-x64 skipped 属预期）。
+- **资产（7）**：
+  - ezmk-windows-x64.zip（sha256 782a7d5cc698ff1ce78215802931b6d975f60e8d967de6905713f159757d7b24）
+  - ezmk.exe（18f286e8c92b682bf95ef345c56d80bee436f195fce17a982b2fe5afadf0802a）+ .sha256
+  - ezmk-lua.exe（e50a04feaa262a598cd60130e95c40a64766f70aa77b2d9197b8040152810e51）+ .sha256
+  - ezmk-linux-x64.tar.gz（dd69738d6d020f9556eca2cf76059bf70dbcaef0f5acf159b8331dbf1e6e3323）
+  - ezmk-macos-arm64.tar.gz（70e036e8e5f5f9cf0ae7a7a99387497eca0f55beccd21535b13403e0a2a56f01）
+- **Homebrew**：publish/homebrew/ezmk.rb 更新为 1.5.4 + 真实 sha256；tap 提交 aeeef31。
+- **winget**：publish/winget/e/ezmk/1.5.4 三件套，winget validate 通过；PR [#511024](https://github.com/microsoft/winget-pkgs/pull/511024) 已开启（CLA/CI/版主审批为发布后跟进）。
+- **pacman**：eazymake-1.5.4-1-x86_64.pkg.tar.zst（sha256 0f581cce7059195d616cb802e6bcebeaab27974032230a383d9728b95b3a0a2c）；含 ezmk/ezmk-lua/_ezmk/man 4 页；包内 ezmk version → 1.5.4。
+- **install 脚本**：install.ps1 -DryRun 通过；install.sh `bash -n` 通过。
 
 ## 1.5.3 (2026-12-05) — src_dirs / include_dirs glob
 
