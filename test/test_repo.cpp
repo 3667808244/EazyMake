@@ -155,7 +155,10 @@ TEST_CASE("load_repo_list + save_repo_list: round-trip", "[repo]") {
     entries.push_back(e1);
     RepoEntry e2;
     e2.name = "local-dev";
-    e2.url = "E:/packages/my-dev-repo";
+    // 1.5.4 Q-03: a drive-letter path is absolute only on Windows. On POSIX
+    // "E:/..." is relative and load_repo_list rebases it onto the registry
+    // directory by design — use a real absolute path for this round-trip.
+    e2.url = (tmp.path / "my-dev-repo").string();
     e2.type = "local";
     e2.last_update = "2026-06-22T10:00:00Z";
     e2.trust_level = TrustLevel::No;
@@ -173,7 +176,7 @@ TEST_CASE("load_repo_list + save_repo_list: round-trip", "[repo]") {
     REQUIRE(loaded[0].last_update == "2026-06-22T12:00:00Z");
     REQUIRE(loaded[0].trust_level == TrustLevel::Full);
     REQUIRE(loaded[1].name == "local-dev");
-    REQUIRE(loaded[1].url == "E:/packages/my-dev-repo");
+    REQUIRE(loaded[1].url == e2.url);
     REQUIRE(loaded[1].type == "local");
     REQUIRE(loaded[1].last_update == "2026-06-22T10:00:00Z");
     REQUIRE(loaded[1].trust_level == TrustLevel::No);

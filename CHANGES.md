@@ -42,6 +42,33 @@
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
 
+## 1.5.4 (2026-12-18) — 代码质量与潜在漏洞审计
+
+> **状态：✅ 实现收口（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)，逐项台账见 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)；基线 1.5.3 全量 1256/8052。
+
+### 修复
+
+- **CI 不再假绿**（Q-01）：Ubuntu / Windows 的测试 step 启用 `set -o pipefail`，`tee test-report.log` 不再吞掉 `build.sh test*` 的失败退出码。
+- **POSIX `run_command`**（Q-02）：大括号包裹改用换行分隔，修复命令以 `&`（后台启动）或 `#` 注释结尾时的 `syntax error near unexpected token`；Ubuntu 8 个 watch 测试恢复。
+- **`[test].dirs` glob 真正生效**（Q-04）：`build` 与 `workspace test` 的成员检测都走 `has_glob_meta` + `expand_glob`（与 1.5.3 承诺一致）；此前 `test/**/*.cpp` 被当作字面目录，workspace test 会把成员当无测试而假绿。
+- **`pkg update` 重新走仓库信任门**（Q-05）：更新不再把缓存归档当本地文件直装；CI 模式下 `trust_level=no` 的仓库被拒（`CI mode refuses`），lockfile 的 `source` 保持 `repo`、`source_url` 保持仓库名。公共 `install()` 签名不变。
+- **Lua 指令预算不可被 pcall 逃逸**（Q-06）：预算 hook 触发时不再 `lua_sethook(nullptr)`；`pcall` 捕获后下一周期再次 raise，直到外层 `lua_pcall` 返回。
+- **`project pack` 拒绝 `src_dirs` 相对路径逃逸**（Q-07）：`../..` 把 staging 目标带出 stage 目录时立即 fatal（`... entry escapes the project`），不再读取/写入项目外文件。
+- **user 设置不再重置全局 CI 模式**（Q-08）：`[settings].ci_mode` 仅在 user 层显式出现时覆盖；缺省保持 global 的 `normal` / `jsonl`。
+- **Windows 非 ASCII 参数**（Q-09）：`main` 用 `GetCommandLineW` + `CommandLineToArgvW` 重建 UTF-8 argv，中文路径的 `--config`、`-D` 宏不再被 ANSI 代码页损坏。
+- **MSVC 环境解码**（Q-10）：`load_msvc_env` 按 cmd 继承的控制台输出代码页（`GetConsoleOutputCP()`，无控制台回落到 `GetOEMCP()`）解码 `cmd set` 输出，中文 Windows 的 TEMP/PATH/INCLUDE 不再乱码。
+- **测试跨平台修正**（Q-03）：`test_repo` round-trip 改用 temp 真绝对路径（Windows 盘符路径在 POSIX 下是相对路径）。
+
+### 文档
+
+- 新增审计台账 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)：41 项（P1 10 已修，P2 23 / P3 8 登记延后，无 P0）；含旧审计遗留复核。
+- `plans/1.5.x/1.5.4.md`、`plans/1.5.x/README.md`、`plans/README.md`、`plan.md` 状态回填。
+
+### 审计统计
+
+- 静态扫描 + 7 路人工审查（config / pkg / archive / build / lua / platform / scripts）；新增 9 个 1.5.4 用例（Windows 侧 8 个，test_util 的 POSIX brace-group 用例仅非 Windows 编译；全量 1256→1264 用例、8052→8087 断言）。
+- P2/P3 只登记不阻塞本版（见台账 §4）。
+
 ## 1.5.3 (2026-12-05) — src_dirs / include_dirs glob
 
 > **状态：✅ 已发布（2026-12-05；tag `v1.5.3`；Release run `47517011191`）** —— 详细设计见 [plans/1.5.x/1.5.3.md](plans/1.5.x/1.5.3.md)；基线 1.5.2 全量 1252/8027。

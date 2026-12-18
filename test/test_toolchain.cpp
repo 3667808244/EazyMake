@@ -3,6 +3,11 @@
 #include "catch2.hpp"
 #include <string>
 #include <vector>
+#ifdef EZMK_WIN
+#include "test_helpers.hpp"
+#include <windows.h>
+#include <fstream>
+#endif
 
 namespace tc = ezmk::toolchain;
 namespace fs = std::filesystem;
@@ -731,4 +736,45 @@ TEST_CASE("platform_key: os_arch_toolchain triple and legacy double (F-26)", "[t
     REQUIRE(dbl.rfind("linux_", 0) == 0);
 #endif
 }
+
+#ifdef EZMK_WIN
+// 1.5.4 Q-10: cmd.exe emits `set` (and vcvars) output in the OEM code page.
+// load_msvc_env must decode it with GetOEMCP() before the UTF-8 pipeline uses
+// it; otherwise non-ASCII TEMP/PATH/INCLUDE values turn into mojibake.
+TEST_CASE("load_msvc_env decodes OEM code page output to UTF-8 (1.5.4)",
+          "[toolchain][windows][1.5.4]") {
+    TempDir tmp;
+    const std::wstring probe = L"ezmk_oem_测试";
+    // 1.5.4 Q-10: encode the probe with the same code page cmd inherits for
+    // `set` output: the console output code page (65001 in UTF-8 consoles),
+    // falling back to the OEM code page when no console is attached.
+    const UINT console_cp = GetConsoleOutputCP();
+    const UINT cp = console_cp != 0 ? console_cp : GetOEMCP();
+    const int n = WideCharToMultiByte(cp, 0, probe.c_str(), (int)probe.size(),
+                                       nullptr, 0, nullptr, nullptr);
+    if (n <= 0) SKIP("probe is not representable in the active OEM code page");
+    std::string oem(static_cast<size_t>(n), '\0');
+    WideCharToMultiByte(cp, 0, probe.c_str(), (int)probe.size(), oem.data(), n,
+                        nullptr, nullptr);
+    // Only meaningful when the OEM code page actually round-trips the probe
+    // (on e.g. cp1252 the Chinese characters would already be "?").
+    std::wstring back(probe.size(), L'\0');
+    const int bn = MultiByteToWideChar(cp, 0, oem.data(), n, back.data(),
+                                        (int)back.size());
+    if (bn <= 0) SKIP("probe does not round-trip in the active OEM code page");
+    back.resize(static_cast<size_t>(bn));
+    if (back != probe) SKIP("probe does not round-trip in the active OEM code page");
+
+    fs::path bat = tmp.path / "fake_vcvars.bat";
+    {
+        std::ofstream out(bat, std::ios::binary);
+        out << "@echo off\r\nset EZMK_OEM_PROBE=" << oem << "\r\nset\r\n";
+    }
+    auto env = tc::load_msvc_env(bat);
+    auto it = env.find("EZMK_OEM_PROBE");
+    INFO("probe missing from fake vcvars env");
+    REQUIRE(it != env.end());
+    REQUIRE(it->second == ezmk::util::wide_to_utf8(probe));
+}
+#endif
 

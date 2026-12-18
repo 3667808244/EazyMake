@@ -1925,12 +1925,23 @@ static InstallOutcome install_git_source(const std::string& source_url,
     }
 }
 
-InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
-                       std::string_view expected_sha256,
-                       bool assume_yes,
-                       bool locked,
-                       bool no_lock,
-                       std::string_view branch_flag) {
+// 1.5.4 Q-05: provenance for an archive that came from a repo search result.
+// pkg update / update_all pass this so the install goes through the same repo
+// trust gate as a direct repo install and records source="repo" (instead of
+// treating the cached archive path as a plain local file).  Internal only: the
+// public install() signature stays unchanged.
+struct RepoArchiveOrigin {
+    std::string repo_name;
+    repo::TrustLevel trust_level = repo::TrustLevel::Normal;
+};
+
+static InstallOutcome install_impl(const std::string& pkg_file, cli::Scope scope,
+                                   std::string_view expected_sha256,
+                                   bool assume_yes,
+                                   bool locked,
+                                   bool no_lock,
+                                   std::string_view branch_flag,
+                                   const RepoArchiveOrigin* repo_origin) {
     // 1.4.2 F-30: install runs recursively (dependencies auto-install themselves).
     // Only the OUTERMOST call owns the transaction: it clears the record on entry
     // and rolls the auto-installed dependencies back if it does not complete
@@ -2278,6 +2289,23 @@ InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
                                                       assume_yes, no_lock, locked));
             }
         }
+        if (repo_origin && prov_kind == "local") {
+            // 1.5.4 Q-05: update() hands install() the cached archive path of a
+            // repo search result. The file exists, so before this fix the path
+            // fell into the local branch: no repo trust gate, no trust prompt,
+            // and lockfile source "local" pointing at an absolute cache path.
+            // Re-apply the repo gate with the source repo's trust level and
+            // keep the repo provenance for the archive marker/lockfile.
+            prov_kind = "repo";
+            prov_source = repo_origin->repo_name;
+            source_is_repo = true;
+            auto trust = repo_trust_gate(repo_origin->trust_level, pkg_file,
+                                         prov_source, archive_path,
+                                         expected_sha256, assume_yes);
+            if (!trust.allowed) return InstallOutcome::Cancelled;
+            repo_trust_prompted = trust.prompted;
+            repo_trust_full = trust.full;
+        }
     }
 
     // 1.5.0-dev.12 (A-04): a repo package whose index.toml has no sha256
@@ -2443,6 +2471,13 @@ InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
     // 1.1.0: generate/update ezmk.lock.json with resolved dependency snapshot
     maybe_write_lockfile(scope, no_lock, tc, dest_dir);
     return finish(InstallOutcome::Ok);   // 1.4.2 F-30 / 1.4.6 Q-02: keep auto-installed dependencies
+}
+
+InstallOutcome install(const std::string& pkg_file, cli::Scope scope,
+                       std::string_view expected_sha256, bool assume_yes,
+                       bool locked, bool no_lock, std::string_view branch_flag) {
+    return install_impl(pkg_file, scope, expected_sha256, assume_yes, locked,
+                        no_lock, branch_flag, nullptr);
 }
 
 // ===================================================================
@@ -2813,10 +2848,17 @@ void update(const std::string& pkg_name, const std::vector<cli::Scope>& scopes,
         sha256_hint = search_result.sha256;
     }
 
-    // Call install with the archive path found in the repo
-    // Since install() accepts local paths, we pass the archive_path directly
+    // Call install with the archive path found in the repo.
+    // 1.5.4 Q-05: pass the origin so install() runs the repo trust gate and
+    // records source="repo" — passing a bare path made it look like a local
+    // archive and bypassed the gate entirely.
     // 1.4.2 F-29: -y is threaded through (the old call hardcoded assume_yes=false).
-    install(search_result.archive_path.string(), found_scope, sha256_hint, assume_yes);
+    RepoArchiveOrigin origin;
+    origin.repo_name = search_result.repo_name;
+    origin.trust_level = search_result.trust_level;
+    install_impl(search_result.archive_path.string(), found_scope, sha256_hint,
+                 assume_yes, /*locked=*/false, /*no_lock=*/false, /*branch=*/{},
+                 &origin);
 }
 
 // 0.2.4+
@@ -2889,8 +2931,14 @@ int update_all(const std::vector<cli::Scope>& scopes, bool assume_yes) {
             try {
                 // 1.4.2 F-29: three-state result — a cancelled install is NOT
                 // "updated", and a failure must be counted (and surfaced).
-                InstallOutcome outcome = install(result.archive_path.string(), scope,
-                                                 sha256_hint, assume_yes);
+                // 1.5.4 Q-05: keep repo provenance + trust gate for updates.
+                RepoArchiveOrigin origin;
+                origin.repo_name = result.repo_name;
+                origin.trust_level = result.trust_level;
+                InstallOutcome outcome = install_impl(result.archive_path.string(), scope,
+                                                      sha256_hint, assume_yes,
+                                                      /*locked=*/false, /*no_lock=*/false,
+                                                      /*branch=*/{}, &origin);
                 if (outcome == InstallOutcome::Ok) {
                     ++updated;
                 } else {

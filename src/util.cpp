@@ -2310,7 +2310,12 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
     // the user's `>&2`). The group makes the outer redirections authoritative.
     // 1.4.6 Q-21: quote the redirect targets — TMPDIR may contain spaces or
     // shell metacharacters.
-    std::string cmd2 = "{ " + cmd + " ; } 1>\"" +
+    // 1.5.4 Q-02: close the brace group with a newline, not " ; }". POSIX
+    // shells reject `{ cmd & ; }` (two separators in a row) — every
+    // backgrounded command failed to parse before it ever ran. A newline is
+    // also valid after a trailing `# comment`, which the old form commented
+    // out together with the closing brace.
+    std::string cmd2 = "{ " + cmd + "\n} 1>\"" +
                        escape_shell_arg(out_tmpl) + "\" 2>\"" +
                        escape_shell_arg(err_tmpl) + "\"";
 

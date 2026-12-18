@@ -191,6 +191,33 @@ TEST_CASE("integration: src_dirs/include_dirs glob build (1.5.3)",
     REQUIRE(r.out.find("glob=7") != std::string::npos);
 }
 
+// 1.5.4 Q-04: [test].dirs glob entries were validated by config but never
+// expanded — collect_test_sources treated the pattern as a literal directory.
+// Both a directory hit and a direct file hit must reach the test runner.
+TEST_CASE("integration: [test].dirs glob finds nested test sources (1.5.4)",
+          "[integration][1.5.4]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    EnvGuard lang_guard("EZMK_LANG", "en");
+    TempDir tmp;
+    fs::path proj = tmp.path / "globtest";
+    fs::create_directories(proj / "test" / "unit");
+    file_write(proj / "ezmk.toml",
+        "[project]\nname = \"globtest\"\ntype = \"executable\"\n"
+        "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
+        "[test]\nframework = \"ezmk\"\n"
+        "dirs = [\"test/un*\", \"test/unit/test_g*.cpp\"]\n");
+    file_write(proj / "src" / "main.cpp", "int main() { return 0; }\n");
+    file_write(proj / "test" / "unit" / "test_glob.cpp", "int main() { return 0; }\n");
+
+    ProcResult t = run_ezmk("test", proj);
+    INFO("test stdout: " << t.out);
+    INFO("test stderr: " << t.err);
+    REQUIRE(t.exit_code == 0);
+    REQUIRE((t.out + t.err).find("[PASS]") != std::string::npos);
+}
+
 // 1.5.0-pre.1 (A-02): a.c and a.cpp in the same directory must produce
 // distinct objects; before the fix both collapsed to a.o.
 TEST_CASE("integration: same-stem .c and .cpp objects do not collide",
@@ -3841,4 +3868,145 @@ TEST_CASE("integration: preinstall hook runs with a valid cwd (1.4.2 F-25)", "[i
     fs::path marker = proj / ".ezmk/pkg/hookpkg/preinstall_cwd.txt";
     REQUIRE(fs::exists(marker));
 }
+
+// 1.5.4 Q-05: pkg update used to hand the cached repo archive path straight to
+// install(), which took it for a local file: no repo trust gate (a "no" trusted
+// repo in CI was bypassed, -y skipped the normal prompt) and lockfile
+// provenance downgraded to source="local" with an absolute cache path.
+TEST_CASE("integration: pkg update keeps repo trust gate and provenance (1.5.4)",
+          "[integration][pkg][1.5.4]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    EnvGuard lang_guard("EZMK_LANG", "en");
+    TempDir tmp;
+    fs::path proj = tmp.path / "updproj";
+    fs::create_directories(proj);
+    write_lib_pkg(proj, "updproj", "0.1.0");
+
+    fs::path repo_dir = tmp.path / "updrepo";
+    fs::create_directories(repo_dir);
+    for (const char* ver : {"1.0.0", "1.1.0"}) {
+        fs::path pkg = tmp.path / ("updlib_" + std::string(ver));
+        write_lib_pkg(pkg, "updlib", ver);
+        ProcResult p = run_ezmk("project pack --output \"" + repo_dir.string() + "\"", pkg);
+        INFO("pack " << ver << ": " << p.err);
+        REQUIRE(p.exit_code == 0);
+    }
+    const std::string index_head = "[repo]\nname = \"updrepo\"\n\n";
+    const std::string entry_100 =
+        "[[packages]]\nname = \"updlib\"\nversion = \"1.0.0\"\n"
+        "file = \"updlib-1.0.0.tar.gz\"\n";
+    const std::string entry_110 =
+        "[[packages]]\nname = \"updlib\"\nversion = \"1.1.0\"\n"
+        "file = \"updlib-1.1.0.tar.gz\"\n";
+    file_write(repo_dir / "index.toml", index_head + entry_100);
+
+    ProcResult ra = run_ezmk("repo add -p \"" + repo_dir.string() + "\" --trust_level full", proj);
+    INFO("repo add: " << ra.err);
+    REQUIRE(ra.exit_code == 0);
+
+    ProcResult inst = run_ezmk("pkg install updlib -p -y", proj);
+    INFO("install out:\n" << inst.out << "\ninstall err:\n" << inst.err);
+    REQUIRE(inst.exit_code == 0);
+    REQUIRE(ezmk::config::parse_config(proj / ".ezmk/pkg/updlib/ezmk.toml").project.version == "1.0.0");
+
+    // New version appears in the repo, and the repo is downgraded to no trust.
+    file_write(repo_dir / "index.toml", index_head + entry_100 + "\n" + entry_110);
+    ProcResult rr = run_ezmk("repo remove -p updrepo", proj);
+    INFO("repo remove: " << rr.err);
+    REQUIRE(rr.exit_code == 0);
+    ProcResult ra2 = run_ezmk("repo add -p \"" + repo_dir.string() + "\" --trust_level no", proj);
+    INFO("repo re-add: " << ra2.err);
+    REQUIRE(ra2.exit_code == 0);
+
+    {
+        EnvGuard ci("EZMK_CI_MODE", "normal");
+        ProcResult upd = run_ezmk("pkg update updlib -p -y", proj);
+        std::string combined = upd.out + "\n" + upd.err;
+        INFO("CI update out:\n" << upd.out << "\nCI update err:\n" << upd.err);
+        REQUIRE(upd.exit_code != 0);
+        REQUIRE(combined.find("CI mode refuses") != std::string::npos);
+    }
+    // Refused update must leave the installed version untouched.
+    REQUIRE(ezmk::config::parse_config(proj / ".ezmk/pkg/updlib/ezmk.toml").project.version == "1.0.0");
+
+    // Restore full trust: update succeeds and the lockfile still says "repo".
+    REQUIRE(run_ezmk("repo remove -p updrepo", proj).exit_code == 0);
+    REQUIRE(run_ezmk("repo add -p \"" + repo_dir.string() + "\" --trust_level full", proj).exit_code == 0);
+    ProcResult upd2 = run_ezmk("pkg update updlib -p -y", proj);
+    INFO("update out:\n" << upd2.out << "\nupdate err:\n" << upd2.err);
+    REQUIRE(upd2.exit_code == 0);
+    REQUIRE(ezmk::config::parse_config(proj / ".ezmk/pkg/updlib/ezmk.toml").project.version == "1.1.0");
+
+    auto lf = nlohmann::json::parse(file_read(proj / "ezmk.lock.json"));
+    bool seen = false;
+    for (const auto& p : lf["packages"]) {
+        if (p.value("name", "") == "updlib") {
+            seen = true;
+            REQUIRE(p.value("source", "") == "repo");
+            REQUIRE(p.value("source_url", "") == "updrepo");
+            REQUIRE(p.value("archive_sha256", "") != "");
+        }
+    }
+    REQUIRE(seen);
+}
+
+// 1.5.4 Q-07: a relative src_dirs entry with ".." resolved BOTH the source
+// (outside the project) and the staging destination outside stage_dir, so pack
+// read and wrote outside its own staging tree. It must now be a fatal error
+// and leave neither the escaped copy nor an archive behind.
+TEST_CASE("integration: pack rejects src_dirs escaping the stage (1.5.4)",
+          "[integration][pack][1.5.4]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    TempDir tmp;
+    fs::path proj = tmp.path / "nested" / "proj";
+    fs::create_directories(proj / "src");
+    fs::path victim = tmp.path / "victim";
+    fs::create_directories(victim);
+    std::ofstream(victim / "leak.h") << "// outside the project\n";
+    std::ofstream(proj / "ezmk.toml") <<
+        "[project]\nname = \"packescape\"\ntype = \"executable\"\nversion = \"0.1.0\"\n"
+        "language = \"C++17\"\n\n[compile]\nsrc_dirs = [\"src\", \"../../victim\"]\n";
+    std::ofstream(proj / "src" / "main.cpp") << "int main() { return 0; }\n";
+    fs::path out = tmp.path / "out";
+    fs::create_directories(out);
+
+    ProcResult r = run_ezmk(
+        "project pack --output \"" + out.string() + "\"", proj);
+    INFO("stderr: " << r.err);
+    INFO("stdout: " << r.out);
+    REQUIRE(r.exit_code != 0);
+    REQUIRE((r.out + r.err).find("escapes the project") != std::string::npos);
+    // The destination would have been out/victim (stage is out/.ezmk-pack-*/base,
+    // so "../../victim" from there is out/victim). Nothing may be written there.
+    REQUIRE_FALSE(fs::exists(out / "victim"));
+    REQUIRE_FALSE(fs::exists(out / "packescape-0.1.0.tar.gz"));
+}
+
+#ifdef EZMK_WIN
+// 1.5.4 Q-09: the CRT hands main() argv in the ANSI code page, while the rest of
+// ezmk expects UTF-8. Rebuild argv from GetCommandLineW so non-ASCII names and
+// paths survive (they used to become mojibake / U+FFFD on cp936 and cp1252).
+// `project new` rejects non-ASCII project names by design, so pass the
+// non-ASCII text through --config (an explicitly requested file must exist:
+// a mangled argv path fails before the command runs).
+TEST_CASE("integration: Windows argv accepts a non-ASCII --config path (1.5.4)",
+          "[integration][windows][1.5.4]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    TempDir tmp;
+    const fs::path cfg = tmp.path / std::wstring(L"中文配置.toml");
+    { std::ofstream out(cfg); out << "[settings]\ncolor_mode = \"off\"\n"; }
+    REQUIRE(fs::exists(cfg));
+    const std::string cfg_arg = ezmk::util::wide_to_utf8(cfg.wstring());
+    ProcResult r = run_ezmk("--config \"" + cfg_arg + "\" version", tmp.path);
+    INFO("stderr: " << r.err);
+    INFO("stdout: " << r.out);
+    REQUIRE(r.exit_code == 0);
+}
+#endif
 

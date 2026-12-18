@@ -90,7 +90,11 @@ jobs:
         run: python3 scripts/check_config_docs.py
 
       - name: Build + run all tests
-        run: bash build.sh test-all 2>&1 | tee test-report.log
+        # 1.5.4 Q-01: without pipefail a pipeline reports tee's exit code, so
+        # a failing test-all still looked green (this run had 8 failures).
+        run: |
+          set -o pipefail
+          bash build.sh test-all 2>&1 | tee test-report.log
 
       # 1.2.3: bootstrap-verify the six built-in examples — `ezmk example <name>`
       # then build/test each. GitHub-hosted runners have full outbound network,
@@ -194,7 +198,10 @@ jobs:
 
       - name: Build + run unit tests
         shell: msys2 {0}
-        run: bash build.sh test 2>&1 | tee test-report.log
+        # 1.5.4 Q-01: same tee-masks-the-exit-code bug as the Ubuntu job.
+        run: |
+          set -o pipefail
+          bash build.sh test 2>&1 | tee test-report.log
 
       # 1.4.4 M-01/M-07: `-DryRun` is the documented preview usage (README and
       # the script's comment-based help). It must complete with exit code 0,

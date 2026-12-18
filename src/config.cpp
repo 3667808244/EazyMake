@@ -1739,13 +1739,18 @@ void parse_settings_table(const toml::table& t, SettingsConfig& s,
     validate_enum(file, "settings.log_level", s.log_level,
                   {"off", "error", "warn", "info", "debug"});
     // 1.5.1: ci_mode is case-insensitive; parse_ci_mode throws on bad values.
-    std::string ci_mode_text = "off";
-    read_string(t, "ci_mode", "settings.ci_mode", file, ci_mode_text);
-    try {
-        s.ci_mode = parse_ci_mode(ci_mode_text);
-    } catch (const std::exception& e) {
-        throw std::runtime_error("config field 'settings.ci_mode' in " +
-                                 file.string() + ": " + e.what());
+    // 1.5.4 Q-08: only assign when THIS file contains the key. The user file
+    // is parsed on top of the global SettingsConfig; an absent ci_mode used to
+    // default to "off" and silently reset a global CI mode.
+    if (t.get("ci_mode")) {
+        std::string ci_mode_text;
+        read_string(t, "ci_mode", "settings.ci_mode", file, ci_mode_text);
+        try {
+            s.ci_mode = parse_ci_mode(ci_mode_text);
+        } catch (const std::exception& e) {
+            throw std::runtime_error("config field 'settings.ci_mode' in " +
+                                     file.string() + ": " + e.what());
+        }
     }
     read_string(t, "compiler_output", "settings.compiler_output", file,
                 s.compiler_output);
