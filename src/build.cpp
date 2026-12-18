@@ -2374,6 +2374,15 @@ void pack_project(const config::EzConfig& cfg,
             // absolute src_dirs fall back to their basename.
             fs::path dest = d;
             if (!dest.is_relative()) dest = dest.filename();
+            // 1.5.4 Q-07: a relative src_dirs entry such as "../../.ssh" kept its
+            // ".." segments in the staging destination (stage_dir / dest), so
+            // pack read files from outside the project and wrote them outside
+            // stage_dir — the stage guard could not clean them up either. The
+            // destination must stay inside stage_dir (absolute entries already
+            // fall back to their basename above).
+            if (!util::is_path_within(stage_dir / dest, stage_dir)) {
+                util::fatal("pack: [compile].src_dirs entry escapes the project: " + d);
+            }
             // 1.5.0-pre.1 (A-03): src_dirs=["."] must copy the directory
             // CONTENTS into stage_dir; stage_dir/"." is always "already there"
             // and used to skip the whole source tree silently.
@@ -2516,30 +2525,60 @@ std::vector<fs::path> collect_test_sources(
     const std::vector<std::string>& test_dirs,
     const std::vector<bool>& recursive,
     const fs::path& proj_root) {
+    static const std::vector<std::string> kTestSourceExts = {".c", ".cc", ".cpp", ".cxx"};
     std::vector<fs::path> result;
     std::set<std::string> seen_paths;
+    bool any_glob = false;
+    // 1.4.11 Q4-14: dedup by project-root-relative path in BOTH modes so
+    // duplicate/overlapping [test].dirs entries do not compile the same
+    // test source twice (identical .o -> multiple definition).
+    auto add_file = [&](const fs::path& f) {
+        std::error_code ec;
+        fs::path rel = fs::relative(f, proj_root, ec);
+        std::string key = ec ? f.lexically_normal().string() : rel.generic_string();
+        if (seen_paths.insert(key).second) result.push_back(f);
+    };
     for (size_t i = 0; i < test_dirs.size(); ++i) {
         const std::string& d = test_dirs[i];
         const bool rec = i < recursive.size() && recursive[i];
+        // 1.5.3/1.5.4 Q-04: glob entries reuse the src_dirs expander and prune
+        // rules. Matched directories contribute their direct test sources
+        // (the same semantics as a literal directory entry); matched source
+        // files are taken as-is. Non-source file hits are ignored.
+        if (util::has_glob_meta(d)) {
+            any_glob = true;
+            auto hits = util::expand_glob(proj_root, d);
+            if (hits.empty()) {
+                util::warn(std::string("test glob matched nothing, skipping: ") + d);
+                continue;
+            }
+            for (const auto& hit : hits) {
+                if (hit.is_dir) {
+                    for (auto& f : util::list_files(hit.path, kTestSourceExts)) {
+                        add_file(f);
+                    }
+                    continue;
+                }
+                std::string ext = hit.path.extension().string();
+                if (std::find(kTestSourceExts.begin(), kTestSourceExts.end(), ext) ==
+                    kTestSourceExts.end()) {
+                    continue;
+                }
+                add_file(hit.path);
+            }
+            continue;
+        }
         fs::path dir = d;
         if (dir.is_relative()) dir = proj_root / dir;
         if (!util::file_exists(dir)) {
             util::warn(std::string("test directory not found, skipping: ") + d);
             continue;
         }
-        auto files = rec ? util::list_files_recursive(dir, {".c", ".cc", ".cpp", ".cxx"})
-                         : util::list_files(dir, {".c", ".cc", ".cpp", ".cxx"});
-        // 1.4.11 Q4-14: dedup by project-root-relative path in BOTH modes so
-        // duplicate/overlapping [test].dirs entries do not compile the same
-        // test source twice (identical .o -> multiple definition).
-        for (auto& f : files) {
-            std::error_code ec;
-            fs::path rel = fs::relative(f, proj_root, ec);
-            std::string key = ec ? f.lexically_normal().string() : rel.generic_string();
-            if (!seen_paths.insert(key).second) continue;
-            result.push_back(f);
-        }
+        auto files = rec ? util::list_files_recursive(dir, kTestSourceExts)
+                         : util::list_files(dir, kTestSourceExts);
+        for (auto& f : files) add_file(f);
     }
+    if (any_glob) std::sort(result.begin(), result.end());
     return result;
 }
 

@@ -1774,6 +1774,30 @@ end
     REQUIRE(rc == 1);
 }
 
+// 1.5.4 Q-06: the hook used to be removed before raising the budget error.
+// A script that caught it with pcall() then continued had no checkpoints left
+// and hung forever. The hook must stay armed after the error is caught.
+TEST_CASE("run_script: pcall cannot escape the instruction budget (1.5.4)",
+          "[lua][script][1.5.4]") {
+    init();
+    lua_State* L = state();
+    REQUIRE(L != nullptr);
+    register_api(L, fs::current_path());
+
+    TempDir tmp;
+    auto script = write_lua_script(tmp.path, "pcall_budget_escape", R"(
+function run(args)
+    local ok = pcall(function()
+        while true do end
+    end)
+    -- Pre-fix the hook was disarmed when pcall swallowed the budget error,
+    -- so this loop ran forever with no checkpoints left.
+    while true do end
+end
+)");
+    REQUIRE(run_script(L, script, {}) == 1);
+}
+
 TEST_CASE("run_script: coroutine creation cannot reset the instruction budget",
           "[lua][script][1.5.0-pre.1]") {
     init();

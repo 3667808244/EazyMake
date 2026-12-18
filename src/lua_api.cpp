@@ -148,27 +148,25 @@ static void instruction_budget_hook(lua_State* L, lua_Debug*) {
     if (!g_instruction_budget_active) return;
     // 1.5.0-dev.12 (A-01): a failed allocation normally raises LUA_ERRMEM by
     // itself; if a C function ignored the failure, fail on the next tick.
+    // 1.5.4 Q-06: NEVER disarm the hook here. A script can call pcall() around
+    // the runaway loop, catch the budget error and keep running: with the hook
+    // removed the rest of the script had no checkpoints and hung forever. The
+    // budget stays exhausted (remaining == 0 / mem_limit_hit / deadline past),
+    // so the still-installed hook raises again on the next interval until the
+    // script's error reaches run_script's lua_pcall and the guard is destroyed.
     if (g_lua_mem_limit_hit) {
         g_instruction_budget_remaining = 0;
-        lua_sethook(L, nullptr, 0, 0);
         luaL_error(L, "script exceeded the memory budget (%d MiB)",
                    static_cast<int>(kLuaMemoryBudgetBytes >> 20));
     }
     if (g_wall_clock_active &&
         std::chrono::steady_clock::now() >= g_script_deadline) {
         g_instruction_budget_remaining = 0;
-        lua_sethook(L, nullptr, 0, 0);
         luaL_error(L, "script exceeded the wall-clock budget (%d s)",
                    kScriptWallClockBudgetSec);
     }
     if (g_instruction_budget_remaining <= kInstructionHookInterval) {
         g_instruction_budget_remaining = 0;
-        // Keep the guard active: a coroutine can catch the error and resume
-        // another one — every subsequent hook must fail too, including the
-        // main thread's, until the guard is destroyed.
-        // Disarm first — the error unwinding after luaL_error must not re-enter
-        // this hook while Lua cleans up the aborted chunk.
-        lua_sethook(L, nullptr, 0, 0);
         luaL_error(L, "script exceeded the instruction budget (%d)", kInstructionBudget);
     }
     g_instruction_budget_remaining -= kInstructionHookInterval;

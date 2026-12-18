@@ -2525,6 +2525,28 @@ default_jobs = 8
     fs::remove_all(root);
 }
 
+// 1.5.4 Q-08: a user [settings] table that does not mention ci_mode used to
+// reset an inherited global ci_mode to "off" (parse_settings_table defaulted
+// the text to "off" before reading).
+TEST_CASE("runtime config: user settings without ci_mode keep global ci_mode (1.5.4)",
+          "[config][1.5.4]") {
+    auto root = make_runtime_cfg_root("cimode");
+    auto gdir = root / "global";
+    auto udir = root / "user";
+    write_runtime_cfg(gdir, "[settings]\nci_mode = \"normal\"\n");
+    write_runtime_cfg(udir, "[settings]\ncolor_mode = \"off\"\n");
+    EnvScope g("EZMK_GLOBAL_CONFIG_DIR", gdir.string());
+    EnvScope u("EZMK_USER_CONFIG_DIR", udir.string());
+    ezmk::config::reset_runtime_config_for_test();
+    const char* av[] = {"ezmk", "version"};
+    ezmk::config::load_runtime_config(2, av);
+    const auto& rc = ezmk::config::runtime_config();
+    REQUIRE(rc.settings.color_mode == "off");             // user override applied
+    REQUIRE(rc.settings.ci_mode == ezmk::config::CiMode::Normal);  // global inherited
+    ezmk::config::reset_runtime_config_for_test();
+    fs::remove_all(root);
+}
+
 TEST_CASE("runtime config: --no-config ignores both levels",
           "[config][1.5.0-dev.1]") {
     auto root = make_runtime_cfg_root("noconfig");

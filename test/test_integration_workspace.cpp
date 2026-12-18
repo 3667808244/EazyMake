@@ -237,6 +237,40 @@ TEST_CASE("integration: workspace test runs tested members and skips the rest (1
     REQUIRE(out.find("1 succeeded") != std::string::npos);
 }
 
+// 1.5.4 Q-04: workspace test's member_has_tests() also treated a [test].dirs
+// glob as a literal directory, so a member whose only tests are found through
+// a glob was reported as "no tests configured" and silently built instead.
+TEST_CASE("integration: workspace test detects glob-only test dirs (1.5.4)", "[integration][workspace][1.5.4]") {
+    if (!ezmk_available()) {
+        SKIP("ezmk binary not found — build it first with: bash build.sh");
+    }
+    EnvGuard lang_guard("EZMK_LANG", "en");
+    TempDir tmp;
+    fs::path root = tmp.path / "ws glob";
+    fs::create_directories(root / "apps" / "a" / "test" / "unit");
+    fs::create_directories(root / "apps" / "b" / "src");
+    file_write(root / "ezmk-workspace.toml",
+        "[workspace]\nmembers = [\"apps/a\", \"apps/b\"]\n");
+    file_write(root / "apps" / "a" / "ezmk.toml",
+        "[project]\nname = \"a\"\ntype = \"executable\"\nversion = \"0.1.0\"\n"
+        "language = \"C++17\"\n\n"
+        "[test]\nframework = \"ezmk\"\ndirs = [\"test/**/test_*.cpp\"]\n");
+    file_write(root / "apps" / "a" / "src" / "main.cpp", "int main() { return 0; }\n");
+    file_write(root / "apps" / "a" / "test" / "unit" / "test_glob.cpp", "int main() { return 0; }\n");
+    file_write(root / "apps" / "b" / "ezmk.toml",
+        "[project]\nname = \"b\"\ntype = \"executable\"\nversion = \"0.1.0\"\nlanguage = \"C++17\"\n");
+    file_write(root / "apps" / "b" / "src" / "main.cpp", "int main() { return 0; }\n");
+
+    ProcResult r = run_ezmk("workspace test -j 2", root);
+    INFO("test stderr: " << r.err);
+    REQUIRE(r.exit_code == 0);
+    std::string out = ws_output(r);
+    // App "a" really ran its glob-discovered test (not silently skipped).
+    REQUIRE(out.find("[PASS]") != std::string::npos);
+    // App "b" has no tests and is still skipped as before.
+    REQUIRE(out.find("no tests configured") != std::string::npos);
+}
+
 // Case 7: workspace clean clears member caches (same semantics as single
 // project `ezmk clean` — .ezmk/cache and .ezmk/temp, build/ artifacts kept).
 TEST_CASE("integration: workspace clean clears member caches (1.3.0)", "[integration][workspace][1.3.0]") {

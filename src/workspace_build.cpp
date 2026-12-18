@@ -160,15 +160,34 @@ bool confirm(std::string_view msg, bool assume_yes) {
 // by `workspace test` — running `ezmk test` on them would fatal on "no test
 // source files".
 bool member_has_tests(const fs::path& member_dir, const config::EzConfig& cfg) {
+    static const std::vector<std::string> kTestSourceExts = {".c", ".cc", ".cpp", ".cxx"};
     for (size_t i = 0; i < cfg.test.dirs.size(); ++i) {
         const std::string& d = cfg.test.dirs[i];
         const bool rec = i < cfg.test.dirs_recursive.size() && cfg.test.dirs_recursive[i];
+        // 1.5.4 Q-04: [test].dirs glob entries must be expanded here exactly
+        // like collect_test_sources does in build.cpp — otherwise a glob-only
+        // member looks test-less and workspace test silently builds+skips it.
+        if (util::has_glob_meta(d)) {
+            auto hits = util::expand_glob(member_dir, d);
+            for (const auto& hit : hits) {
+                if (hit.is_dir) {
+                    if (!util::list_files(hit.path, kTestSourceExts).empty()) return true;
+                    continue;
+                }
+                std::string ext = hit.path.extension().string();
+                if (std::find(kTestSourceExts.begin(), kTestSourceExts.end(), ext) !=
+                    kTestSourceExts.end()) {
+                    return true;
+                }
+            }
+            continue;
+        }
         fs::path dir = d;
         if (dir.is_relative()) dir = member_dir / dir;
         if (!util::file_exists(dir)) continue;
         // 1.4.10: a "/**" test dir may hold its sources in subdirectories.
-        auto files = rec ? util::list_files_recursive(dir, {".c", ".cc", ".cpp", ".cxx"})
-                         : util::list_files(dir, {".c", ".cc", ".cpp", ".cxx"});
+        auto files = rec ? util::list_files_recursive(dir, kTestSourceExts)
+                         : util::list_files(dir, kTestSourceExts);
         if (!files.empty()) return true;
     }
     return false;

@@ -25,7 +25,20 @@
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <string>
 #include <thread>
+#include <vector>
+
+#ifdef EZMK_WIN
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 // 0.2.5+: Auto-update repos helper — shared by build/run/watch commands.
 static void auto_update_repos(const ezmk::cli::BuildOptions& opts) {
@@ -171,7 +184,36 @@ static int run_builtin_cc(const std::vector<std::string>& utils_args) {
 
 namespace fs = std::filesystem;
 
+#ifdef EZMK_WIN
+// 1.5.4 Q-09: MinGW hands main() the ANSI (OEM code page) command line, while
+// everything downstream treats argv as UTF-8. Rebuild argv from the wide
+// command line before any parsing so non-ASCII paths, --config values and
+// -D macros are not turned into U+FFFD (or fail to open).
+static int rebuild_utf8_argv(std::vector<std::string>& storage,
+                             std::vector<char*>& ptrs) {
+    int wargc = 0;
+    LPWSTR* wargv = CommandLineToArgvW(GetCommandLineW(), &wargc);
+    if (!wargv) return 0;
+    storage.reserve(static_cast<size_t>(wargc));
+    for (int i = 0; i < wargc; ++i)
+        storage.push_back(ezmk::util::wide_to_utf8(wargv[i]));
+    LocalFree(wargv);
+    ptrs.reserve(storage.size());
+    for (auto& s : storage) ptrs.push_back(s.data());
+    return wargc;
+}
+#endif
+
 int main(int argc, char** argv) {
+#ifdef EZMK_WIN
+    std::vector<std::string> utf8_argv_storage;
+    std::vector<char*> utf8_argv_ptrs;
+    const int wargc = rebuild_utf8_argv(utf8_argv_storage, utf8_argv_ptrs);
+    if (wargc > 0 && static_cast<size_t>(wargc) == utf8_argv_storage.size()) {
+        argc = wargc;
+        argv = utf8_argv_ptrs.data();
+    }
+#endif
     ezmk::util::init_console();
 
     try {

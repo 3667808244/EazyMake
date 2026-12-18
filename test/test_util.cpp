@@ -439,6 +439,36 @@ TEST_CASE("run_command: basic execution", "[util]") {
     }
 }
 
+#ifndef EZMK_WIN
+// 1.5.4 Q-02: run_command wraps the shell command in a brace group. It used
+// to append " ; }" unconditionally, which POSIX shells reject after a
+// trailing `&` (two separators in a row) — background commands never ran.
+TEST_CASE("run_command: POSIX brace group accepts trailing & and comments (1.5.4)",
+          "[util][1.5.4]") {
+    TempDir tmp;
+    fs::path out = tmp.path / "bg.txt";
+
+    SECTION("background command parses and its output lands in the file") {
+        auto result = run_command("echo bg_ok > " + quote_cli_arg(out.string()) + " &");
+        REQUIRE(result.exit_code == 0);
+        std::string content;
+        for (int i = 0; i < 50 && content.find("bg_ok") == std::string::npos; ++i) {
+            std::ifstream in(out);
+            std::getline(in, content);
+            if (content.find("bg_ok") == std::string::npos)
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        REQUIRE(content.find("bg_ok") != std::string::npos);
+    }
+
+    SECTION("trailing shell comment does not swallow the closing brace") {
+        auto result = run_command("echo comment_ok # trailing comment");
+        REQUIRE(result.exit_code == 0);
+        REQUIRE(result.out.find("comment_ok") != std::string::npos);
+    }
+}
+#endif
+
 TEST_CASE("run_command: timeout", "[util]") {
     SECTION("command completing before timeout is unaffected") {
 #ifdef EZMK_WIN

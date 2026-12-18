@@ -13,6 +13,16 @@
 #include <sstream>
 #include <string>
 
+#ifdef EZMK_WIN
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace ezmk::toolchain {
 
 // 1.5.0-dev.10: expand ~ and make a configured tool path absolute. Relative
@@ -364,8 +374,29 @@ std::map<std::string, std::string> load_msvc_env(const fs::path& vcvars_path) {
     auto res = util::run_command(cmd.str());
     if (res.exit_code != 0) return env;
 
+    // 1.5.4 Q-10: cmd.exe's `set` output uses the console/OEM code page (cp936
+    // on Chinese Windows), not UTF-8. Decode it with GetOEMCP() before the
+    // cache is fed to utf8_to_wide (CreateProcessW), otherwise TEMP/PATH/
+    // INCLUDE become mojibake and cl fails (e.g. D8037 / missing headers).
+    std::string decoded = res.out;
+    if (!res.out.empty()) {
+        // 1.5.4 Q-10: cmd writes `set` in the console output code page it
+        // inherited (65001 after chcp 65001); with no console attached use the
+        // system OEM code page (cp936 on Chinese Windows).
+        UINT cp = GetConsoleOutputCP();
+        if (cp == 0) cp = GetOEMCP();
+        const int wn = MultiByteToWideChar(cp, 0, res.out.data(),
+                                           static_cast<int>(res.out.size()),
+                                           nullptr, 0);
+        if (wn > 0) {
+            std::wstring w(static_cast<size_t>(wn), L'\0');
+            MultiByteToWideChar(cp, 0, res.out.data(),
+                                static_cast<int>(res.out.size()), w.data(), wn);
+            decoded = util::wide_to_utf8(w);
+        }
+    }
     // Parse KEY=VALUE lines from `set` output
-    std::istringstream stream(res.out);
+    std::istringstream stream(decoded);
     std::string line;
     while (std::getline(stream, line)) {
         // 1.4.7 M-03: cmd's set output is CRLF; std::getline leaves the CR, and a
