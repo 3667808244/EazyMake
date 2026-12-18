@@ -1,6 +1,6 @@
 # EazyMake 1.5.4 执行计划
 
-> **状态：✅ 实现收口（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI run 50335139603 全绿）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：🚧 发布准备（2026-12-19；全量 1264/8087 / 8 跳过 / 0 失败；CI run 50335139603 全绿；版本号 1.5.4，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.3 全量 test-all **1256 用例 / 8052 断言 / 8 跳过 / 0 失败**（Windows，本地 2026-12-18 复验）；本版不得低于该基线。
 >
@@ -70,6 +70,15 @@
 - [x] check_i18n / check_man_sync / check_config_docs
 - [x] CHANGES 1.5.4；审计台账归档；计划/索引状态回填
 - [x] CI 绿；发布门槛核对（CI run 50335139603 全绿，4 个 job 全部 success；本地 test-all 1264/8087 / 8 跳过 / 0 失败）
+
+### 阶段六：发布（P0）
+
+- [x] `build.sh` fallback → 1.5.4；`ezmk version` → 1.5.4
+- [x] CHANGES 1.5.4 聚合条目 + 发布说明
+- [ ] 提交 release: 1.5.4 并 push；CI 绿
+- [ ] tag v1.5.4 + GitHub Release（核对资产/man/digest/`ezmk version`）
+- [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
+- [ ] 状态回填（plan / 系列 README / plans README / CHANGES）
 
 ## 4 修复策略
 
