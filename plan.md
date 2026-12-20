@@ -1,6 +1,6 @@
 # EazyMake 1.5.5 执行计划
 
-> **状态：🚧 发布准备（2026-12-21；全量 1277/8489 / 8 跳过 / 0 失败；CI run 50631222041 全绿；版本号 1.5.5，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.4 全量 test-all **1264 用例 / 8087 断言 / 8 跳过 / 0 失败**（2026-12-19，CI run `50406162362` 全绿）；本版不得低于该基线。
 >
@@ -61,10 +61,10 @@
 
 - [x] `build.sh` fallback → 1.5.5；`ezmk version` → 1.5.5
 - [x] CHANGES 1.5.5 聚合条目 + 发布说明
-- [ ] 提交 release: 1.5.5 并 push；CI 绿
-- [ ] tag v1.5.5 + GitHub Release（核对资产/man/digest/`ezmk version`）
-- [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
-- [ ] 状态回填（plan / 系列 README / plans README / CHANGES）
+- [x] 提交 release: 1.5.5 并 push；CI 绿（prep commit 448f31b；CI run 50694504294 全绿）
+- [x] tag v1.5.5 + GitHub Release（Release run 50695449233 success；核对 7 资产 digest / man / `ezmk version` → 1.5.5）
+- [x] Homebrew（tap 4ad5313）/ winget PR #512641 / pacman 包 235d5898 / install 脚本更新与冒烟
+- [x] 状态回填（plan / 系列 README / plans README / CHANGES）
 
 ## 3 兼容性与边界
 

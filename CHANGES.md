@@ -49,7 +49,7 @@
 
 ## 1.5.5 (2026-12-21) — ezmk config 命令组
 
-> **状态：🚧 发布准备（2026-12-21；全量 1277/8489 / 8 跳过 / 0 失败；CI run 50631222041 全绿；版本号 1.5.5，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。
+> **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。
 
 ### 新增
 
@@ -65,6 +65,21 @@
 - 新增 `test/test_config_cli.cpp` 并扩展 `test/test_cli.cpp`：解析矩阵、show 合并/顺序/可解析/无 ANSI、editor 优先级与平台候选、edit 模板/CI no-op/退出码、reset 备份不覆盖/no_backup/缺失/全局只删/权限失败。
 - 同步 `docs/{en,zh}/cli.md`、`user_config.md`、`faq.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
 - 全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`：**1277 用例 / 1269 通过 / 8 跳过 / 0 失败；8489 断言全部通过**（基线 1.5.4：1264/8087，8 跳过）。
+
+### 发布
+
+- **tag**：v1.5.5（commit 448f31b）；GitHub Release：https://github.com/3667808244/EazyMake/releases/tag/v1.5.5；Release run 50695449233 success（windows-x64 / linux-x64 / macos-arm64；macos-x64 skipped 属预期）；prep CI run 50694504294 全绿。
+- **资产（7；GitHub Release API digest 与下载文件 Get-FileHash 独立核对一致）**：
+  - ezmk-windows-x64.zip（sha256 310d62dfec7d907fe3e73bf955091d9ed3791f059c8b63eaca77b424b28c5536）
+  - ezmk.exe（f7a8fe38c855765bc525535429e82f20339f38a84d43a6fe66a6ed2cd0ac2a2f）+ .sha256 边车校验一致
+  - ezmk-lua.exe（031c5eec89f655c48bc176ff3753c5d75cc6cb8af772c3b44bf5f5f244ad6484）+ .sha256 边车校验一致
+  - ezmk-linux-x64.tar.gz（982c4ac7407492039e832b4261790d5612e6be47d1596f6d89fff6255a87cc10）
+  - ezmk-macos-arm64.tar.gz（26af066e1ec8c9111e329d3446db99073fe76e92fbcd83c7398f04fb60ec2677）
+- **资产结构**：Linux/macOS tar 各含 `ezmk`、`ezmk-lua`、`_ezmk` 与 man 4 页（ezmk(1)、ezmk-lua(1)、ezmk.toml(5)、ezmk-workspace.toml(5)）；Windows zip 含两个 exe 与 `_ezmk` 不含 man；独立 exe 与 zip 内 exe 的 sha256 一致且 `ezmk version` → EazyMake 1.5.5；Linux/macOS 二进制含 1.5.5 版本串。
+- **Homebrew**：publish/homebrew/ezmk.rb 更新为 1.5.5 + 真实 sha256；tap 提交 4ad5313（3667808244/homebrew-eazymake）。
+- **winget**：publish/winget/e/ezmk/1.5.5 三件套，winget validate 通过；PR [#512641](https://github.com/microsoft/winget-pkgs/pull/512641) 已开启（CI/版主审批为发布后跟进）。
+- **pacman**：PKGBUILD → 1.5.5，源码 tarball sha256 b1001432a34c5eb84be46ff8b1ce66d12a25ee3fb70d6036a11fc6a41125a6f8（2369085 字节，与 codeload 一致）；MSYS2 makepkg -fd 产出 eazymake-1.5.5-1-x86_64.pkg.tar.zst（sha256 235d5898fbd72d47d47f0fbe458fd0e397b2e23f6af7fc1fb2d65885aa6d06f1）；含 ezmk/ezmk-lua/_ezmk/man 4 页；包内 ezmk version → 1.5.5。
+- **install 脚本**：install.ps1 -Version 1.5.5 -DryRun 退出 0（完整计划、无副作用）；install.sh `bash -n` 通过。
 
 ## 1.5.4 (2026-12-19) — 代码质量与潜在漏洞审计
 
@@ -103,7 +118,7 @@
   - ezmk-linux-x64.tar.gz（dd69738d6d020f9556eca2cf76059bf70dbcaef0f5acf159b8331dbf1e6e3323）
   - ezmk-macos-arm64.tar.gz（70e036e8e5f5f9cf0ae7a7a99387497eca0f55beccd21535b13403e0a2a56f01）
 - **Homebrew**：publish/homebrew/ezmk.rb 更新为 1.5.4 + 真实 sha256；tap 提交 aeeef31。
-- **winget**：publish/winget/e/ezmk/1.5.4 三件套，winget validate 通过；PR [#511024](https://github.com/microsoft/winget-pkgs/pull/511024) 已开启（CLA/CI/版主审批为发布后跟进）。
+- **winget**：publish/winget/e/ezmk/1.5.4 三件套，winget validate 通过；PR [#511024](https://github.com/microsoft/winget-pkgs/pull/511024) 已合并。
 - **pacman**：eazymake-1.5.4-1-x86_64.pkg.tar.zst（sha256 0f581cce7059195d616cb802e6bcebeaab27974032230a383d9728b95b3a0a2c）；含 ezmk/ezmk-lua/_ezmk/man 4 页；包内 ezmk version → 1.5.4。
 - **install 脚本**：install.ps1 -DryRun 通过；install.sh `bash -n` 通过。
 
