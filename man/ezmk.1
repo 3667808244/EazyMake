@@ -197,6 +197,19 @@ Adopt an existing directory tree: create or update
 .BR ezmk\-workspace.toml .
 .SS Other
 .TP
+.BI "ezmk config show" " [\-\-user|\-\-global]"
+Print the effective configuration as TOML. Built\-in defaults are overlaid by the
+global file and then the user file; \-\-global stops after the global layer.
+Runtime overrides are excluded and all keys are printed in a stable order.
+.TP
+.BI "ezmk config edit" " [\-\-user|\-\-global] [\-\-editor=\fIcommand\fR]"
+Open the selected config file, creating an all\-commented template if it is
+missing. In CI mode this returns without creating a file or starting an editor.
+.TP
+.BI "ezmk config reset" " [\-\-user|\-\-global] [\-\-no_backup]"
+Back up and delete the selected config file. The user level is recreated from
+the template; the global level is only deleted.
+.TP
 .BI "ezmk utils " name " [args...]"
 Run a Lua\-based tool provided by an installed
 .B type = utils
@@ -509,6 +522,38 @@ Directory to scaffold into (default
 .TP
 .BR \-h ", " \-\-help
 Print the usage of this command and list the available examples.
+.SS ezmk config
+.TP
+.BR \-\-user ", " \-\-global
+Select the standard user\-level (the default) or global\-level
+.BR config.toml .
+The two flags are mutually exclusive. The config group rejects
+.B \-\-config
+and
+.BR \-\-no\-config .
+.TP
+.BR \-\-editor " \fIcommand\fR"
+Only for
+.BR "config edit" .
+Single command name or path (not split into arguments); a value containing
+whitespace is rejected unless it names an existing executable. Resolution order:
+this flag,
+.BR EZMK_EDITOR ,
+.BR VISUAL " then " EDITOR
+on Unix only,
+.BR [settings].editor ,
+then the platform candidates (Linux: nano, nvim, vim, vi, micro, hx, emacs;
+Windows: edit, nvim, nano, vim, vi, micro, notepad).
+.TP
+.B \-\-no_backup
+Only for
+.BR "config reset" .
+Do not create a timestamped backup before deleting the file.
+.PP
+.B "config reset"
+uses the UTC timestamp
+.BR config.toml.bak.YYYYMMDD\-HHMMSS
+and appends a numeric suffix rather than overwriting an existing backup.
 .SS Package and repository options
 .TP
 .B scope flags
@@ -806,7 +851,19 @@ time of
 Editor opened to review a legacy shell install hook. Lua install hooks are
 sandboxed and never opened, and
 .B \-y
-skips the editor.
+skips the editor. On Unix they are also fallback editors for
+.BR "config edit" ,
+after
+.BR EZMK_EDITOR .
+.TP
+.B EZMK_EDITOR
+Editor used by
+.BR "config edit" ,
+taking precedence over
+.BR VISUAL " and " EDITOR
+but not over
+.BR \-\-editor .
+It is one command name or path and is not split into arguments.
 .SH EXIT STATUS
 .TP
 .B 0

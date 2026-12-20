@@ -76,6 +76,7 @@ _ezmk_commands() {
         'workspace:Workspace commands (list, build, test, watch, clean, scan)'
         'example:Scaffold a built-in example (1.2.3+)'
         'utils:Run Lua-based utility tools'
+        'config:Inspect, edit or reset user/global config (1.5.5+)'
         'version:Show version information'
         'help:Show help message'
     )
@@ -376,6 +377,40 @@ _ezmk_repo_info() {
 }
 
 # ===================================================================
+# config (1.5.5+)
+# ===================================================================
+
+_ezmk_config() {
+    local -a subcmds
+    subcmds=(
+        'show:Print the effective merged configuration as TOML'
+        'edit:Open the user or global config.toml in an editor'
+        'reset:Back up and reset the config'
+    )
+    _describe -t subcommands 'config subcommand' subcmds
+}
+
+_ezmk_config_show() {
+    _arguments \
+        '(--global)--user[Use the standard user-level config (default)]' \
+        '(--user)--global[Use the standard global-level config]'
+}
+
+_ezmk_config_edit() {
+    _arguments \
+        '(--global)--user[Use the standard user-level config (default)]' \
+        '(--user)--global[Use the standard global-level config]' \
+        '--editor[Editor command (single name or path, not split)]:editor command:'
+}
+
+_ezmk_config_reset() {
+    _arguments \
+        '(--global)--user[Use the standard user-level config (default)]' \
+        '(--user)--global[Use the standard global-level config]' \
+        '--no_backup[Do not create a timestamped backup]'
+}
+
+# ===================================================================
 # utils
 # ===================================================================
 
@@ -515,6 +550,19 @@ _ezmk() {
             ;;
         utils)
             _ezmk_utils
+            ;;
+        config)
+            if (( CURRENT == 3 )); then
+                _ezmk_config
+            else
+                subcmd=${words[3]}
+                case "$subcmd" in
+                    show)  _ezmk_config_show ;;
+                    edit)  _ezmk_config_edit ;;
+                    reset) _ezmk_config_reset ;;
+                    *)     _ezmk_config ;;
+                esac
+            fi
             ;;
         version|help)
             ;;

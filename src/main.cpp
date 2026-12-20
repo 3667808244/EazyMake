@@ -22,6 +22,7 @@
 #include <cctype>
 #include <csignal>
 #include <cstdlib>
+#include <ctime>
 #include <exception>
 #include <filesystem>
 #include <iostream>
@@ -204,6 +205,185 @@ static int rebuild_utf8_argv(std::vector<std::string>& storage,
 }
 #endif
 
+// 1.5.5: ezmk config show/edit/reset helpers --------------------------------
+
+// UTC timestamp for reset backups: YYYYmmdd-HHMMSS.
+static std::string config_backup_timestamp() {
+    const std::time_t now = std::time(nullptr);
+    std::tm utc{};
+#ifdef EZMK_WIN
+    gmtime_s(&utc, &now);
+#else
+    gmtime_r(&now, &utc);
+#endif
+    char buf[32]{};
+    if (std::strftime(buf, sizeof(buf), "%Y%m%d-%H%M%S", &utc) == 0)
+        return "unknown";
+    return std::string(buf);
+}
+
+// Copy the existing config to <file>.bak.<UTC timestamp>[-N].  Never
+// overwrites an existing backup; returns the path that was written.
+static fs::path make_config_backup(const fs::path& file) {
+    const std::string base = file.string() + ".bak." + config_backup_timestamp();
+    for (int suffix = 0; suffix < 10000; ++suffix) {
+        const std::string candidate = suffix == 0
+            ? base : base + "-" + std::to_string(suffix);
+        std::error_code ec;
+        if (fs::exists(candidate, ec)) continue;
+        if (ec)
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_backup_failed,
+                              {{"path", candidate}, {"error", ec.message()}});
+        ec.clear();
+        if (fs::copy_file(file, candidate, fs::copy_options::none, ec))
+            return fs::path(candidate);
+        if (ec)
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_backup_failed,
+                              {{"path", candidate}, {"error", ec.message()}});
+    }
+    ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_backup_failed,
+                      {{"path", base}, {"error", "too many existing backup files"}});
+}
+
+static int run_config_edit(const ezmk::cli::ConfigOptions& opts) {
+    const bool global = opts.scope == ezmk::cli::Scope::Global;
+    const fs::path file = global ? ezmk::config::default_global_config_file()
+                                 : ezmk::config::default_user_config_file();
+
+    // CI: no editor lookup, no template write, no child process.
+    if (ezmk::config::runtime_config().settings.ci_mode != ezmk::config::CiMode::Off) {
+        ezmk::util::info(ezmk::i18n::I18nKey::config_edit_ci_skip,
+                         {{"path", file.string()}});
+        return 0;
+    }
+
+    if (opts.editor_explicit && opts.editor.empty())
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_editor_invalid,
+                          {{"editor", opts.editor}});
+
+    std::error_code ec;
+    if (!fs::exists(file, ec)) {
+        if (ec)
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_access_failed,
+                              {{"path", file.string()}, {"error", ec.message()}});
+        std::string err;
+        const bool created = global
+            ? ezmk::config::write_default_config_template(file, &err)
+            : ezmk::config::generate_default_user_config(&err);
+        if (!created) {
+            if (err.empty()) err = "could not write the default template";
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_edit_create_failed,
+                              {{"path", file.string()}, {"error", err}});
+        }
+        ezmk::util::info(ezmk::i18n::I18nKey::config_template_created,
+                         {{"path", file.string()}});
+    } else if (ec) {
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_access_failed,
+                          {{"path", file.string()}, {"error", ec.message()}});
+    }
+
+    const std::string explicit_editor = opts.editor_explicit ? opts.editor : std::string();
+    const auto lookup = ezmk::util::find_config_editor(explicit_editor);
+    if (lookup.rejected_whitespace)
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_editor_invalid,
+                          {{"editor", explicit_editor}});
+    if (lookup.command.empty()) {
+        std::string tried;
+        for (size_t i = 0; i < lookup.tried.size(); ++i) {
+            if (i) tried += ", ";
+            tried += lookup.tried[i];
+        }
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_editor_not_found,
+                          {{"tried", tried}});
+    }
+
+    std::string err;
+    const int rc = ezmk::util::run_config_editor(lookup.command, file, &err);
+    if (rc != 0) {
+        if (!err.empty())
+            ezmk::util::error(ezmk::i18n::I18nKey::config_editor_launch_failed,
+                              {{"editor", lookup.command}, {"error", err}});
+        else
+            ezmk::util::error(ezmk::i18n::I18nKey::config_editor_failed,
+                              {{"editor", lookup.command}, {"code", std::to_string(rc)}});
+        return rc;
+    }
+    return 0;
+}
+
+static int run_config_reset(const ezmk::cli::ConfigOptions& opts) {
+    const bool global = opts.scope == ezmk::cli::Scope::Global;
+    const fs::path file = global ? ezmk::config::default_global_config_file()
+                                 : ezmk::config::default_user_config_file();
+    std::error_code ec;
+    const bool existed = fs::exists(file, ec);
+    if (ec)
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_access_failed,
+                          {{"path", file.string()}, {"error", ec.message()}});
+
+    if (!existed) {
+        if (global) {
+            ezmk::util::info(ezmk::i18n::I18nKey::config_reset_nothing,
+                             {{"path", file.string()}});
+            return 0;
+        }
+        std::string err;
+        if (!ezmk::config::generate_default_user_config(&err)) {
+            if (err.empty()) err = "could not write the default template";
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_recreate_failed,
+                              {{"path", file.string()}, {"error", err}});
+        }
+        ezmk::util::info(ezmk::i18n::I18nKey::config_template_created,
+                         {{"path", file.string()}});
+        return 0;
+    }
+
+    if (!opts.no_backup) {
+        const fs::path backup = make_config_backup(file);
+        ezmk::util::info(ezmk::i18n::I18nKey::config_reset_backed_up,
+                         {{"path", backup.string()}});
+    }
+
+    ec.clear();
+    const bool removed = fs::remove(file, ec);
+    if (ec)
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_remove_failed,
+                          {{"path", file.string()}, {"error", ec.message()}});
+    if (!removed) {
+        // Missing between exists() and remove(): same as the missing-file case.
+        if (global) {
+            ezmk::util::info(ezmk::i18n::I18nKey::config_reset_nothing,
+                             {{"path", file.string()}});
+            return 0;
+        }
+        std::string err;
+        if (!ezmk::config::generate_default_user_config(&err)) {
+            if (err.empty()) err = "could not write the default template";
+            ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_recreate_failed,
+                              {{"path", file.string()}, {"error", err}});
+        }
+        ezmk::util::info(ezmk::i18n::I18nKey::config_template_created,
+                         {{"path", file.string()}});
+        return 0;
+    }
+
+    if (global) {
+        ezmk::util::info(ezmk::i18n::I18nKey::config_reset_global_removed,
+                         {{"path", file.string()}});
+        return 0;
+    }
+
+    std::string err;
+    if (!ezmk::config::generate_default_user_config(&err)) {
+        if (err.empty()) err = "could not write the default template";
+        ezmk::util::fatal(ezmk::i18n::I18nKey::config_reset_recreate_failed,
+                          {{"path", file.string()}, {"error", err}});
+    }
+    ezmk::util::info(ezmk::i18n::I18nKey::config_reset_recreated,
+                     {{"path", file.string()}});
+    return 0;
+}
+
 int main(int argc, char** argv) {
 #ifdef EZMK_WIN
     std::vector<std::string> utf8_argv_storage;
@@ -225,6 +405,14 @@ int main(int argc, char** argv) {
         // --config / --no-config are honoured by every command.
         // 1.5.0-dev.3: i18n initialization needs the configured/--lang value,
         // so it runs after the config load.
+        // 1.5.5: the config group only edits the standard config files.  Check
+        // --config/--no-config before load_runtime_config(), which would
+        // otherwise fail on a missing file before the parser can reject it.
+        const bool config_command = ezmk::cli::config_group_invocation(argc, argv);
+        if (config_command && ezmk::cli::config_group_has_file_override(argc, argv)) {
+            ezmk::i18n::init();
+            ezmk::util::fatal(ezmk::i18n::I18nKey::cli_config_no_file_override);
+        }
         ezmk::config::load_runtime_config(argc, argv);
         ezmk::i18n::init();
         // 1.5.0-dev.11: first run with no config at all writes an all-commented
@@ -232,7 +420,8 @@ int main(int argc, char** argv) {
         // --no-config / --config and existing config files are never touched.
         {
             const auto& rc = ezmk::config::runtime_config();
-            if (!rc.config_disabled && !rc.explicit_config &&
+            if (!config_command &&
+                !rc.config_disabled && !rc.explicit_config &&
                 rc.global_config_file.empty() && rc.user_config_file.empty() &&
                 !std::getenv("EZMK_NO_AUTO_CONFIG")) {
                 std::string err;
@@ -737,6 +926,28 @@ int main(int argc, char** argv) {
         // Does NOT require an existing workspace (creating one is the point).
         case ezmk::cli::Command::WorkspaceScan: {
             int rc = ezmk::workspace_build::run_scan(*args.workspace_scan_opts);
+            if (rc != 0) return rc;
+            break;
+        }
+
+        // 1.5.5: ezmk config show / edit / reset (standard user/global files only).
+        case ezmk::cli::Command::ConfigShow: {
+            const auto& opts = *args.config_opts;
+            const std::string text = ezmk::config::render_effective_config_toml(
+                opts.scope == ezmk::cli::Scope::Global);
+            std::cout << text;
+            if (text.empty() || text.back() != '\n') std::cout << '\n';
+            break;
+        }
+
+        case ezmk::cli::Command::ConfigEdit: {
+            int rc = run_config_edit(*args.config_opts);
+            if (rc != 0) return rc;
+            break;
+        }
+
+        case ezmk::cli::Command::ConfigReset: {
+            int rc = run_config_reset(*args.config_opts);
             if (rc != 0) return rc;
             break;
         }

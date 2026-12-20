@@ -497,3 +497,24 @@ EZMK_I18N_KEY(ci_prompt_denied)
 EZMK_I18N_KEY(repo_info_trust)
 EZMK_I18N_KEY(pkg_trust_confirm)
 EZMK_I18N_KEY(pkg_trust_denied_ci)
+EZMK_I18N_KEY(cli_config_scope_conflict)              // 1.5.5: ezmk config --user --global
+EZMK_I18N_KEY(cli_config_no_file_override)            // 1.5.5: ezmk config with --config/--no-config
+EZMK_I18N_KEY(help_section_config)                    // 1.5.5: help section
+EZMK_I18N_KEY(help_config_show)                       // 1.5.5
+EZMK_I18N_KEY(help_config_edit)                       // 1.5.5
+EZMK_I18N_KEY(help_config_reset)                      // 1.5.5
+EZMK_I18N_KEY(config_template_created)                // 1.5.5: config edit/reset created template
+EZMK_I18N_KEY(config_edit_ci_skip)                    // 1.5.5: config edit no-op in CI mode
+EZMK_I18N_KEY(config_editor_invalid)                  // 1.5.5: --editor empty/with arguments
+EZMK_I18N_KEY(config_editor_not_found)                // 1.5.5: no usable editor
+EZMK_I18N_KEY(config_editor_launch_failed)            // 1.5.5: editor process could not start
+EZMK_I18N_KEY(config_editor_failed)                   // 1.5.5: editor exited non-zero
+EZMK_I18N_KEY(config_edit_create_failed)              // 1.5.5: template creation failed
+EZMK_I18N_KEY(config_reset_backed_up)                 // 1.5.5: backup written
+EZMK_I18N_KEY(config_reset_global_removed)            // 1.5.5: global config removed (not recreated)
+EZMK_I18N_KEY(config_reset_recreated)                 // 1.5.5: user config reset to template
+EZMK_I18N_KEY(config_reset_nothing)                   // 1.5.5: nothing to reset
+EZMK_I18N_KEY(config_reset_backup_failed)             // 1.5.5: backup failed (source kept)
+EZMK_I18N_KEY(config_reset_remove_failed)             // 1.5.5: remove failed
+EZMK_I18N_KEY(config_reset_recreate_failed)           // 1.5.5: user template recreate failed
+EZMK_I18N_KEY(config_access_failed)                   // 1.5.5: config path access error

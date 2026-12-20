@@ -16,6 +16,14 @@ The user-level file affects only the current user and is the middle layer of `gl
 
 On the first run where neither the global nor the user file exists, EazyMake writes an **all-commented template** to the user location above. It never overwrites an existing file, never writes the global location, and does not change any default because every key is commented out. `--no-config`, an explicit `--config`, an existing global/user file, or `EZMK_NO_AUTO_CONFIG=1` disables this. If the template cannot be written, EazyMake warns and continues.
 
+## Managing config from the CLI (1.5.5+)
+
+- `ezmk config show [--user|--global]` prints the effective, fully expanded TOML (built-in defaults, then global, then user) to stdout. `--global` stops after the global layer. Runtime overrides such as project settings, `--config` and environment variables are intentionally excluded. Output is ordered and diff-friendly, with no ANSI escapes.
+- `ezmk config edit [--user|--global] [--editor=<command>]` opens the standard user/global file and creates an all-commented template when missing. The editor order is `--editor` → `EZMK_EDITOR` → Unix `VISUAL`/`EDITOR` → `[settings].editor` → platform candidates; Windows skips `VISUAL`/`EDITOR`. In CI mode the command is a no-op that creates no file and starts no editor.
+- `ezmk config reset [--user|--global] [--no_backup]` copies an existing file to a timestamped `config.toml.bak.<UTC time>` first, then deletes it. `--user` recreates the all-commented template; `--global` only deletes. Backups never overwrite an existing backup file.
+
+These commands manage the standard user/global files only, reject `--config`/`--no-config`, and never touch project settings, packages, repositories or caches. See the [`config` command reference](cli.md) for details.
+
 ## Merge order
 
 Lowest to highest:

@@ -370,6 +370,24 @@ ezmk repo update -u official
 
 ---
 
+## `config` — 查看与编辑配置（1.5.5+）
+
+| 命令 | 描述 |
+|---|---|
+| `ezmk config show [--user\|--global]` | 把有效合并的 TOML 配置输出到 stdout |
+| `ezmk config edit [--user\|--global] [--editor=<command>]` | 用编辑器打开配置文件；文件缺失时先创建模板 |
+| `ezmk config reset [--user\|--global] [--no_backup]` | 备份并删除配置文件，然后重建用户级模板 |
+
+默认作用域为 `--user`，`--user` / `--global` 互斥。本组只管理标准用户级与全局级 `config.toml`，不读取项目 `ezmk.toml`；同时给出 `--config` / `--no-config` 会明确报错，避免编辑到错误的文件。
+
+`show` 按内置默认 → 全局级 → 用户级合并；`--global` 只合并到全局层。输出不包含运行时覆盖（项目配置、命令行选项、`EZMK_CI_MODE` 等环境变量），但会列出全部键及其有效默认值。顺序稳定：先 `[settings]`（按文档/声明顺序），再 `[base_dir]`。输出为纯 TOML（无 ANSI 转义；`jsonl` 模式下也不会包成 JSON），适合管道与 diff。
+
+`edit` 打开目标文件并把路径作为编辑器的唯一参数。文件缺失时会先写入全注释模板（用户级模板保持 0600 权限）。编辑器选择顺序：`--editor` → `EZMK_EDITOR` → 仅 Linux/macOS 的 `VISUAL`、`EDITOR` → `[settings].editor` → 平台候选清单（Linux：`nano`、`nvim`、`vim`、`vi`、`micro`、`hx`、`emacs`；Windows：`edit`、`nvim`、`nano`、`vim`、`vi`、`micro`、`notepad`）。`--editor` 只接受单个命令名或路径，不拆分参数；含空白且不是已存在的可执行路径会被拒绝（需要额外参数请用包装脚本）。CI 模式生效时（`[settings].ci_mode` 或 `EZMK_CI_MODE` 不为 `off`），`edit` 只打印目标路径并返回 0，不建文件、不启动编辑器。编辑器非零退出码会原样返回。
+
+`reset` 先把现有文件复制到同目录下的 `config.toml.bak.YYYYMMDD-HHMMSS`（UTC；同名时追加数字后缀，不覆盖旧备份），然后删除并在 `--user` 下重建全注释模板；`--global` 只删除全局级文件。全局文件不存在时提示无需重置并返回 0；用户级文件不存在时创建模板。`--no_backup` 跳过备份。不会触碰项目配置、已安装包、仓库或缓存。
+
+---
+
 ## `utils` — 基于 Lua 的工具（0.2.0+）
 
 | 命令 | 描述 |
@@ -523,7 +541,8 @@ include_dirs = ["include", "@link:shared/include"]
 | `EZMK_TOOLCHAIN` | 运行时 + 构建 | 强制选择工具链：`gcc` / `clang` / `msvc`（1.4.7+）；不设置=自动（GCC/Clang 优先，MSVC 回退）（`src/toolchain.cpp`） |
 | `CXXFLAGS` | 构建 | 额外编译器标志，由 `build.sh` 透传 |
 | `SOURCE_DATE_EPOCH` | 构建 | `[compile] deterministic = true` 时的确定性构建时间戳。优先级：`[compile].source_date_epoch` → 本变量 → git HEAD 提交时间 → `ezmk.toml` mtime（`src/cache.cpp`） |
-| `EDITOR` / `VISUAL` | 运行时 | 审查**旧式 shell** 安装钩子时打开的编辑器（受 `[utils.permissions]` 门控的 Lua 钩子从不打开；`-y` 完全跳过编辑器） |
+| `EDITOR` / `VISUAL` | 运行时 | 审查**旧式 shell** 安装钩子时打开的编辑器（受 `[utils.permissions]` 门控的 Lua 钩子从不打开；`-y` 完全跳过编辑器）。在 Unix 上也是 `ezmk config edit` 的后备编辑器（次于 `EZMK_EDITOR`） |
+| `EZMK_EDITOR` | 运行时 | `ezmk config edit` 优先级最高的环境变量编辑器（次于 `--editor`，先于 `VISUAL`/`EDITOR`）；只接受单个命令名或路径，不拆参数（1.5.5+） |
 | `EZMK_VERSION` | 构建 | 编译进二进制的版本字符串（`build.sh`） |
 | `PREFIX` | 安装 | 安装前缀；二进制安装至 `$PREFIX/bin`（默认 `$HOME/.local`）（`install.sh`） |
 | `EZMK_REF` | 安装 | 要构建的 git tag/分支/提交（`install.sh`） |

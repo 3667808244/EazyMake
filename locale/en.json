@@ -440,6 +440,27 @@
     "ci_prompt_denied": "CI mode: refusing interactive prompt (use -y to confirm): {msg}",
     "repo_info_trust": "Trust level",
     "pkg_trust_confirm": "Package '{pkg}' from repo '{repo}' (trust: {level}) requires confirmation — continue?",
-    "pkg_trust_denied_ci": "CI mode refuses package '{pkg}' from repo '{repo}' (trust: {level})"
+    "pkg_trust_denied_ci": "CI mode refuses package '{pkg}' from repo '{repo}' (trust: {level})",
+    "cli_config_scope_conflict": "ezmk config: --user and --global cannot be combined ({cmd})",
+    "cli_config_no_file_override": "'ezmk config' only operates on the standard user/global config files; --config and --no-config are not supported for this command group",
+    "help_section_config": "Configuration:",
+    "help_config_show": "Print the effective merged configuration as TOML",
+    "help_config_edit": "Open the user or global config.toml in an editor",
+    "help_config_reset": "Back up and reset the config (recreates the default user template)",
+    "config_template_created": "created config template: {path}",
+    "config_edit_ci_skip": "CI mode: not opening an editor or creating a config file ({path})",
+    "config_editor_invalid": "invalid --editor value '{editor}': use a single command name or executable path without arguments (use a wrapper script for arguments)",
+    "config_editor_not_found": "no usable editor found (tried: {tried}). Use --editor=<command> or set EZMK_EDITOR.",
+    "config_editor_launch_failed": "could not start editor '{editor}': {error}",
+    "config_editor_failed": "editor '{editor}' exited with code {code}",
+    "config_edit_create_failed": "could not create config file '{path}': {error}",
+    "config_reset_backed_up": "backed up config to: {path}",
+    "config_reset_global_removed": "removed global config (not recreated): {path}",
+    "config_reset_recreated": "removed config and recreated the default user template: {path}",
+    "config_reset_nothing": "nothing to reset: {path}",
+    "config_reset_backup_failed": "could not back up config to {path}: {error}",
+    "config_reset_remove_failed": "could not remove config {path}: {error}",
+    "config_reset_recreate_failed": "could not recreate the default user config {path}: {error}",
+    "config_access_failed": "could not access config path {path}: {error}"
   }
 }

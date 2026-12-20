@@ -265,6 +265,14 @@ src_dirs = ["src", "src/core", "src/ui"]
 
 ---
 
+### Q: 如何查看、编辑或重置用户级/全局级配置？
+
+用 `ezmk config show`（有效合并的 TOML）、`ezmk config edit`（打开或创建标准配置文件）、`ezmk config reset [--no_backup]`（带时间戳备份、删除、再重建用户级模板）。三者都接受 `--user`（默认）或 `--global`，并拒绝 `--config`/`--no-config`；它们只管理标准文件，详见 [`config` 命令参考](cli.md)。
+
+注意：文件无法解析时仍会在分派前加载配置，所以请先手动修复语法/键名/类型（或删除该文件）；这些命令不能用来抢救已写坏的文件。
+
+---
+
 ### Q: "invalid project type" 错误
 
 **原因**: `[project]` 中的 `type` 字段值不被识别。

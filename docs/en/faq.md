@@ -265,6 +265,14 @@ Two traps:
 
 ---
 
+### Q: How do I inspect, edit, or reset the user/global config?
+
+Use `ezmk config show` (effective merged TOML), `ezmk config edit` (open or create the standard file), or `ezmk config reset [--no_backup]` (timestamped backup, delete, and recreate the user template). All three accept `--user` (default) or `--global` and reject `--config`/`--no-config`. They only manage the standard files; see the [`config` command reference](cli.md).
+
+If the config does not parse, it is still loaded before dispatch, so repair the syntax/key/type manually (or remove the file) first; these commands are not a recovery path for a broken file.
+
+---
+
 ### Q: "invalid project type" error
 
 **Cause**: The `type` field in `[project]` has an unrecognized value.

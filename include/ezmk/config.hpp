@@ -275,6 +275,19 @@ const RuntimeConfig& runtime_config();
 bool generate_default_user_config(std::string* error = nullptr);
 fs::path default_user_config_file();
 
+// 1.5.5: standard config locations and template helpers for `ezmk config`.
+// These ignore --config/--no-config and never read project ezmk.toml.
+fs::path default_user_config_dir();
+fs::path default_global_config_dir();
+fs::path default_global_config_file();
+// Write the all-comment config template to an arbitrary file. Returns false
+// when the file already exists or on error (fills error).
+bool write_default_config_template(const fs::path& file,
+                                   std::string* error = nullptr);
+// Render the effective global+user runtime configuration as canonical TOML.
+// With global_only, only the global layer and built-in defaults are used.
+std::string render_effective_config_toml(bool global_only = false);
+
 // Load the system + user config.toml files. Idempotent. Scans --config <file>
 // and --no-config, then reads the files. Throws std::runtime_error on malformed
 // configuration. Must be called before cli::parse().

@@ -58,13 +58,13 @@ LUA_MAIN_SOURCE = "src/ezmk_lua_main.cpp"
 # Deliberately updated by hand. Lower extraction numbers mean the regexes no
 # longer understand the source, NOT that the CLI shrank silently.
 BASELINE = {
-    "long_options": 38,
+    "long_options": 43,        # 1.5.5 added --user --global --editor --no_backup
     "short_options": 12,    # includes -V (test --verbose alias)
     "shorthands": 28,       # 25 two-letter + 3 single-letter (u/h/v)
     "top_aliases": 7,       # build run clean watch install test pack
-    "commands": 32,         # rows in cli::print_help()
-    "env_vars": 14,
-    "config_keys": 70,
+    "commands": 35,         # rows in cli::print_help(); 1.5.5 added config show/edit/reset
+    "env_vars": 19,         # includes PATH for 1.5.5 config editor lookup
+    "config_keys": 73,
     "workspace_keys": 6,    # name members options default_jobs stop_on_error scan_skip
     "lua_options": 4,       # --project-root --profile --output --help
 }
@@ -98,6 +98,7 @@ ENV_INTERNAL = {
     "HOMEDRIVE": "home directory resolution",
     "HOMEPATH": "home directory resolution",
     "TMPDIR": "system temp directory",
+    "PATH": "standard executable search path for config editor lookup",
     "LANG": "system locale detection",
     "LC_ALL": "system locale detection",
     "EZMK_TEST_BIN": "integration-test harness only",
@@ -120,6 +121,7 @@ ENV_DOCUMENTED = {
     "SOURCE_DATE_EPOCH",
     "EDITOR",
     "VISUAL",
+    "EZMK_EDITOR",
     "EZMK_GLOBAL_CONFIG_DIR",
     "EZMK_USER_CONFIG_DIR",
     "XDG_CONFIG_HOME",

@@ -9,6 +9,8 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <sstream>
+#include <utility>
 #ifndef EZMK_WIN
 #include <sys/stat.h>
 #endif
@@ -1473,27 +1475,6 @@ std::string env_value(const char* name) {
     return (v && *v) ? std::string(v) : std::string();
 }
 
-fs::path default_global_config_dir() {
-    std::string env = env_value(kGlobalConfigEnv);
-    if (!env.empty()) return fs::path(env);
-#ifdef EZMK_WIN
-    return fs::path("C:/.ezmk/config");
-#else
-    return fs::path("/etc/ezmk");
-#endif
-}
-
-fs::path default_user_config_dir() {
-    std::string env = env_value(kUserConfigEnv);
-    if (!env.empty()) return fs::path(env);
-#ifdef EZMK_WIN
-    return util::get_home_dir() / ".ezmk" / "config";
-#else
-    std::string xdg = env_value("XDG_CONFIG_HOME");
-    if (!xdg.empty()) return fs::path(xdg) / "ezmk";
-    return util::get_home_dir() / ".config" / "ezmk";
-#endif
-}
 
 [[noreturn]] void config_type_error(const fs::path& file, const char* field,
                                     const char* expected) {
@@ -2071,12 +2052,38 @@ CiMode parse_ci_mode(std::string_view text) {
                              "' (expected off|normal|jsonl)");
 }
 
+// 1.5.5: public standard config locations (formerly file-local helpers).
+fs::path default_global_config_dir() {
+    std::string env = env_value(kGlobalConfigEnv);
+    if (!env.empty()) return fs::path(env);
+#ifdef EZMK_WIN
+    return fs::path("C:/.ezmk/config");
+#else
+    return fs::path("/etc/ezmk");
+#endif
+}
+
+fs::path default_user_config_dir() {
+    std::string env = env_value(kUserConfigEnv);
+    if (!env.empty()) return fs::path(env);
+#ifdef EZMK_WIN
+    return util::get_home_dir() / ".ezmk" / "config";
+#else
+    std::string xdg = env_value("XDG_CONFIG_HOME");
+    if (!xdg.empty()) return fs::path(xdg) / "ezmk";
+    return util::get_home_dir() / ".config" / "ezmk";
+#endif
+}
+
 fs::path default_user_config_file() {
     return default_user_config_dir() / "config.toml";
 }
 
-bool generate_default_user_config(std::string* error) {
-    const fs::path file = default_user_config_file();
+fs::path default_global_config_file() {
+    return default_global_config_dir() / "config.toml";
+}
+
+bool write_default_config_template(const fs::path& file, std::string* error) {
     const fs::path dir = file.parent_path();
     if (util::file_exists(file)) return false;
 
@@ -2097,11 +2104,122 @@ bool generate_default_user_config(std::string* error) {
 #endif
     fs::rename(tmp, file, ec);
     if (ec) {
+        ec.clear();
         fs::remove(tmp, ec);
         if (error) *error = "cannot rename " + file.string();
         return false;
     }
     return true;
+}
+
+bool generate_default_user_config(std::string* error) {
+    return write_default_config_template(default_user_config_file(), error);
+}
+
+// 1.5.5: serialize the effective runtime configuration. This deliberately
+// does not consult runtime_config(): that snapshot may include EZMK_CI_MODE
+// or --config/--lang/--no-config, none of which belong to the on-disk
+// global+user layer shown by `ezmk config show`.
+std::string render_effective_config_toml(bool global_only) {
+    SettingsConfig settings;
+    BaseDirConfig global_dirs;
+    BaseDirConfig user_dirs;
+    const fs::path global_file = default_global_config_file();
+    if (util::file_exists(global_file)) {
+        parse_runtime_file(global_file, global_dirs, settings);
+    }
+    if (!global_only) {
+        const fs::path user_file = default_user_config_file();
+        if (util::file_exists(user_file)) {
+            parse_runtime_file(user_file, user_dirs, settings);
+        }
+    }
+
+    // 1.5.5: toml::table is a sorted map, so a single root table would emit
+    // [base_dir] before [settings] and alphabetize both sections. Format one
+    // field at a time instead: toml++ still handles all string escaping and
+    // array formatting, while this code controls the documented field order.
+    std::ostringstream out;
+    auto field = [&out](const std::string& key, auto&& value) {
+        toml::table one;
+        one.insert(key, std::forward<decltype(value)>(value));
+        out << toml::toml_formatter{one, toml::format_flags::none};
+        out << '\n';
+    };
+    auto string_array = [](const std::vector<std::string>& values) {
+        toml::array a;
+        for (const auto& v : values) a.push_back(v);
+        return a;
+    };
+
+    out << "[settings]\n";
+    field("natural_language", settings.natural_language);
+    field("color_mode", settings.color_mode);
+    field("color_theme", settings.color_theme);
+    field("log_level", settings.log_level);
+    const char* ci_mode = settings.ci_mode == CiMode::Normal ? "normal"
+                         : settings.ci_mode == CiMode::Jsonl ? "jsonl"
+                                                             : "off";
+    field("ci_mode", ci_mode);
+    field("compiler_output", settings.compiler_output);
+    field("linker_output", settings.linker_output);
+    field("cxx", settings.cxx);
+    field("cc", settings.cc);
+    field("linker", settings.linker);
+    field("use_cache", settings.use_cache);
+    field("network_timeout", static_cast<int64_t>(settings.network_timeout));
+    field("retries", static_cast<int64_t>(settings.retries));
+    field("proxy", settings.proxy);
+    field("install_prefix", settings.install_prefix);
+    if (!settings.initial_commit_enabled) {
+        field("initial_commit", false);
+    } else if (settings.initial_commit_message.empty()) {
+        field("initial_commit", true);
+    } else {
+        field("initial_commit", settings.initial_commit_message);
+    }
+    field("auto_init_git", settings.auto_init_git);
+    field("gen_gitignore", settings.gen_gitignore);
+    field("gen_readme", settings.gen_readme);
+    field("gen_agent_md", settings.gen_agent_md);
+    field("gen_agent_skills", settings.gen_agent_skills);
+    field("default_project_type", settings.default_project_type);
+    field("default_language", settings.default_language);
+    field("default_project_version", settings.default_project_version);
+    field("default_compile_flags", string_array(settings.default_compile_flags));
+    field("build_dir", settings.build_dir);
+    field("default_jobs", static_cast<int64_t>(settings.default_jobs));
+    field("test_timeout", static_cast<int64_t>(settings.test_timeout));
+    field("test_report_dir", settings.test_report_dir);
+    field("watch_debounce_ms", static_cast<int64_t>(settings.watch_debounce_ms));
+    field("watch_ignore", string_array(settings.watch_ignore));
+    field("pack_format", settings.pack_format);
+    field("pack_output_dir", settings.pack_output_dir);
+    field("pack_name", settings.pack_name);
+    field("pack_exclude", string_array(settings.pack_exclude));
+    field("default_pkg_scope", settings.default_pkg_scope);
+    field("auto_install_deps", settings.auto_install_deps);
+    field("scan_skip_dirs", string_array(settings.scan_skip_dirs));
+    field("git_path", settings.git_path);
+    field("editor", settings.editor);
+    field("auto_pack", settings.auto_pack);
+
+    out << "\n[base_dir]\n";
+    // Display-level merge: a user value overrides the global value key by
+    // key. An unset base_dir key is written as "" (= use the built-in default
+    // for the operation's own scope).
+    auto put_path = [&](const std::string& key, const std::optional<fs::path>& user,
+                        const std::optional<fs::path>& global) {
+        if (user) field(key, user->string());
+        else if (global) field(key, global->string());
+        else field(key, std::string());
+    };
+    put_path("installed_packages", user_dirs.installed_packages,
+             global_dirs.installed_packages);
+    put_path("repo_cache", user_dirs.repo_cache, global_dirs.repo_cache);
+    put_path("examples", user_dirs.examples, global_dirs.examples);
+    put_path("logs", user_dirs.logs, global_dirs.logs);
+    return out.str();
 }
 
 const RuntimeConfig& runtime_config() { return g_runtime_config; }

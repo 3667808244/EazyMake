@@ -37,6 +37,9 @@ enum class Command {
     WorkspaceClean,  // 1.3.0-dev.2
     WorkspaceWatch,  // 1.4.0-dev.5
     WorkspaceScan,   // 1.4.0-dev.7
+    ConfigShow,      // 1.5.5
+    ConfigEdit,      // 1.5.5
+    ConfigReset,     // 1.5.5
     Version,
     Help,
 };
@@ -153,6 +156,15 @@ struct RepoOptions {
     std::string trust_level = "normal"; // for add (--trust_level; 1.5.2+)
 };
 
+// 1.5.5: `ezmk config show/edit/reset` options.  This group only targets
+// the standard user or global config file, never the project config.
+struct ConfigOptions {
+    Scope scope = Scope::User;
+    bool editor_explicit = false;
+    std::string editor;
+    bool no_backup = false;
+};
+
 struct CliArgs {
     Command cmd = Command::Help;
 
@@ -190,6 +202,9 @@ struct CliArgs {
     // Only valid for WorkspaceScan (1.4.0-dev.7)
     std::optional<WorkspaceScanOptions> workspace_scan_opts;
 
+    // Only valid for ConfigShow / ConfigEdit / ConfigReset (1.5.5)
+    std::optional<ConfigOptions> config_opts;
+
     // Only valid for PkgInstall
     std::optional<InstallOptions> install_opts;
 
@@ -224,5 +239,11 @@ struct CliArgs {
 
 CliArgs parse(int argc, char** argv);
 void print_usage();
+
+// 1.5.5: lightweight command-group scans used by main() before the runtime
+// config is loaded (to reject --config/--no-config for this group and to skip
+// the automatic template generation). They never print diagnostics.
+bool config_group_invocation(int argc, char** argv);
+bool config_group_has_file_override(int argc, char** argv);
 
 } // namespace ezmk::cli

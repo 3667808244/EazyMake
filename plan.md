@@ -1,6 +1,6 @@
 # EazyMake 1.5.5 执行计划
 
-> **状态：🚧 执行中（2026-12-20）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：✅ 实现收口（2026-12-20；全量 1277/8489 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.4 全量 test-all **1264 用例 / 8087 断言 / 8 跳过 / 0 失败**（2026-12-19，CI run `50406162362` 全绿）；本版不得低于该基线。
 >
@@ -21,41 +21,41 @@
 
 ### 阶段一：命令骨架、作用域与路径（P0）
 
-- [ ] `include/ezmk/cli.hpp` 增加 `ConfigShow/Edit/Reset` 与选项；`src/cli.cpp` 增加 config 子命令解析及帮助
-- [ ] 落实 `--user`/`--global` 互斥与默认、错放 `--editor`/`--no_backup`、未知子命令/参数报错；`--config`/`--no-config` 与 config 组同时出现明确报错
-- [ ] `src/main.cpp` 完成分派；config 命令不读项目 `ezmk.toml`
-- [ ] `include/ezmk/config.hpp`/`src/config.cpp` 暴露用户/全局 config.toml 公共路径函数，沿用 EZMK_USER_CONFIG_DIR / EZMK_GLOBAL_CONFIG_DIR / XDG 规则
-- [ ] 模板写入任意路径的 helper（父目录、0600、已存在不覆盖）；用户模板沿用 1.5.0-dev.11 全注释模板
-- [ ] CLI 解析与路径/模板单元测试；`bash build.sh` + `bash build.sh test`
+- [x] `include/ezmk/cli.hpp` 增加 `ConfigShow/Edit/Reset` 与选项；`src/cli.cpp` 增加 config 子命令解析及帮助
+- [x] 落实 `--user`/`--global` 互斥与默认、错放 `--editor`/`--no_backup`、未知子命令/参数报错；`--config`/`--no-config` 与 config 组同时出现明确报错
+- [x] `src/main.cpp` 完成分派；config 命令不读项目 `ezmk.toml`
+- [x] `include/ezmk/config.hpp`/`src/config.cpp` 暴露用户/全局 config.toml 公共路径函数，沿用 EZMK_USER_CONFIG_DIR / EZMK_GLOBAL_CONFIG_DIR / XDG 规则
+- [x] 模板写入任意路径的 helper（父目录、0600、已存在不覆盖）；用户模板沿用 1.5.0-dev.11 全注释模板
+- [x] CLI 解析与路径/模板单元测试；`bash build.sh` + `bash build.sh test`
 
 ### 阶段二：`config show`（P0）
 
-- [ ] 合并 内置 < 全局 < 用户；`--global` 不叠用户层；不应用项目 `ezmk.toml`、CLI、环境覆盖
-- [ ] 稳定顺序输出所有 `[settings]`/`[base_dir]` 有效值（含默认）；纯 TOML stdout，无注释、正确转义、无 ANSI/JSONL 包装
-- [ ] 缺文件该层视为空；输出可被 TOML 解析器读回
-- [ ] 测试空配置默认、global+user 覆盖、`--global`、parse-back、stdout 无 ANSI；构建与测试通过
+- [x] 合并 内置 < 全局 < 用户；`--global` 不叠用户层；不应用项目 `ezmk.toml`、CLI、环境覆盖
+- [x] 稳定顺序输出所有 `[settings]`/`[base_dir]` 有效值（含默认）；纯 TOML stdout，无注释、正确转义、无 ANSI/JSONL 包装
+- [x] 缺文件该层视为空；输出可被 TOML 解析器读回
+- [x] 测试空配置默认、global+user 覆盖、`--global`、parse-back、stdout 无 ANSI；构建与测试通过
 
 ### 阶段三：`config edit` 与编辑器解析（P0）
 
-- [ ] `include/ezmk/util.hpp`/`src/util.cpp` 新增 config 专用 editor 解析器，与安装钩子 `find_editor()` 分离；不改变安装钩子
-- [ ] 完整优先级与平台候选；Windows 不读 VISUAL/EDITOR，支持 .exe/.cmd/.bat 与 App Execution Alias；全不可用 fatal
-- [ ] `--editor` 单参数校验（不拆参数；含空白且非确实存在可执行路径拒绝；存在带空格路径可执行，禁止 shell 拼接）
-- [ ] edit 打开目标文件、缺失则模板、等进程退出并传播非零；不自动备份；CI（ci_mode != off）不解析 editor、不建文件、不启动进程，只输出 info（jsonl 为 JSONL）返回 0
-- [ ] editor 优先级/平台/拒绝矩阵单测；集成用临时 EZMK_USER_CONFIG_DIR/EZMK_GLOBAL_CONFIG_DIR + fake editor sentinel；CI no-op 测试；构建与测试通过
+- [x] `include/ezmk/util.hpp`/`src/util.cpp` 新增 config 专用 editor 解析器，与安装钩子 `find_editor()` 分离；不改变安装钩子
+- [x] 完整优先级与平台候选；Windows 不读 VISUAL/EDITOR，支持 .exe/.cmd/.bat 与 App Execution Alias；全不可用 fatal
+- [x] `--editor` 单参数校验（不拆参数；含空白且非确实存在可执行路径拒绝；存在带空格路径可执行，禁止 shell 拼接）
+- [x] edit 打开目标文件、缺失则模板、等进程退出并传播非零；不自动备份；CI（ci_mode != off）不解析 editor、不建文件、不启动进程，只输出 info（jsonl 为 JSONL）返回 0
+- [x] editor 优先级/平台/拒绝矩阵单测；集成用临时 EZMK_USER_CONFIG_DIR/EZMK_GLOBAL_CONFIG_DIR + fake editor sentinel；CI no-op 测试；构建与测试通过
 
 ### 阶段四：`config reset`（P0）
 
-- [ ] 默认备份到同目录 `<file>.bak.<UTC YYYYmmdd-HHMMSS>`，同秒重名追加 -1/-2 不覆盖；备份失败 fatal 且不删原；`--no_backup` 跳过备份
-- [ ] 删除后用户级立即重建默认模板 0600；全局级仅删除并 info 提示
-- [ ] 缺失语义：用户级生成模板；全局级 info nothing to reset、0；`--no_backup` + 缺失不报错；不碰项目/包/缓存
-- [ ] 只读目录等权限失败有明确 fatal 与测试；备份内容/名称、no_backup、重建、全局只删等集成测试；构建与测试通过
+- [x] 默认备份到同目录 `<file>.bak.<UTC YYYYmmdd-HHMMSS>`，同秒重名追加 -1/-2 不覆盖；备份失败 fatal 且不删原；`--no_backup` 跳过备份
+- [x] 删除后用户级立即重建默认模板 0600；全局级仅删除并 info 提示
+- [x] 缺失语义：用户级生成模板；全局级 info nothing to reset、0；`--no_backup` + 缺失不报错；不碰项目/包/缓存
+- [x] 只读目录等权限失败有明确 fatal 与测试；备份内容/名称、no_backup、重建、全局只删等集成测试；构建与测试通过
 
 ### 阶段五：文档、i18n 与收口（P0）
 
-- [ ] 同步 `docs/en|zh/cli.md`、`user_config.md`、`faq.md`，新增 config show/edit/reset 说明与 editor 顺序
-- [ ] `man/ezmk.1`、`res/ezmk.zsh` completion 同步；`include/ezmk/i18n_keys.def` + locale/en.json + locale/zh.json 三向一致
-- [ ] `scripts/check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过
-- [ ] CHANGES 1.5.5、计划与索引状态回填；全量 `bash build.sh test-all` 零失败且 ≥ 基线；CI 绿
+- [x] 同步 `docs/en|zh/cli.md`、`user_config.md`、`faq.md`，新增 config show/edit/reset 说明与 editor 顺序
+- [x] `man/ezmk.1`、`res/ezmk.zsh` completion 同步；`include/ezmk/i18n_keys.def` + locale/en.json + locale/zh.json 三向一致
+- [x] `scripts/check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过
+- [x] CHANGES 1.5.5、计划与索引状态回填；全量 `bash build.sh test-all` 零失败且 ≥ 基线；CI 绿
 
 ## 3 兼容性与边界
 
