@@ -1478,3 +1478,90 @@ TEST_CASE("cli: pkg install default scope from settings",
     fs::remove(tmp);
 }
 
+// 1.5.5: config group CLI matrix.
+TEST_CASE("cli parse: config group subcommands and scopes (1.5.5)",
+          "[cli][1.5.5]") {
+    auto show = TestArgs({"config", "show"}).parse();
+    REQUIRE(show.cmd == Command::ConfigShow);
+    REQUIRE(show.config_opts.has_value());
+    CHECK(show.config_opts->scope == Scope::User);
+    CHECK_FALSE(show.config_opts->editor_explicit);
+    CHECK(show.config_opts->editor.empty());
+    CHECK_FALSE(show.config_opts->no_backup);
+
+    auto show_g = TestArgs({"config", "show", "--global"}).parse();
+    REQUIRE(show_g.cmd == Command::ConfigShow);
+    REQUIRE(show_g.config_opts->scope == Scope::Global);
+    auto show_u = TestArgs({"config", "show", "--user"}).parse();
+    REQUIRE(show_u.config_opts->scope == Scope::User);
+
+    auto edit = TestArgs({"config", "edit", "--global", "--editor=code --wait"}).parse();
+    REQUIRE(edit.cmd == Command::ConfigEdit);
+    REQUIRE(edit.config_opts.has_value());
+    CHECK(edit.config_opts->scope == Scope::Global);
+    CHECK(edit.config_opts->editor_explicit);
+    CHECK(edit.config_opts->editor == "code --wait");   // never split into argv
+    CHECK_FALSE(edit.config_opts->no_backup);
+    auto edit2 = TestArgs({"config", "edit", "--editor", "my editor.exe"}).parse();
+    CHECK(edit2.config_opts->editor_explicit);
+    CHECK(edit2.config_opts->editor == "my editor.exe");
+
+    auto reset = TestArgs({"config", "reset", "--no_backup"}).parse();
+    REQUIRE(reset.cmd == Command::ConfigReset);
+    REQUIRE(reset.config_opts.has_value());
+    CHECK(reset.config_opts->scope == Scope::User);
+    CHECK(reset.config_opts->no_backup);
+    auto reset_g = TestArgs({"config", "reset", "--global", "--no_backup"}).parse();
+    CHECK(reset_g.config_opts->scope == Scope::Global);
+    CHECK(reset_g.config_opts->no_backup);
+
+    // Scope flags are mutually exclusive for every subcommand.
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--user", "--global"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--global", "--user"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--user", "--global"}).parse(), ezmk::fatal_error);
+
+    // Subcommand-specific flags and unknown / missing / extra values.
+    REQUIRE_THROWS_AS(TestArgs({"config"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "frobnicate"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--editor=nano"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--no_backup"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--no_backup"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--editor=nano"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--editor"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "extra"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "extra"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "extra"}).parse(), ezmk::fatal_error);
+
+    // The config group edits only the standard user/global paths, never --config.
+    REQUIRE_THROWS_AS(TestArgs({"--config", "x.toml", "config", "show"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--config", "x.toml"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"--no-config", "config", "reset"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--config=x.toml"}).parse(), ezmk::fatal_error);
+}
+
+TEST_CASE("cli: config group pre-load scans skip global options (1.5.5)",
+          "[cli][1.5.5]") {
+    auto a = TestArgs({"config", "show"});
+    CHECK(config_group_invocation(a.argc(), a.argv_data()));
+    CHECK_FALSE(config_group_has_file_override(a.argc(), a.argv_data()));
+
+    auto b = TestArgs({"--color", "always", "config", "edit"});
+    CHECK(config_group_invocation(b.argc(), b.argv_data()));
+    CHECK_FALSE(config_group_has_file_override(b.argc(), b.argv_data()));
+
+    auto c = TestArgs({"--color=never", "config", "reset", "--config", "x.toml"});
+    CHECK(config_group_invocation(c.argc(), c.argv_data()));
+    CHECK(config_group_has_file_override(c.argc(), c.argv_data()));
+
+    auto d = TestArgs({"project", "config"});
+    CHECK_FALSE(config_group_invocation(d.argc(), d.argv_data()));
+
+    auto e = TestArgs({"--config", "x.toml", "version"});
+    CHECK_FALSE(config_group_invocation(e.argc(), e.argv_data()));
+    CHECK_FALSE(config_group_has_file_override(e.argc(), e.argv_data()));
+
+    auto f = TestArgs({"config", "show", "--", "--config"});
+    CHECK(config_group_invocation(f.argc(), f.argv_data()));
+    CHECK_FALSE(config_group_has_file_override(f.argc(), f.argv_data()));
+}
+

@@ -443,6 +443,51 @@ The registration is user-scoped (`-u`) so it can be removed with `ezmk repo remo
 
 ---
 
+## `config` — inspect and edit configuration (1.5.5+)
+
+| Command | Description |
+|---|---|
+| `ezmk config show [--user\|--global]` | Print the effective TOML configuration to stdout |
+| `ezmk config edit [--user\|--global] [--editor=<command>]` | Open the config file in an editor, creating a template when it is missing |
+| `ezmk config reset [--user\|--global] [--no_backup]` | Back up and delete the config file, then recreate the user template |
+
+`--user` is the default and `--user` / `--global` are mutually exclusive. This
+group only manages the standard user-level and global-level `config.toml`
+files; it ignores project `ezmk.toml` files. `--config` and `--no-config` are
+rejected with this group so that an edit cannot silently target the wrong file.
+
+`show` merges built-in defaults, the global file, then the user file;
+`--global` stops after the global layer. Runtime overrides (project config, CLI
+options, environment variables such as `EZMK_CI_MODE`) are not included. Every
+key is printed, including defaults, with a stable order: `[settings]` keys in
+their documented order followed by `[base_dir]`. Output is plain TOML (no ANSI
+escape sequences, and not wrapped in JSON even in `jsonl` mode), suitable for
+pipes and diffing.
+
+`edit` opens the selected file and passes it as the editor's only argument. A
+missing file is created from the all-commented template first (the user-level
+template keeps its 0600 permissions). The editor is resolved in this order:
+`--editor`, `EZMK_EDITOR`, `VISUAL` then `EDITOR` on Linux/macOS only, the
+`[settings].editor` value, then the platform candidate list (Linux: `nano`,
+`nvim`, `vim`, `vi`, `micro`, `hx`, `emacs`; Windows: `edit`, `nvim`, `nano`,
+`vim`, `vi`, `micro`, `notepad`). `--editor` is one command name or path, not a
+shell command line; values containing whitespace are rejected unless they name
+an existing executable (use a wrapper script for extra arguments). When CI mode
+is active (`[settings].ci_mode` or `EZMK_CI_MODE` is not `off`), `edit` prints
+the target path and exits 0 without creating a file or starting an editor. A
+non-zero editor exit code is propagated.
+
+`reset` first copies an existing file to the same directory as
+`config.toml.bak.YYYYMMDD-HHMMSS` (UTC; a numeric suffix is added if that name
+already exists, so earlier backups are never overwritten). It then deletes the
+file and recreates the user-level template for `--user`; `--global` only
+deletes the global file. A missing global file reports that there is nothing
+to reset and exits 0; a missing user file creates the template. `--no_backup`
+skips the backup. Project settings, installed packages, repositories and caches
+are never touched.
+
+---
+
 ## `utils` — Lua-based tools (0.2.0+)
 
 | Command | Description |
@@ -628,7 +673,8 @@ Overrides the UI language for this invocation. It takes precedence over `EZMK_LA
 | `EZMK_TOOLCHAIN` | runtime + build | Force the toolchain: `gcc` / `clang` / `msvc` (1.4.7+); unset = auto (GCC/Clang first, MSVC fallback) (`src/toolchain.cpp`) |
 | `CXXFLAGS` | build | Extra compiler flags, passed through by `build.sh` |
 | `SOURCE_DATE_EPOCH` | build | Deterministic-build timestamp for `[compile] deterministic = true`. Resolution order: `[compile].source_date_epoch` → this variable → git HEAD commit time → `ezmk.toml` mtime (`src/cache.cpp`) |
-| `EDITOR` / `VISUAL` | runtime | Editor opened to review legacy **shell** install hooks (`[utils.permissions]`-gated Lua hooks are never opened; `-y` skips the editor entirely) |
+| `EDITOR` / `VISUAL` | runtime | Editor opened to review legacy **shell** install hooks (`[utils.permissions]`-gated Lua hooks are never opened; `-y` skips the editor entirely). On Unix also fallback editors for `ezmk config edit` after `EZMK_EDITOR` |
+| `EZMK_EDITOR` | runtime | Highest-priority environment editor for `ezmk config edit` (after `--editor`, before `VISUAL`/`EDITOR`); one command name or path, not split into arguments (1.5.5+) |
 | `EZMK_VERSION` | build | Version string baked into the binary (`build.sh`) |
 | `PREFIX` | install | Install prefix; binary goes to `$PREFIX/bin` (default `$HOME/.local`) (`install.sh`) |
 | `EZMK_REF` | install | git tag/branch/commit to build (`install.sh`) |

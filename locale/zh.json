@@ -440,6 +440,27 @@
     "ci_prompt_denied": "CI 模式：拒绝交互式确认（可用 -y 显式确认）：{msg}",
     "repo_info_trust": "信任等级",
     "pkg_trust_confirm": "来自仓库 '{repo}' 的包 '{pkg}'（信任等级：{level}）需要确认，是否继续？",
-    "pkg_trust_denied_ci": "CI 模式拒绝来自仓库 '{repo}' 的包 '{pkg}'（信任等级：{level}）"
+    "pkg_trust_denied_ci": "CI 模式拒绝来自仓库 '{repo}' 的包 '{pkg}'（信任等级：{level}）",
+    "cli_config_scope_conflict": "ezmk config：--user 与 --global 不能同时使用 ({cmd})",
+    "cli_config_no_file_override": "ezmk config 只操作标准的用户级/全局级配置文件；本命令组不支持 --config / --no-config",
+    "help_section_config": "配置：",
+    "help_config_show": "以 TOML 输出生效的合并配置",
+    "help_config_edit": "用编辑器打开用户级或全局级 config.toml",
+    "help_config_reset": "备份并重置配置（用户级重建默认模板）",
+    "config_template_created": "已创建配置模板：{path}",
+    "config_edit_ci_skip": "CI 模式：不打开编辑器，也不创建配置文件（{path}）",
+    "config_editor_invalid": "无效的 --editor 值 '{editor}'：必须是单个命令名或可执行路径，不能带参数（需要参数时请用包装脚本）",
+    "config_editor_not_found": "未找到可用的编辑器（已尝试：{tried}）。请用 --editor=<command> 或设置 EZMK_EDITOR。",
+    "config_editor_launch_failed": "无法启动编辑器 '{editor}'：{error}",
+    "config_editor_failed": "编辑器 '{editor}' 以退出码 {code} 结束",
+    "config_edit_create_failed": "无法创建配置文件 '{path}'：{error}",
+    "config_reset_backed_up": "已备份配置到：{path}",
+    "config_reset_global_removed": "已删除全局配置（不重建）：{path}",
+    "config_reset_recreated": "已删除配置并重建默认用户模板：{path}",
+    "config_reset_nothing": "没有可重置的配置：{path}",
+    "config_reset_backup_failed": "无法备份配置到 {path}：{error}",
+    "config_reset_remove_failed": "无法删除配置 {path}：{error}",
+    "config_reset_recreate_failed": "无法重建默认用户配置 {path}：{error}",
+    "config_access_failed": "无法访问配置路径 {path}：{error}"
   }
 }

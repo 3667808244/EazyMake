@@ -2659,6 +2659,225 @@ void open_in_editor(const fs::path& file) {
     }
 }
 
+// 1.5.5: config-edit-only editor resolution.  Kept separate from the legacy
+// find_editor()/open_in_editor() used by package install hooks (unchanged).
+namespace {
+bool config_editor_has_whitespace(const std::string& s) {
+    for (unsigned char c : s)
+        if (std::isspace(c)) return true;
+    return false;
+}
+
+#ifdef EZMK_WIN
+std::string config_editor_lower(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+std::vector<std::string> config_editor_name_variants(const std::string& name) {
+    const std::string ext = config_editor_lower(fs::path(name).extension().string());
+    if (ext == ".exe" || ext == ".cmd" || ext == ".bat" || ext == ".com")
+        return {name};
+    std::vector<std::string> out{name};
+    for (const char* suffix : {".exe", ".cmd", ".bat", ".com"})
+        out.push_back(name + suffix);
+    return out;
+}
+bool config_editor_file_usable(const fs::path& p) {
+    const DWORD attrs = GetFileAttributesW(p.c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && !(attrs & FILE_ATTRIBUTE_DIRECTORY);
+}
+std::string config_editor_path_text(const fs::path& p) {
+    return wide_to_utf8(p.wstring());
+}
+fs::path config_editor_path_from_text(std::string_view s) {
+    return fs::path(utf8_to_wide(s));
+}
+#else
+std::vector<std::string> config_editor_name_variants(const std::string& name) {
+    return {name};
+}
+bool config_editor_file_usable(const fs::path& p) {
+    std::error_code ec;
+    if (!fs::exists(p, ec) || ec) return false;
+    if (fs::is_directory(p, ec) || ec) return false;
+    return ::access(p.c_str(), X_OK) == 0;
+}
+std::string config_editor_path_text(const fs::path& p) {
+    return p.string();
+}
+fs::path config_editor_path_from_text(std::string_view s) {
+    return fs::path(std::string(s));
+}
+#endif
+
+// Resolve one candidate to a directly launchable executable path.  A value
+// containing whitespace is only accepted when that exact string names an
+// executable path; it is never split into words or passed to a shell.
+std::optional<std::string> config_editor_resolve_single(const std::string& value) {
+    if (value.empty()) return std::nullopt;
+    bool direct = value.find_first_of("/\\") != std::string::npos;
+#ifdef EZMK_WIN
+    if (value.size() >= 2 && value[1] == ':') direct = true;
+#endif
+    if (direct || config_editor_has_whitespace(value)) {
+        for (const auto& n : config_editor_name_variants(value)) {
+            const fs::path p = config_editor_path_from_text(n);
+            if (config_editor_file_usable(p)) return config_editor_path_text(p);
+        }
+        return std::nullopt;
+    }
+    const char* path_env = std::getenv("PATH");
+    if (!path_env) return std::nullopt;
+#ifdef EZMK_WIN
+    constexpr char kPathSep = ';';
+#else
+    constexpr char kPathSep = ':';
+#endif
+    const std::string_view path_sv(path_env);
+    size_t pos = 0;
+    for (;;) {
+        const size_t sep = path_sv.find(kPathSep, pos);
+        const std::string dir = (sep == std::string_view::npos)
+            ? std::string(path_sv.substr(pos))
+            : std::string(path_sv.substr(pos, sep - pos));
+        for (const auto& n : config_editor_name_variants(value)) {
+            const fs::path candidate =
+                (dir.empty() ? fs::path(".") : config_editor_path_from_text(dir)) /
+                config_editor_path_from_text(n);
+            if (config_editor_file_usable(candidate))
+                return config_editor_path_text(candidate);
+        }
+        if (sep == std::string_view::npos) break;
+        pos = sep + 1;
+    }
+    return std::nullopt;
+}
+} // namespace
+
+ConfigEditorLookup find_config_editor(const std::string& explicit_editor) {
+    ConfigEditorLookup out;
+    if (!explicit_editor.empty()) {
+        // An explicit --editor is authoritative: never silently substitute a
+        // lower-priority source when it is invalid.
+        out.tried.push_back(explicit_editor);
+        if (auto r = config_editor_resolve_single(explicit_editor)) {
+            out.command = *r;
+        } else if (config_editor_has_whitespace(explicit_editor)) {
+            out.rejected_whitespace = true;
+        }
+        return out;
+    }
+    auto attempt = [&](const std::string& value) -> bool {
+        if (value.empty()) return false;
+        out.tried.push_back(value);
+        if (auto r = config_editor_resolve_single(value)) {
+            out.command = *r;
+            return true;
+        }
+        return false;
+    };
+    if (const char* e = std::getenv("EZMK_EDITOR")) {
+        if (*e && attempt(e)) return out;
+    }
+#ifndef EZMK_WIN
+    // Windows deliberately ignores VISUAL/EDITOR (1.5.5 C-04).
+    if (const char* e = std::getenv("VISUAL")) {
+        if (*e && attempt(e)) return out;
+    }
+    if (const char* e = std::getenv("EDITOR")) {
+        if (*e && attempt(e)) return out;
+    }
+#endif
+    const std::string& configured = config::runtime_config().settings.editor;
+    if (!configured.empty() && attempt(configured)) return out;
+#ifdef EZMK_WIN
+    static const char* kCandidates[] = {"edit", "nvim", "nano", "vim",
+                                         "vi", "micro", "notepad"};
+#else
+    static const char* kCandidates[] = {"nano", "nvim", "vim", "vi",
+                                         "micro", "hx", "emacs"};
+#endif
+    for (const char* candidate : kCandidates) {
+        if (attempt(candidate)) return out;
+    }
+    return out;
+}
+
+int run_config_editor(const std::string& editor, const fs::path& file,
+                      std::string* error) {
+    if (error) error->clear();
+#ifdef EZMK_WIN
+    const fs::path editor_path = config_editor_path_from_text(editor);
+    const std::string ext = config_editor_lower(editor_path.extension().string());
+    const bool is_batch = (ext == ".cmd" || ext == ".bat");
+    const std::string file_text = wide_to_utf8(file.wstring());
+    std::wstring application;
+    std::string command_line;
+    if (is_batch) {
+        wchar_t comspec_buf[32768];
+        const DWORD n = GetEnvironmentVariableW(L"ComSpec", comspec_buf, 32768);
+        const std::wstring comspec = (n > 0 && n < 32768)
+            ? std::wstring(comspec_buf, n) : std::wstring(L"cmd.exe");
+        application = comspec;
+        // cmd /s /c strips the outer quote pair, leaving "<editor>" "<file>".
+        command_line = wide_to_utf8(comspec) + " /d /s /c \"" +
+                       quote_windows_arg(editor) + " " +
+                       quote_windows_arg(file_text) + "\"";
+    } else {
+        application = editor_path.wstring();
+        command_line = quote_windows_arg(editor) + " " + quote_windows_arg(file_text);
+    }
+    std::wstring wcmd = utf8_to_wide(command_line);
+    std::vector<wchar_t> cmd_buf(wcmd.begin(), wcmd.end());
+    cmd_buf.push_back(L'\0');
+    STARTUPINFOW si{};
+    si.cb = sizeof(STARTUPINFOW);
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(application.c_str(), cmd_buf.data(), nullptr, nullptr, TRUE,
+                        0, nullptr, nullptr, &si, &pi)) {
+        if (error) *error = "Windows error " + std::to_string(GetLastError());
+        return 1;
+    }
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 1;
+    if (!GetExitCodeProcess(pi.hProcess, &code)) {
+        if (error) *error = "Windows error " + std::to_string(GetLastError());
+        code = 1;
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return static_cast<int>(code);
+#else
+    const pid_t pid = ::fork();
+    if (pid < 0) {
+        if (error) *error = std::strerror(errno);
+        return 1;
+    }
+    if (pid == 0) {
+        const char* exe = editor.c_str();
+        const char* arg = file.c_str();
+        ::execl(exe, exe, arg, static_cast<char*>(nullptr));
+        ::_exit(127);
+    }
+    int status = 0;
+    pid_t waited = -1;
+    do {
+        waited = ::waitpid(pid, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited < 0) {
+        if (error) *error = std::strerror(errno);
+        return 1;
+    }
+    if (WIFEXITED(status)) return WEXITSTATUS(status);
+    if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
+    return 1;
+#endif
+}
+
 ProcResult run_script(const fs::path& script, const fs::path& cwd) {
     auto ext = script.extension().string();
     std::ostringstream cmd;

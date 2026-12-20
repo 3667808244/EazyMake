@@ -1090,6 +1090,121 @@ namespace ezmk::cli
         return args;
     }
 
+    // 1.5.5: `ezmk config show|edit|reset`.  This is a two-word command
+    // group whose only scope flags are --user (default) and --global.
+    static CliArgs parse_config_args(int argc, char **argv)
+    {
+        CliArgs args;
+        std::string_view action = argv[2];
+        std::vector<OptionSpec> spec = {
+            {'\0', "user", false},
+            {'\0', "global", false},
+        };
+        std::string cmd_name;
+        if (action == "show") {
+            args.cmd = Command::ConfigShow;
+            cmd_name = "ezmk config show";
+        } else if (action == "edit") {
+            args.cmd = Command::ConfigEdit;
+            cmd_name = "ezmk config edit";
+            spec.push_back({'\0', "editor", true});
+        } else if (action == "reset") {
+            args.cmd = Command::ConfigReset;
+            cmd_name = "ezmk config reset";
+            spec.push_back({'\0', "no_backup", false});
+        } else {
+            util::fatal(ezmk::i18n::I18nKey::cli_unknown_subcommand,
+                        {{"group", "config"}, {"sub", std::string(action)}});
+        }
+        auto p = parse_options(argc, argv, 3, spec, cmd_name);
+        ConfigOptions opts;
+        if (p.has("user") && p.has("global"))
+            util::fatal(ezmk::i18n::I18nKey::cli_config_scope_conflict,
+                        {{"cmd", cmd_name}});
+        if (p.has("global")) opts.scope = Scope::Global;
+        if (action == "edit") {
+            if (auto e = p.value("editor")) {
+                opts.editor = *e;
+                opts.editor_explicit = true;
+            }
+        }
+        if (action == "reset" && p.has("no_backup"))
+            opts.no_backup = true;
+        reject_positionals(p, cmd_name);
+        args.config_opts = std::move(opts);
+        return args;
+    }
+
+    // True when the first non-global token is the 'config' command group.
+    // Used both for dispatch and (in main) to suppress the automatic user
+    // config template generation before `config reset/edit` runs.
+    static bool config_group_invocation(const std::vector<std::string>& toks)
+    {
+        for (size_t i = 1; i < toks.size(); ++i) {
+            const std::string& t = toks[i];
+            if (t == "--") return false;
+            if (t == "--config" || t == "--lang") {
+                ++i; // option value
+                continue;
+            }
+            if (t.rfind("--config=", 0) == 0 || t.rfind("--lang=", 0) == 0 ||
+                t == "--no-config" || t == "--verbose" || t == "-v")
+                continue;
+            if (!t.empty() && t[0] == '-') continue; // unknown global option
+            return t == "config";
+        }
+        return false;
+    }
+
+    // 1.5.5: the config group ignores --config/--no-config: only the
+    // standard user/global paths are valid targets.
+    static bool config_group_has_file_override(const std::vector<std::string>& toks)
+    {
+        if (!config_group_invocation(toks)) return false;
+        for (size_t i = 1; i < toks.size(); ++i) {
+            const std::string& t = toks[i];
+            if (t == "--") break;
+            if (t == "--lang") { ++i; continue; }
+            if (t == "--config" || t == "--no-config" ||
+                t.rfind("--config=", 0) == 0)
+                return true;
+        }
+        return false;
+    }
+
+    // 1.5.5: raw-argv scans for main() before load_runtime_config().  They
+    // deliberately ignore --color (without validating it or printing errors):
+    // this runs before i18n is initialised and before the real parser reports
+    // malformed global arguments.
+    static std::vector<std::string> raw_config_group_tokens(int argc, char** argv)
+    {
+        std::vector<std::string> toks;
+        toks.reserve(argc > 0 ? static_cast<size_t>(argc) : 0);
+        for (int i = 0; i < argc; ++i) toks.emplace_back(argv[i]);
+        std::vector<std::string> out;
+        if (!toks.empty()) out.push_back(toks[0]);
+        bool passthrough = false;
+        for (size_t i = 1; i < toks.size(); ++i) {
+            const std::string& t = toks[i];
+            if (passthrough) { out.push_back(t); continue; }
+            if (t == "--") { passthrough = true; out.push_back(t); continue; }
+            if (t == "--color") { if (i + 1 < toks.size()) ++i; continue; }
+            if (t.rfind("--color=", 0) == 0) continue;
+            out.push_back(t);
+        }
+        return out;
+    }
+
+    bool config_group_invocation(int argc, char** argv)
+    {
+        return config_group_invocation(raw_config_group_tokens(argc, argv));
+    }
+
+    bool config_group_has_file_override(int argc, char** argv)
+    {
+        return config_group_has_file_override(raw_config_group_tokens(argc, argv));
+    }
+
     // ===================================================================
     // Main parse entry point
     // ===================================================================
@@ -1223,8 +1338,10 @@ namespace ezmk::cli
         for (int i = 0; i < argc; ++i)
             // 1.1.3 C5: 依赖 C 字符串语义：std::string(argv[i]) 在首个 NUL 处截断。
             // OS 不会传入含嵌入 NUL 的 argv，故此处无需额外防御（已知限制，不是待办项）。
-            toks.emplace_back(argv[i]);
+        toks.emplace_back(argv[i]);
         strip_color_option(toks);
+        if (config_group_invocation(toks) && config_group_has_file_override(toks))
+            util::fatal(ezmk::i18n::I18nKey::cli_config_no_file_override);
         strip_config_options(toks);
 
         if (toks.size() < 2)
@@ -1363,6 +1480,11 @@ namespace ezmk::cli
             result.shorthand_expansion = std::move(args.shorthand_expansion);
             return result;
         }
+        if (group == "config") {
+            auto result = parse_config_args(argc, argv);
+            result.shorthand_expansion = std::move(args.shorthand_expansion);
+            return result;
+        }
         if (group == "workspace") {   // 1.3.0-dev.2
             auto result = parse_workspace_args(argc, argv);
             result.shorthand_expansion = std::move(args.shorthand_expansion);
@@ -1373,7 +1495,7 @@ namespace ezmk::cli
         // the end of this branch reports the unknown command and exits non-zero.
         {
             std::vector<std::string> cmds = {
-                "project", "pkg", "repo", "utils", "example", "workspace",
+                "project", "pkg", "repo", "utils", "example", "workspace", "config",
                 "help", "version"
             };
             auto matches = util::closest_match(std::string(group), cmds, 2);
@@ -1467,6 +1589,13 @@ namespace ezmk::cli
         row("ezmk utils   <name> [-- args]", I18nKey::help_utils);
         row("ezmk help", I18nKey::help_help);
         row("ezmk version", I18nKey::help_version);
+        std::cout << "\n";
+
+        // ── §4.2: Configuration (1.5.5) ───────────────────────────
+        std::cout << get(I18nKey::help_section_config) << "\n";
+        row("ezmk config show  [--user|--global]", I18nKey::help_config_show);
+        row("ezmk config edit  [--user|--global] [--editor=<command>]", I18nKey::help_config_edit);
+        row("ezmk config reset [--user|--global] [--no_backup]", I18nKey::help_config_reset);
         std::cout << "\n";
 
         // ── §4.5: Workspace (1.3.0-dev.2) ─────────────────────────

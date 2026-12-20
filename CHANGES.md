@@ -29,6 +29,11 @@
 - **环境：** `EZMK_GLOBAL_CONFIG_DIR` / `EZMK_USER_CONFIG_DIR` / `XDG_CONFIG_HOME` 的配置目录解析。
 - **行为语义（1.5.0）：** `[project].name` 必填（缺失解析期报错）；三平台递归 watch；TOML 类型错误 fail-fast；`[settings].linker` 对 GCC/Clang 构建与测试链接生效。
 
+**v1.5.5 扩展：**
+
+- **命令：** `config show [--user|--global]`、`config edit [--user|--global] [--editor=<command>]`、`config reset [--user|--global] [--no_backup]`。
+- **环境：** `EZMK_EDITOR`（config 命令的编辑器优先级之一；Windows 忽略 `VISUAL`/`EDITOR`）。
+
 **v1.5.2 扩展：**
 
 - **仓库：** 注册表新增可选 `trust_level`（`no` / `normal` / `full`，默认 `normal`）；`repo add --trust_level` 设置。
@@ -41,6 +46,25 @@
 - **行为：** `normal` 拒绝隐式确认（显式 `-y` 仍确认）；`jsonl` 额外把 ezmk 自身日志输出为单行 JSON（`level` / `message`）。不新增 CLI 参数。
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
+
+## 1.5.5 (2026-12-20) — ezmk config 命令组
+
+> **状态：✅ 实现收口（2026-12-20；全量 1277/8489 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。
+
+### 新增
+
+- **`ezmk config show [--user|--global]`**：把内置默认 < 全局 < 用户合并后的全部 `[settings]` / `[base_dir]` 有效值按声明顺序输出为稳定 TOML 到 stdout；不读项目 `ezmk.toml`，也不应用 CLI/env 覆盖；`--global` 不叠用户层；无 ANSI/JSONL 包装。
+- **`ezmk config edit [--user|--global] [--editor=<command>]`**：解析编辑器并等待退出，非零退出码原样传播；目标文件缺失时创建全注释模板；CI 模式（`ci_mode != off`）不解析编辑器、不建文件、不启动进程，只输出 info 后返回 0。
+- **`ezmk config reset [--user|--global] [--no_backup]`**：先同目录复制为 `<file>.bak.<UTC YYYYmmdd-HHMMSS>`（重名追加 `-1`/`-2`，绝不覆盖），再删除；用户级重建 0600 模板，全局级只删并提示；缺失/`--no_backup`/备份失败各有明确语义。
+- **编辑器解析（config 专用）**：`--editor` > `$EZMK_EDITOR` > Linux `$VISUAL` / `$EDITOR` > `[settings].editor` > 平台候选（Linux `nano/nvim/vim/vi/micro/hx/emacs`；Windows `edit/nvim/nano/vim/vi/micro/notepad`）；Windows 不读 `VISUAL`/`EDITOR`，识别 `.exe/.cmd/.bat` 与 App Execution Alias。`--editor` 是单个命令名/路径，不拆参数；含空白但不是真实可执行路径则 fatal；不存在 shell 拼接。与安装钩子的 `find_editor()` 分离，安装钩子行为不变。
+- CLI：`--user`（默认）/`--global` 互斥；`--editor` 仅 `edit`，`--no_backup` 仅 `reset`；config 组出现 `--config`/`--no-config` 在加载配置前明确报错；帮助、zsh 补全与 i18n（en/zh，453 键）同步。
+- 公共 API 增量：`default_user_config_dir()` / `default_global_config_dir()` / `default_global_config_file()` / `write_default_config_template()` / `render_effective_config_toml()`，以及 config 专用 editor 查找/运行 helper；既有接口不变。
+
+### 测试与文档
+
+- 新增 `test/test_config_cli.cpp` 并扩展 `test/test_cli.cpp`：解析矩阵、show 合并/顺序/可解析/无 ANSI、editor 优先级与平台候选、edit 模板/CI no-op/退出码、reset 备份不覆盖/no_backup/缺失/全局只删/权限失败。
+- 同步 `docs/{en,zh}/cli.md`、`user_config.md`、`faq.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
+- 全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`：**1277 用例 / 1269 通过 / 8 跳过 / 0 失败；8489 断言全部通过**（基线 1.5.4：1264/8087，8 跳过）。
 
 ## 1.5.4 (2026-12-19) — 代码质量与潜在漏洞审计
 

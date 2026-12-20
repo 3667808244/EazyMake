@@ -364,6 +364,24 @@ std::string find_editor();
 // Falls back to printing a warning if no editor is available.
 void open_in_editor(const fs::path& file);
 
+// 1.5.5: `ezmk config edit` uses its own resolver/runner.  The legacy
+// find_editor()/open_in_editor() above stay untouched for package install
+// scripts.  A lookup result carries the resolved executable path plus every
+// command attempted, so failures can list what was tried.
+struct ConfigEditorLookup {
+    std::string command;               // resolved executable path, or empty
+    std::vector<std::string> tried;    // candidates attempted, in priority order
+    bool rejected_whitespace = false;  // explicit --editor contained whitespace
+};
+ConfigEditorLookup find_config_editor(const std::string& explicit_editor);
+
+// Run one resolved editor directly with argv[1] = file and wait for it.  No
+// shell is involved (Windows .cmd/.bat use cmd.exe only to dispatch the batch
+// file).  Returns the child's exit status; on a spawn failure sets *error and
+// returns non-zero.
+int run_config_editor(const std::string& editor, const fs::path& file,
+                      std::string* error = nullptr);
+
 // Run an install script with the appropriate interpreter.
 // Supported extensions: .sh (bash), .ps1 (powershell), .bat (cmd /c).
 // cwd: working directory for the script.

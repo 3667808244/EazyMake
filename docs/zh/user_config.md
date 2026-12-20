@@ -16,6 +16,14 @@
 
 当全局级与用户级文件都不存在时，首次运行会在上述用户级位置生成一份**全注释模板**。它不会覆盖已有文件、不会写全局目录，且因为所有键都被注释，生成前后默认行为完全一致。`--no-config`、显式 `--config`、已存在的全局/用户文件、或 `EZMK_NO_AUTO_CONFIG=1` 会禁止生成；写入失败只告警并继续。
 
+## 用命令行管理配置（1.5.5+）
+
+- `ezmk config show [--user|--global]` 把有效且展开全部键的 TOML 输出到 stdout（内置默认 → 全局级 → 用户级）；`--global` 只到全局层。输出不包含项目配置、`--config` 或环境变量等运行时覆盖，顺序稳定、无 ANSI 转义，便于 diff。
+- `ezmk config edit [--user|--global] [--editor=<command>]` 打开标准用户级/全局级文件，缺失时创建全注释模板。编辑器顺序：`--editor` → `EZMK_EDITOR` → Unix 的 `VISUAL`/`EDITOR` → `[settings].editor` → 平台候选；Windows 不读取 `VISUAL`/`EDITOR`。CI 模式下直接返回，既不建文件也不启动编辑器。
+- `ezmk config reset [--user|--global] [--no_backup]` 先把现有文件复制为带 UTC 时间戳的 `config.toml.bak.<时间>`，再删除；`--user` 随后重建全注释模板，`--global` 只删除。备份绝不覆盖已存在的同时间文件。
+
+本组命令只管理标准用户级/全局级文件，拒绝 `--config`/`--no-config`，不会触碰项目配置、包、仓库或缓存。详见 [`config` 命令参考](cli.md)。
+
 ## 合并与优先级
 
 从低到高：
