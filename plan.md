@@ -1,6 +1,6 @@
 # EazyMake 1.5.5 执行计划
 
-> **状态：✅ 实现收口（2026-12-20；全量 1277/8489 / 8 跳过 / 0 失败；CI run 50630019535 全绿）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：🚧 发布准备（2026-12-21；全量 1277/8489 / 8 跳过 / 0 失败；CI run 50631222041 全绿；版本号 1.5.5，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.4 全量 test-all **1264 用例 / 8087 断言 / 8 跳过 / 0 失败**（2026-12-19，CI run `50406162362` 全绿）；本版不得低于该基线。
 >
@@ -56,6 +56,15 @@
 - [x] `man/ezmk.1`、`res/ezmk.zsh` completion 同步；`include/ezmk/i18n_keys.def` + locale/en.json + locale/zh.json 三向一致
 - [x] `scripts/check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过
 - [x] CHANGES 1.5.5、计划与索引状态回填；全量 `bash build.sh test-all` 零失败且 ≥ 基线；CI run 50630019535 全绿（4 个 job 全部 success）
+
+### 阶段六：发布（P0）
+
+- [x] `build.sh` fallback → 1.5.5；`ezmk version` → 1.5.5
+- [x] CHANGES 1.5.5 聚合条目 + 发布说明
+- [ ] 提交 release: 1.5.5 并 push；CI 绿
+- [ ] tag v1.5.5 + GitHub Release（核对资产/man/digest/`ezmk version`）
+- [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
+- [ ] 状态回填（plan / 系列 README / plans README / CHANGES）
 
 ## 3 兼容性与边界
 
