@@ -1,95 +1,65 @@
-# EazyMake 1.5.4 执行计划
+# EazyMake 1.5.5 执行计划
 
-> **状态：✅ 已发布（2026-12-19；tag `v1.5.4`；Release run `50403962343`）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：🚧 执行中（2026-12-20）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
-> **基线**：1.5.3 全量 test-all **1256 用例 / 8052 断言 / 8 跳过 / 0 失败**（Windows，本地 2026-12-18 复验）；本版不得低于该基线。
+> **基线**：1.5.4 全量 test-all **1264 用例 / 8087 断言 / 8 跳过 / 0 失败**（2026-12-19，CI run `50406162362` 全绿）；本版不得低于该基线。
 >
-> **范围**：第一方代码（`src/`、`include/ezmk/`、`test/`、构建/发布脚本）的代码质量与潜在漏洞审计；产出审计台账 `plans/1.5.x/1.5.4-audit.md` 并修复 P0/P1。**不处理第三方依赖版本/CVE、不改 `src/vendor/`，不新增功能，不破坏公共 API。**
+> **范围**：新增 `ezmk config show / edit / reset`，只操作用户级/全局级 `config.toml`；不操作项目 `ezmk.toml`，不改安装钩子的 editor 行为，不新增依赖。
 
-## 1 背景
+## 1 目标
 
-1.5.1/1.5.2 增加了 CI 模式与仓库信任等级，1.5.3 改了源目录展开，扩大了路径、子进程、网络与权限边界。1.5.4 做一次系统性审计，把可利用漏洞与高风险质量问题变成带证据的台账，并在本版修掉高危项。
+| # | 目标 |
+|---|------|
+| C-01 | `config show` 输出内置 < 全局 < 用户的规范有效合并 TOML，支持 `--user`/`--global` |
+| C-02 | `config edit` 按优先级解析编辑器并打开目标 config.toml；缺失时创建模板；CI 下不启动编辑器 |
+| C-03 | `config reset` 先带 UTC 时间戳备份再删除；用户级重建默认模板，全局级只删除 |
+| C-04 | editor 优先级：`--editor` > `$EZMK_EDITOR` > Linux `$VISUAL` > Linux `$EDITOR` > `[settings].editor` > 平台候选 |
+| C-05 | `--editor` 是单个命令名/路径，不拆参数；含空白的非真实路径拒绝；Windows 识别 .exe/.cmd/.bat |
+| C-06 | 测试、文档、man、i18n、zsh 完成；全量零回归，安装钩子行为不变 |
 
-## 2 目标
+## 2 执行阶段
 
-| # | 目标 | 优先级 |
-|---|------|--------|
-| A-01 | 审计台账 `plans/1.5.x/1.5.4-audit.md`：ID、P0~P3、证据 file:line、影响、修复/延后结论 | P0 |
-| A-02 | 内存/生命周期、异常安全、整数/尺寸、资源泄漏 | P0 |
-| A-03 | 并发/线程池/缓存、原子性、TOCTOU | P0 |
-| A-04 | 路径/符号链接/解压、安装目录边界 | P0 |
-| A-05 | 子进程/shell 引用、环境变量、临时文件/权限 | P0 |
-| A-06 | 网络下载/重定向/校验和/代理边界 | P0 |
-| A-07 | Lua 沙箱/权限、配置/TOML、lockfile/信任边界 | P0 |
-| A-08 | Windows/POSIX 可移植性、错误码/文案、测试盲区 | P1 |
-| A-09 | 修复 P0/P1 + 回归 + CHANGES/文档 | P0 |
+### 阶段一：命令骨架、作用域与路径（P0）
 
-## 3 执行阶段
+- [ ] `include/ezmk/cli.hpp` 增加 `ConfigShow/Edit/Reset` 与选项；`src/cli.cpp` 增加 config 子命令解析及帮助
+- [ ] 落实 `--user`/`--global` 互斥与默认、错放 `--editor`/`--no_backup`、未知子命令/参数报错；`--config`/`--no-config` 与 config 组同时出现明确报错
+- [ ] `src/main.cpp` 完成分派；config 命令不读项目 `ezmk.toml`
+- [ ] `include/ezmk/config.hpp`/`src/config.cpp` 暴露用户/全局 config.toml 公共路径函数，沿用 EZMK_USER_CONFIG_DIR / EZMK_GLOBAL_CONFIG_DIR / XDG 规则
+- [ ] 模板写入任意路径的 helper（父目录、0600、已存在不覆盖）；用户模板沿用 1.5.0-dev.11 全注释模板
+- [ ] CLI 解析与路径/模板单元测试；`bash build.sh` + `bash build.sh test`
 
-### 阶段零：基线与冻结（P0）
+### 阶段二：`config show`（P0）
 
-- [x] 确认 1.5.3 全量/CI 结果；记录用例/断言/跳过基线
-- [x] 建立台账模板；列出模块与攻击面清单
-- [x] 冻结功能改动：本版只做审计/修复
+- [ ] 合并 内置 < 全局 < 用户；`--global` 不叠用户层；不应用项目 `ezmk.toml`、CLI、环境覆盖
+- [ ] 稳定顺序输出所有 `[settings]`/`[base_dir]` 有效值（含默认）；纯 TOML stdout，无注释、正确转义、无 ANSI/JSONL 包装
+- [ ] 缺文件该层视为空；输出可被 TOML 解析器读回
+- [ ] 测试空配置默认、global+user 覆盖、`--global`、parse-back、stdout 无 ANSI；构建与测试通过
 
-### 阶段一：静态与自动化（P0）
+### 阶段三：`config edit` 与编辑器解析（P0）
 
-- [x] `-Wall -Wextra` 全量零新增告警；检查被忽略的警告
-- [x] 扫描高风险 API（`system`/`popen`/`strcpy`/`sprintf`/`realpath`/`chmod`/临时文件/解压）
-- [x] 在可用的 sanitizer/边界工具上跑现有测试（不新增长期依赖）（本机无 sanitizer，以边界用例 + 全量编译代替；限制见台账 §2）
-- [x] 输出初版台账（静态项）
+- [ ] `include/ezmk/util.hpp`/`src/util.cpp` 新增 config 专用 editor 解析器，与安装钩子 `find_editor()` 分离；不改变安装钩子
+- [ ] 完整优先级与平台候选；Windows 不读 VISUAL/EDITOR，支持 .exe/.cmd/.bat 与 App Execution Alias；全不可用 fatal
+- [ ] `--editor` 单参数校验（不拆参数；含空白且非确实存在可执行路径拒绝；存在带空格路径可执行，禁止 shell 拼接）
+- [ ] edit 打开目标文件、缺失则模板、等进程退出并传播非零；不自动备份；CI（ci_mode != off）不解析 editor、不建文件、不启动进程，只输出 info（jsonl 为 JSONL）返回 0
+- [ ] editor 优先级/平台/拒绝矩阵单测；集成用临时 EZMK_USER_CONFIG_DIR/EZMK_GLOBAL_CONFIG_DIR + fake editor sentinel；CI no-op 测试；构建与测试通过
 
-### 阶段二：模块人工审查（P0）
+### 阶段四：`config reset`（P0）
 
-- [x] 配置/TOML/CLI/环境变量/路径解析
-- [x] 包管理/repo/lockfile/信任边界
-- [x] 下载/解压/归档/安装事务
-- [x] 构建/缓存/并发/线程池/文件监听
-- [x] Lua API/沙箱/权限/钩子
-- [x] Windows/POSIX 分支与进程/引用
-- [x] 测试/脚本/发布流水线
-- [x] 更新台账，标 P0~P3
+- [ ] 默认备份到同目录 `<file>.bak.<UTC YYYYmmdd-HHMMSS>`，同秒重名追加 -1/-2 不覆盖；备份失败 fatal 且不删原；`--no_backup` 跳过备份
+- [ ] 删除后用户级立即重建默认模板 0600；全局级仅删除并 info 提示
+- [ ] 缺失语义：用户级生成模板；全局级 info nothing to reset、0；`--no_backup` + 缺失不报错；不碰项目/包/缓存
+- [ ] 只读目录等权限失败有明确 fatal 与测试；备份内容/名称、no_backup、重建、全局只删等集成测试；构建与测试通过
 
-### 阶段三：动态验证（P0）
+### 阶段五：文档、i18n 与收口（P0）
 
-- [x] 路径穿越/符号链接/压缩炸弹/超大 index/恶意包名
-- [x] 下载重定向/缺失 sha256/损坏归档/中断恢复
-- [x] 并发安装/并行构建/缓存损坏/日志交错
-- [x] CI 模式 + 信任等级的 fail-closed 组合
-- [x] Windows 路径/长路径/UNC/权限；Linux/macOS 符号链接
+- [ ] 同步 `docs/en|zh/cli.md`、`user_config.md`、`faq.md`，新增 config show/edit/reset 说明与 editor 顺序
+- [ ] `man/ezmk.1`、`res/ezmk.zsh` completion 同步；`include/ezmk/i18n_keys.def` + locale/en.json + locale/zh.json 三向一致
+- [ ] `scripts/check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过
+- [ ] CHANGES 1.5.5、计划与索引状态回填；全量 `bash build.sh test-all` 零失败且 ≥ 基线；CI 绿
 
-### 阶段四：修复 P0/P1（P0）
+## 3 兼容性与边界
 
-- [x] 每项 P0 修复 + 负向测试；不得引入 API 破坏
-- [x] P1 修复或台账明确延后（理由+目标版本）
-- [x] P2/P3 登记，不阻塞本版
-
-### 阶段五：回归与收口（P0）
-
-- [x] 全量 test-all 零失败（≥ 1.5.3 基线）
-- [x] check_i18n / check_man_sync / check_config_docs
-- [x] CHANGES 1.5.4；审计台账归档；计划/索引状态回填
-- [x] CI 绿；发布门槛核对（CI run 50335139603 全绿，4 个 job 全部 success；本地 test-all 1264/8087 / 8 跳过 / 0 失败）
-
-### 阶段六：发布（P0）
-
-- [x] `build.sh` fallback → 1.5.4；`ezmk version` → 1.5.4
-- [x] CHANGES 1.5.4 聚合条目 + 发布说明
-- [x] 提交 release: 1.5.4 并 push；CI 绿
-- [x] tag v1.5.4 + GitHub Release（核对资产/man/digest/`ezmk version`）
-- [x] Homebrew / winget / pacman / install 脚本更新与冒烟
-- [x] 状态回填（plan / 系列 README / plans README / CHANGES）
-
-## 4 修复策略
-
-- **P0**：本版必须修；修不了则本版不发布，并说明阻塞条件。
-- **P1**：本版修，或在台账写明“延后 + 目标版本 + 补偿措施”。
-- **P2/P3**：登记即可；不为了清零而扩大改动。
-- 每个修复必须有负向/边界测试；无测试的 P0/P1 不算收口。
-- 修复保持最小面：优先局部校验/错误处理；不做大规模重构；不改公共 API。
-
-## 5 兼容性与边界
-
-- 第三方依赖不审计版本/CVE、不升级 `src/vendor/`；仅审计调用边界。
-- 公共 API 无破坏性变更；不新增功能；除安全修复外不改行为。
-- 发布门槛以审计台账与 P0/P1 结论为准。
+- 公共 API 仅增量新增；不破坏已有 CLI/配置/锁文件/缓存行为。
+- config 组只操作标准用户/全局路径；不接受 `--config`/`--no-config`，不读取项目配置。
+- 不修改 `src/vendor/`、`include/vendor/`；不新增依赖。
+- 每个新行为必须有正向+负向测试；不得降低 1.5.4 基线。
