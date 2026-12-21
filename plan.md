@@ -1,74 +1,53 @@
-# EazyMake 1.5.5 执行计划
+# EazyMake 1.5.6 执行计划
 
-> **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：📋 待确认（2026-12-21，未开始实现）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
-> **基线**：1.5.4 全量 test-all **1264 用例 / 8087 断言 / 8 跳过 / 0 失败**（2026-12-19，CI run `50406162362` 全绿）；本版不得低于该基线。
+> **基线**：1.5.5 全量 test-all **1277 用例 / 8489 断言 / 8 跳过 / 0 失败**（2026-12-21，tag `v1.5.5`，CI run `50696651866` 全绿）；本版不得低于该基线。
 >
-> **范围**：新增 `ezmk config show / edit / reset`，只操作用户级/全局级 `config.toml`；不操作项目 `ezmk.toml`，不改安装钩子的 editor 行为，不新增依赖。
+> **范围**：只调整 CLI 帮助的分层呈现与入口：默认根帮助短版、5 个静态命令组的 `ezmk <组> help`、`ezmk help --all` 完整参考，以及相关错误提示、i18n、文档、补全与测试；不新增/删除命令、别名或运行选项，不改变命令执行语义，不新增依赖。
+>
+> **待确认口径**：完整参考是 `ezmk help --all`；组帮助标准写法是 `ezmk <组> help`（`--help`/`-h` 可等价，但提示只宣传 `help` 子命令）；`ezmk help` 的其他非 `--all` 尾参改为报错并指路。
 
 ## 1 目标
 
 | # | 目标 |
 |---|------|
-| C-01 | `config show` 输出内置 < 全局 < 用户的规范有效合并 TOML，支持 `--user`/`--global` |
-| C-02 | `config edit` 按优先级解析编辑器并打开目标 config.toml；缺失时创建模板；CI 下不启动编辑器 |
-| C-03 | `config reset` 先带 UTC 时间戳备份再删除；用户级重建默认模板，全局级只删除 |
-| C-04 | editor 优先级：`--editor` > `$EZMK_EDITOR` > Linux `$VISUAL` > Linux `$EDITOR` > `[settings].editor` > 平台候选 |
-| C-05 | `--editor` 是单个命令名/路径，不拆参数；含空白的非真实路径拒绝；Windows 识别 .exe/.cmd/.bat |
-| C-06 | 测试、文档、man、i18n、zsh 完成；全量零回归，安装钩子行为不变 |
+| H-01 | 默认根帮助只留 6 个常用命令、全局命令（`help`/`version`）、5 个命令组短索引与提示、4 个全局选项 |
+| H-02 | `project` / `pkg` / `repo` / `workspace` / `config` 五组均支持 `ezmk <组> help`，列出本组全部子命令和适用选项 |
+| H-03 | 根帮助与缺子命令错误明确提示用 `ezmk <组> help`（例 `ezmk project help`） |
+| H-04 | `ezmk help --all` 保留旧帮助全部 35 条命令、选项/作用域和语法/手册指引 |
+| H-05 | 既有命令、快捷别名、全局选项与执行语义不变；支持语言选择；不扩大到逐子命令 `--help` |
+| H-06 | i18n（en/zh/zh-TW）、docs en/zh、README/README_ZH、man、zsh 补全及检查同步 |
+| H-07 | 新增帮助结构/解析测试；全量零失败，不低于 1.5.5 基线，CI 全绿 |
 
 ## 2 执行阶段
 
-### 阶段一：命令骨架、作用域与路径（P0）
+### 阶段一：帮助模型与默认根帮助（P0）
+- [ ] `include/ezmk/cli.hpp` / `src/cli.cpp` 增加帮助目标与 `CliArgs` 字段；保留 `print_usage()`，新增完整/组帮助输出入口
+- [ ] 解析 `ezmk help --all`、五组 `ezmk <组> help`（含等价 `--help`/`-h`）；其他 help 尾参报错；不改真实命令解析
+- [ ] 抽共享帮助条目/渲染 helper；默认根帮助只留常用/全局命令、组索引和提示、4 个全局选项；去掉 full form 子行与进阶命令/非全局选项列表
+- [ ] 根帮助解析/输出测试；`bash build.sh` + `bash build.sh test`
 
-- [x] `include/ezmk/cli.hpp` 增加 `ConfigShow/Edit/Reset` 与选项；`src/cli.cpp` 增加 config 子命令解析及帮助
-- [x] 落实 `--user`/`--global` 互斥与默认、错放 `--editor`/`--no_backup`、未知子命令/参数报错；`--config`/`--no-config` 与 config 组同时出现明确报错
-- [x] `src/main.cpp` 完成分派；config 命令不读项目 `ezmk.toml`
-- [x] `include/ezmk/config.hpp`/`src/config.cpp` 暴露用户/全局 config.toml 公共路径函数，沿用 EZMK_USER_CONFIG_DIR / EZMK_GLOBAL_CONFIG_DIR / XDG 规则
-- [x] 模板写入任意路径的 helper（父目录、0600、已存在不覆盖）；用户模板沿用 1.5.0-dev.11 全注释模板
-- [x] CLI 解析与路径/模板单元测试；`bash build.sh` + `bash build.sh test`
+### 阶段二：五组帮助与错误提示（P0）
+- [ ] `ezmk project help`：11 个 project 子命令、6 个日常简称关系、build/test/watch 等适用选项
+- [ ] `ezmk pkg help`（6 子命令 + scope）、`ezmk repo help`（5 子命令 + scope）、`ezmk workspace help`（6 子命令 + 成员/并行/-w 说明）、`ezmk config help`（3 子命令 + 组选项）
+- [ ] 无子命令时仍非 0，但提示 `ezmk <组> help`；未知子命令提示也指路；`ezmk help --all` 包含全部旧帮助信息与五组入口
+- [ ] 五组 × 语言 × 别名 × 错误路径的结构性测试
 
-### 阶段二：`config show`（P0）
+### 阶段三：i18n、文档与防漂移（P1）
+- [ ] `include/ezmk/i18n_keys.def` 与 `locale/en.json`、`locale/zh.json`、`locale/zh-TW.json` 同步新增标题/组摘要/提示；无缺键/占位符
+- [ ] `docs/en/cli.md`、`docs/zh/cli.md`、`README.md`、`README_ZH.md` 更新帮助入口矩阵、短根帮助/组页/--all 示例
+- [ ] `man/ezmk.1`、`res/ezmk.zsh`、`scripts/check_man_sync.py` 按需同步；i18n / man-sync / config-docs / docs-sync 检查通过
 
-- [x] 合并 内置 < 全局 < 用户；`--global` 不叠用户层；不应用项目 `ezmk.toml`、CLI、环境覆盖
-- [x] 稳定顺序输出所有 `[settings]`/`[base_dir]` 有效值（含默认）；纯 TOML stdout，无注释、正确转义、无 ANSI/JSONL 包装
-- [x] 缺文件该层视为空；输出可被 TOML 解析器读回
-- [x] 测试空配置默认、global+user 覆盖、`--global`、parse-back、stdout 无 ANSI；构建与测试通过
-
-### 阶段三：`config edit` 与编辑器解析（P0）
-
-- [x] `include/ezmk/util.hpp`/`src/util.cpp` 新增 config 专用 editor 解析器，与安装钩子 `find_editor()` 分离；不改变安装钩子
-- [x] 完整优先级与平台候选；Windows 不读 VISUAL/EDITOR，支持 .exe/.cmd/.bat 与 App Execution Alias；全不可用 fatal
-- [x] `--editor` 单参数校验（不拆参数；含空白且非确实存在可执行路径拒绝；存在带空格路径可执行，禁止 shell 拼接）
-- [x] edit 打开目标文件、缺失则模板、等进程退出并传播非零；不自动备份；CI（ci_mode != off）不解析 editor、不建文件、不启动进程，只输出 info（jsonl 为 JSONL）返回 0
-- [x] editor 优先级/平台/拒绝矩阵单测；集成用临时 EZMK_USER_CONFIG_DIR/EZMK_GLOBAL_CONFIG_DIR + fake editor sentinel；CI no-op 测试；构建与测试通过
-
-### 阶段四：`config reset`（P0）
-
-- [x] 默认备份到同目录 `<file>.bak.<UTC YYYYmmdd-HHMMSS>`，同秒重名追加 -1/-2 不覆盖；备份失败 fatal 且不删原；`--no_backup` 跳过备份
-- [x] 删除后用户级立即重建默认模板 0600；全局级仅删除并 info 提示
-- [x] 缺失语义：用户级生成模板；全局级 info nothing to reset、0；`--no_backup` + 缺失不报错；不碰项目/包/缓存
-- [x] 只读目录等权限失败有明确 fatal 与测试；备份内容/名称、no_backup、重建、全局只删等集成测试；构建与测试通过
-
-### 阶段五：文档、i18n 与收口（P0）
-
-- [x] 同步 `docs/en|zh/cli.md`、`user_config.md`、`faq.md`，新增 config show/edit/reset 说明与 editor 顺序
-- [x] `man/ezmk.1`、`res/ezmk.zsh` completion 同步；`include/ezmk/i18n_keys.def` + locale/en.json + locale/zh.json 三向一致
-- [x] `scripts/check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过
-- [x] CHANGES 1.5.5、计划与索引状态回填；全量 `bash build.sh test-all` 零失败且 ≥ 基线；CI run 50630019535 全绿（4 个 job 全部 success）
-
-### 阶段六：发布（P0）
-
-- [x] `build.sh` fallback → 1.5.5；`ezmk version` → 1.5.5
-- [x] CHANGES 1.5.5 聚合条目 + 发布说明
-- [x] 提交 release: 1.5.5 并 push；CI 绿（prep commit 448f31b；CI run 50694504294 全绿）
-- [x] tag v1.5.5 + GitHub Release（Release run 50695449233 success；核对 7 资产 digest / man / `ezmk version` → 1.5.5）
-- [x] Homebrew（tap 4ad5313）/ winget PR #512641 / pacman 包 235d5898 / install 脚本更新与冒烟
-- [x] 状态回填（plan / 系列 README / plans README / CHANGES）
+### 阶段四：全量回归与收口（P0）
+- [ ] 单元与全量测试零失败，不低于 1.5.5 基线；每项新行为有正向与负向测试
+- [ ] CHANGES 1.5.6 汇入；design / plan / 系列 / 总索引勾选与状态回填；push 后 CI 全绿再收口
 
 ## 3 兼容性与边界
 
-- 公共 API 仅增量新增；不破坏已有 CLI/配置/锁文件/缓存行为。
-- config 组只操作标准用户/全局路径；不接受 `--config`/`--no-config`，不读取项目配置。
-- 不修改 `src/vendor/`、`include/vendor/`；不新增依赖。
-- 每个新行为必须有正向+负向测试；不得降低 1.5.4 基线。
+- 根默认帮助变短属于展示变化：旧完整内容在组 help 与 `ezmk help --all`；不删除命令、简写、选项或配置。
+- 新增 `<组> help` 与 `<组> --help/-h` 是纯增量；`ezmk help <非 --all>` 过去被忽略并 exit 0，现改为非 0 用法错误并指路。
+- 公共 API 只增不减，保留 `print_usage()`；不触碰 `src/vendor/`；不新增依赖；不改配置/lockfile 格式。
+- 组内选项按现有解析器/文档的适用范围陈列；不要用文案声称某选项对所有组内命令都有效。
+- 范围外：逐子命令 `--help`、终端宽度自适应、新命令/参数、任何行为重写。
+- 实现前先经用户确认；本文档和根 `plan.md` 的 checkbox 在未执行前保持 `[ ]`。
