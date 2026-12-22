@@ -1,6 +1,6 @@
 # EazyMake 1.5.6 执行计划
 
-> **状态：✅ 实现收口（2026-12-22；全量 1282/8807 / 8 跳过 / 0 失败；CI run 50936841855 全绿）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：🚧 发布准备（2026-12-22；全量 1282/8807 / 8 跳过 / 0 失败；CI run 50938924691 全绿；版本号 1.5.6，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.5 全量 test-all **1277 用例 / 8489 断言 / 8 跳过 / 0 失败**（2026-12-21，tag `v1.5.5`，CI run `50696651866` 全绿）；本版不得低于该基线。
 >
@@ -42,6 +42,15 @@
 ### 阶段四：全量回归与收口（P0）
 - [x] 单元与全量测试零失败，不低于 1.5.5 基线；每项新行为有正向与负向测试
 - [x] CHANGES 1.5.6 汇入；design / plan / 系列 / 总索引勾选与状态回填；push 后 CI 全绿再收口
+
+### 阶段五：发布（P0）
+
+- [ ] `build.sh` fallback → 1.5.6；`ezmk version` → 1.5.6
+- [ ] CHANGES 1.5.6 聚合条目 + 发布说明
+- [ ] 提交 release: 1.5.6 并 push；CI 绿
+- [ ] tag v1.5.6 + GitHub Release（核对资产/man/digest/`ezmk version`）
+- [ ] Homebrew / winget / pacman / install 脚本更新与冒烟
+- [ ] 状态回填（plan / 系列 README / plans README / CHANGES）
 
 ## 3 兼容性与边界
 
