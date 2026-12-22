@@ -6,8 +6,8 @@
 # `_ezmk` (zsh completion) and `man/` (ezmk(1), ezmk-lua(1), ezmk.toml(5),
 # ezmk-workspace.toml(5); 1.4.3+).
 #
-# NOTE 1.5.5: version/url/sha256 are filled from the v1.5.5 Release asset digests
-# (`gh api repos/3667808244/EazyMake/releases/tags/v1.5.5`) — assets carry man/.
+# NOTE 1.5.6: version/url/sha256 are filled from the v1.5.6 Release asset digests
+# (`gh api repos/3667808244/EazyMake/releases/tags/v1.5.6`) — assets carry man/.
 #
 #   brew tap 3667808244/eazymake
 #   brew install ezmk
@@ -24,19 +24,19 @@
 class Ezmk < Formula
   desc "A simple C/C++ build tool (GCC/Clang/MSVC)"
   homepage "https://github.com/3667808244/EazyMake"
-  version "1.5.5"
+  version "1.5.6"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/3667808244/EazyMake/releases/download/v1.5.5/ezmk-macos-arm64.tar.gz"
-      sha256 "26af066e1ec8c9111e329d3446db99073fe76e92fbcd83c7398f04fb60ec2677"
+      url "https://github.com/3667808244/EazyMake/releases/download/v1.5.6/ezmk-macos-arm64.tar.gz"
+      sha256 "45ce88a363adb98f1571796d91555c98d5456fdf69771679774a311d0c445c8f"
     end
   end
 
   on_linux do
-    url "https://github.com/3667808244/EazyMake/releases/download/v1.5.5/ezmk-linux-x64.tar.gz"
-    sha256 "982c4ac7407492039e832b4261790d5612e6be47d1596f6d89fff6255a87cc10"
+    url "https://github.com/3667808244/EazyMake/releases/download/v1.5.6/ezmk-linux-x64.tar.gz"
+    sha256 "ff982b476feaa6d21d9f52cecd88125b3420eee69de198ec7c1dff8fb11205d0"
   end
 
   def install

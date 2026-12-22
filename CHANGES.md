@@ -49,7 +49,7 @@
 
 ## 1.5.6 (2026-12-22) — 精简根帮助与命令组 help 入口
 
-> **状态：🚧 发布准备（2026-12-22；全量 1282/8807 / 8 跳过 / 0 失败；CI run 50938924691 全绿；版本号 1.5.6，tag/Release 待执行）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
+> **状态：✅ 已发布（2026-12-22；tag `v1.5.6`；Release run `51037409806`；prep CI run `51034882312` 全绿；全量 1282/8807 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
 
 ### 新增
 
@@ -63,6 +63,22 @@
 - `test/test_cli.cpp` 新增 5 个 TEST_CASE：默认根帮助内容与负向断言、`help --all`、五组全部命令/选项、帮助目标解析与错误尾参、中文/繁中组页本地化；同步旧 truecolor 断言到精简后的短选项说明。
 - 同步 `docs/{en,zh}/cli.md`、`README.md`、`README_ZH.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`（472 键）、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
 - 单元/集成构建 `bash build.sh test`：1145 用例（1141 通过 / 4 跳过）、7906 断言全过。全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`（Windows，UTF-8 控制台）：**1282 用例 / 1274 通过 / 8 跳过 / 0 失败；8807 断言全过**（基线 1.5.5：1277/8489，8 跳过）。
+
+### 发布
+
+- **tag**：v1.5.6（commit db48845）；GitHub Release：https://github.com/3667808244/EazyMake/releases/tag/v1.5.6；Release run 51037409806 success（windows-x64 / linux-x64 / macos-arm64；macos-x64 skipped 属预期）；prep CI run 51034882312 全绿。
+- **资产（7；GitHub Release API digest 与下载文件 SHA-256 独立核对一致）**：
+  - ezmk-windows-x64.zip（sha256 df77d10adc86247a6c4b43f333677fe4f9214a9d1dac3657953ebd9a3ba48667）
+  - ezmk.exe（9976208a80d1f6513f79cfa860b7c1eafbae53abe5b2c47c54f47e4fe5d701e8）+ .sha256 边车校验一致
+  - ezmk-lua.exe（04690ce524eba4ccea7b999fa0937a56c054d3f19adb706643fd78f8ef464dcc）+ .sha256 边车校验一致
+  - ezmk-linux-x64.tar.gz（ff982b476feaa6d21d9f52cecd88125b3420eee69de198ec7c1dff8fb11205d0）
+  - ezmk-macos-arm64.tar.gz（45ce88a363adb98f1571796d91555c98d5456fdf69771679774a311d0c445c8f）
+- **资产结构**：Linux/macOS tar 各含 `ezmk`、`ezmk-lua`、`_ezmk` 与 man 4 页（ezmk(1)、ezmk-lua(1)、ezmk.toml(5)、ezmk-workspace.toml(5)）；Windows zip 含两个 exe 与 `_ezmk` 不含 man；独立 exe 与 zip 内 exe 的 sha256 一致且 `ezmk version` → EazyMake 1.5.6；Linux/macOS 二进制含 1.5.6 版本串。
+- **Homebrew**：`publish/homebrew/ezmk.rb` 与独立 tap 的 `Formula/ezmk.rb` 双同步为 1.5.6 + 真实 sha256；tap commit `20e0fc7`（3667808244/homebrew-eazymake）。
+- **winget**：`publish/winget/e/ezmk/1.5.6` 三件套，`winget validate` 通过；PR [#514211](https://github.com/microsoft/winget-pkgs/pull/514211) 已开启（CI/版主审批为发布后跟进）。
+- **pacman**：PKGBUILD → 1.5.6，源码 tarball sha256 d0a3068ac43bf16340461471719f2ad198bdba598fc6c2746718e51047a8dc46（2383761 字节，与 codeload 一致）；MSYS2 `makepkg -fd` 产出 eazymake-1.5.6-1-x86_64.pkg.tar.zst（sha256 9e334f200110e5227cc431613f90a7311ddebc1fe6429392efd1641a7bd41dd4；3560256 字节）；含 ezmk.exe、ezmk-lua.exe、_ezmk 与 4 个 gz man 页面；包内 `ezmk version` → 1.5.6。
+- **install 脚本**：`install.ps1 -Version 1.5.6 -DryRun` 退出 0（完整计划、无副作用）；`bash -n install.sh` 通过。
+
 
 ## 1.5.5 (2026-12-21) — ezmk config 命令组
 
