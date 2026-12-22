@@ -457,19 +457,27 @@ int main(int argc, char** argv) {
         switch (args.cmd) {
 
         case ezmk::cli::Command::Help: {
-            // 0.9.6+: Show ASCII logo (with color when available)
-            if (ezmk::EZMK_LOGO[0] != '\0') {
-                bool use_color = ezmk::util::supports_color();
-                if (use_color) {
-                    std::cout << "\033[36m" << ezmk::EZMK_LOGO << "\033[0m\n";
-                } else {
-                    std::cout << ezmk::EZMK_LOGO << "\n";
+            // 1.5.6: root help is short by default; --all keeps the full
+            // reference and per-group help pages stay logo-free.
+            if (args.help_topic == ezmk::cli::HelpTopic::Default) {
+                // 0.9.6+: Show ASCII logo (with color when available)
+                if (ezmk::EZMK_LOGO[0] != '\0') {
+                    bool use_color = ezmk::util::supports_color();
+                    if (use_color) {
+                        std::cout << "\033[36m" << ezmk::EZMK_LOGO << "\033[0m\n";
+                    } else {
+                        std::cout << ezmk::EZMK_LOGO << "\n";
+                    }
+                    // Show version below logo
+                    std::cout << ezmk::i18n::fmt(ezmk::i18n::I18nKey::version_output,
+                                                 {{"version", EZMK_VERSION}}) << "\n\n";
                 }
-                // Show version below logo
-                std::cout << ezmk::i18n::fmt(ezmk::i18n::I18nKey::version_output,
-                                             {{"version", EZMK_VERSION}}) << "\n\n";
+                ezmk::cli::print_usage();
+            } else if (args.help_topic == ezmk::cli::HelpTopic::All) {
+                ezmk::cli::print_usage_all();
+            } else {
+                ezmk::cli::print_group_usage(args.help_topic);
             }
-            ezmk::cli::print_usage();
             break;
         }
 

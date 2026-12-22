@@ -1433,12 +1433,42 @@ namespace ezmk::cli
         if (arg1 == "help" || arg1 == "--help" || arg1 == "-h")
         {
             args.cmd = Command::Help;
-            return args;
+            if (argc == 2)
+                return args;
+            // 1.5.6: only --all is accepted after the root help command.
+            if (argc == 3 && std::string_view(argv[2]) == "--all")
+            {
+                args.help_topic = HelpTopic::All;
+                return args;
+            }
+            util::fatal(ezmk::i18n::I18nKey::cli_help_invalid_args);
         }
         if (arg1 == "version" || arg1 == "--version" || arg1 == "-V")
         {
             args.cmd = Command::Version;
             return args;
+        }
+
+        // 1.5.6: canonical per-group help entry: ezmk <group> help.
+        // --help / -h in the same position are accepted equivalents.
+        HelpTopic group_help_topic = HelpTopic::Default;
+        if (arg1 == "project") group_help_topic = HelpTopic::Project;
+        else if (arg1 == "pkg") group_help_topic = HelpTopic::Pkg;
+        else if (arg1 == "repo") group_help_topic = HelpTopic::Repo;
+        else if (arg1 == "workspace") group_help_topic = HelpTopic::Workspace;
+        else if (arg1 == "config") group_help_topic = HelpTopic::Config;
+
+        if (group_help_topic != HelpTopic::Default && argc >= 3)
+        {
+            std::string_view arg2 = argv[2];
+            if (arg2 == "help" || arg2 == "--help" || arg2 == "-h")
+            {
+                if (argc != 3)
+                    util::fatal(ezmk::i18n::I18nKey::cli_help_invalid_args);
+                args.cmd = Command::Help;
+                args.help_topic = group_help_topic;
+                return args;
+            }
         }
 
         if (argc < 3)
@@ -1449,6 +1479,9 @@ namespace ezmk::cli
                 result.shorthand_expansion = std::move(args.shorthand_expansion);
                 return result;
             }
+            if (group_help_topic != HelpTopic::Default)
+                util::fatal(ezmk::i18n::I18nKey::cli_group_requires_subcommand,
+                            {{"group", std::string(arg1)}});
             util::fatal(ezmk::i18n::I18nKey::cli_requires_subcommand,
                         {{"group", std::string(arg1)}});
         }
@@ -1521,7 +1554,7 @@ namespace ezmk::cli
         return args;  // unreachable (fatal throws)
     }
 
-    void print_usage()
+    void print_usage_all()
     {
         using namespace ezmk::i18n;
 
@@ -1541,6 +1574,7 @@ namespace ezmk::cli
 
         std::cout << get(I18nKey::cli_usage_header) << "\n\n"
                   << get(I18nKey::cli_usage_usage) << ":\n\n";
+        std::cout << "  " << get(I18nKey::help_group_hint) << "\n\n";
 
         // ── §1: Daily build commands ──────────────────────────────
         std::cout << get(I18nKey::help_section_daily) << "\n";
@@ -1641,6 +1675,165 @@ namespace ezmk::cli
                   << "  " << get(I18nKey::help_option_syntax_dashdash) << "\n";
 
         // See also: offline manual pages (1.4.3, M-08).
+        std::cout << "  " << get(I18nKey::help_see_also_man) << "\n";
+    }
+
+    // -----------------------------------------------------------------
+    // 1.5.6: default root help is intentionally short. The complete old
+    // reference remains in print_usage_all(); command groups have their
+    // own pages via print_group_usage().
+    // -----------------------------------------------------------------
+    void print_usage()
+    {
+        using namespace ezmk::i18n;
+
+        auto row = [](const std::string &usage, I18nKey desc) {
+            std::cout << "  " << std::left << std::setw(32) << usage;
+            if (usage.size() >= 32) std::cout << " ";
+            std::cout << get(desc) << "\n";
+        };
+
+        std::cout << get(I18nKey::cli_usage_header) << "\n\n"
+                  << get(I18nKey::cli_usage_usage) << ":\n\n";
+
+        std::cout << get(I18nKey::help_section_common) << "\n";
+        row("ezmk build    [flags]", I18nKey::help_project_build);
+        row("ezmk run      [flags] [-- args]", I18nKey::help_project_run);
+        row("ezmk clean", I18nKey::help_project_clean);
+        row("ezmk watch    [flags]", I18nKey::help_project_watch);
+        row("ezmk install  [flags]", I18nKey::help_project_install);
+        row("ezmk test     [flags]", I18nKey::help_project_test);
+        std::cout << "\n";
+
+        std::cout << get(I18nKey::help_section_global_commands) << "\n";
+        row("ezmk help [--all]", I18nKey::help_help);
+        row("ezmk version", I18nKey::help_version);
+        std::cout << "\n";
+
+        std::cout << get(I18nKey::help_section_groups) << "\n";
+        row("project", I18nKey::help_group_project);
+        row("pkg", I18nKey::help_group_pkg);
+        row("repo", I18nKey::help_group_repo);
+        row("workspace", I18nKey::help_group_workspace);
+        row("config", I18nKey::help_group_config);
+        std::cout << "  " << get(I18nKey::help_group_hint) << "\n\n";
+
+        std::cout << get(I18nKey::help_section_global_options) << "\n";
+        row("--config <file>", I18nKey::help_short_flag_config);
+        row("--no-config", I18nKey::help_short_flag_no_config);
+        row("--lang <tag>", I18nKey::help_short_flag_lang);
+        row("--color=<mode>", I18nKey::help_short_flag_color);
+        std::cout << "\n  " << get(I18nKey::help_all_hint) << "\n";
+        std::cout << "  " << get(I18nKey::help_see_also_man) << "\n";
+    }
+
+    void print_group_usage(HelpTopic topic)
+    {
+        using namespace ezmk::i18n;
+
+        auto row = [](const std::string &usage, I18nKey desc) {
+            std::cout << "  " << std::left << std::setw(52) << usage;
+            if (usage.size() >= 52) std::cout << " ";
+            std::cout << get(desc) << "\n";
+        };
+
+        const char* group = nullptr;
+        I18nKey summary = I18nKey::help_group_project;
+        switch (topic) {
+        case HelpTopic::Project: group = "project"; summary = I18nKey::help_group_project; break;
+        case HelpTopic::Pkg: group = "pkg"; summary = I18nKey::help_group_pkg; break;
+        case HelpTopic::Repo: group = "repo"; summary = I18nKey::help_group_repo; break;
+        case HelpTopic::Workspace: group = "workspace"; summary = I18nKey::help_group_workspace; break;
+        case HelpTopic::Config: group = "config"; summary = I18nKey::help_group_config; break;
+        default: return;
+        }
+
+        std::cout << "ezmk " << group << "\n" << get(summary) << "\n\n"
+                  << get(I18nKey::cli_usage_usage) << ": ezmk " << group << " <command> [options]\n\n";
+
+        switch (topic) {
+        case HelpTopic::Project:
+            std::cout << get(I18nKey::help_section_daily) << "\n";
+            row("ezmk project build [flags]", I18nKey::help_project_build);
+            row("ezmk project run [flags] [-- args]", I18nKey::help_project_run);
+            row("ezmk project clean", I18nKey::help_project_clean);
+            row("ezmk project watch [flags]", I18nKey::help_project_watch);
+            row("ezmk project install [flags]", I18nKey::help_project_install);
+            row("ezmk project test [flags]", I18nKey::help_project_test);
+            std::cout << "  " << get(I18nKey::help_project_shortcuts) << "\n\n";
+            std::cout << get(I18nKey::help_section_init) << "\n";
+            row("ezmk project new <name> [--type <t>]", I18nKey::help_project_new);
+            row("ezmk project pack [--output <dir>] [--precompiled]", I18nKey::help_project_pack);
+            row("ezmk project cc [-o <path>] [--profile <p>]", I18nKey::help_project_cc);
+            row("ezmk project export <cmake|vscode> [flags]", I18nKey::help_project_export);
+            row("ezmk project import [--from <fmt>] [--overwrite]", I18nKey::help_project_import);
+            std::cout << "\n" << get(I18nKey::help_section_group_options) << "\n";
+            row("--disable-cache", I18nKey::help_flag_disable_cache);
+            row("--verbose, -v", I18nKey::help_flag_verbose);
+            row("-j, --jobs <N>", I18nKey::help_flag_jobs);
+            row("--profile <name>", I18nKey::help_flag_profile);
+            row("--auto-update", I18nKey::help_flag_auto_update);
+            row("-w, --workspace", I18nKey::help_flag_workspace);
+            break;
+
+        case HelpTopic::Pkg:
+            row("ezmk pkg install  [flags] <pkg>", I18nKey::help_pkg_install);
+            row("ezmk pkg remove   [-p|-u|-g] <pkg>", I18nKey::help_pkg_remove);
+            row("ezmk pkg search   [-p|-u|-g] <pkg>", I18nKey::help_pkg_search);
+            row("ezmk pkg info     [-p|-u|-g] <pkg>", I18nKey::help_pkg_info);
+            row("ezmk pkg list     [-p|-u|-g]", I18nKey::help_pkg_list);
+            row("ezmk pkg update   [-p|-u|-g] [--all] [<pkg>]", I18nKey::help_pkg_update);
+            std::cout << "\n" << get(I18nKey::cli_usage_scopes) << "\n";
+            row("-p", I18nKey::help_scope_project);
+            row("-u", I18nKey::help_scope_user);
+            row("-g", I18nKey::help_scope_global);
+            std::cout << "  " << get(I18nKey::help_scope_combined) << "\n\n";
+            std::cout << get(I18nKey::help_section_group_options) << "\n";
+            row("--sha256 <hash>", I18nKey::help_flag_sha256);
+            row("-y, --yes", I18nKey::help_flag_yes);
+            break;
+
+        case HelpTopic::Repo:
+            row("ezmk repo add     [flags] <url_or_path>", I18nKey::help_repo_add);
+            row("ezmk repo remove  [-p|-u|-g] <name>", I18nKey::help_repo_remove);
+            row("ezmk repo update  [-p|-u|-g] [<name>]", I18nKey::help_repo_update);
+            row("ezmk repo list    [-p|-u|-g]", I18nKey::help_repo_list);
+            row("ezmk repo info    [-p|-u|-g] <name>", I18nKey::help_repo_info);
+            std::cout << "\n" << get(I18nKey::cli_usage_scopes) << "\n";
+            row("-p", I18nKey::help_scope_project);
+            row("-u", I18nKey::help_scope_user);
+            row("-g", I18nKey::help_scope_global);
+            std::cout << "  " << get(I18nKey::help_scope_combined) << "\n";
+            break;
+
+        case HelpTopic::Workspace:
+            std::cout << get(I18nKey::help_section_workspace) << "\n";
+            row("ezmk workspace list", I18nKey::help_workspace_list);
+            row("ezmk workspace build [-j N] [--stop-on-error] [--member <n>]", I18nKey::help_workspace_build);
+            row("ezmk workspace test  [-j N] [--stop-on-error] [--member <n>]", I18nKey::help_workspace_test);
+            row("ezmk workspace watch [-j N] [--stop-on-error] [--member <n>] [-r]", I18nKey::help_workspace_watch);
+            row("ezmk workspace clean [--member <n>]", I18nKey::help_workspace_clean);
+            row("ezmk workspace scan [<dir>] [--dry-run] [-y]", I18nKey::help_workspace_scan);
+            std::cout << "  " << get(I18nKey::help_workspace_redirect) << "\n\n";
+            std::cout << get(I18nKey::help_section_group_options) << "\n";
+            row("-j, --jobs <N>", I18nKey::help_flag_jobs);
+            row("--stop-on-error", I18nKey::help_flag_stop_on_error);
+            row("--member <name>", I18nKey::help_flag_member);
+            row("--verbose, -v", I18nKey::help_flag_verbose);
+            break;
+
+        case HelpTopic::Config:
+            std::cout << get(I18nKey::help_section_config) << "\n";
+            row("ezmk config show  [--user|--global]", I18nKey::help_config_show);
+            row("ezmk config edit  [--user|--global] [--editor=<command>]", I18nKey::help_config_edit);
+            row("ezmk config reset [--user|--global] [--no_backup]", I18nKey::help_config_reset);
+            break;
+
+        default:
+            return;
+        }
+
+        std::cout << "\n  " << get(I18nKey::help_all_hint) << "\n";
         std::cout << "  " << get(I18nKey::help_see_also_man) << "\n";
     }
 

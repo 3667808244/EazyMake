@@ -561,6 +561,9 @@ See [`utils.md`](utils.md) for the plugin API.
 |---|---|
 | `ezmk version` / `-V` / `--version` / `v` | Print version |
 | `ezmk help` / `-h` / `--help` / `h` | Print usage |
+| `ezmk help --all` | Print the complete command and option reference |
+
+**Layered help (1.5.6+):** `ezmk help` is the short default page (common commands, global commands, command-group names and global options). For a group's commands use its own help command — for example `ezmk project help` (also `ezmk pkg help`, `ezmk repo help`, `ezmk workspace help`, `ezmk config help`; `--help`/`-h` in the same position are equivalent). `ezmk help --all` prints the complete reference, and any other argument after `ezmk help` is an error.
 
 ---
 

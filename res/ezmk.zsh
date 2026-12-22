@@ -90,6 +90,7 @@ _ezmk_commands() {
 _ezmk_project() {
     local -a subcmds
     subcmds=(
+        'help:Show help for this command group'
         'new:Create a new project'
         'build:Incremental build'
         'run:Build and execute'
@@ -205,6 +206,7 @@ _ezmk_project_import() {
 _ezmk_workspace() {
     local -a subcmds
     subcmds=(
+        'help:Show help for this command group'
         'list:List workspace members'
         'build:Build all members'
         'test:Run member tests'
@@ -255,6 +257,7 @@ _ezmk_workspace_scan() {
 _ezmk_pkg() {
     local -a subcmds
     subcmds=(
+        'help:Show help for this command group'
         'install:Install a package'
         'remove:Remove a package'
         'search:Search for a package'
@@ -325,6 +328,7 @@ _ezmk_pkg_update() {
 _ezmk_repo() {
     local -a subcmds
     subcmds=(
+        'help:Show help for this command group'
         'add:Register and clone a repository'
         'remove:Unregister and delete cache'
         'update:Git pull to refresh'
@@ -383,6 +387,7 @@ _ezmk_repo_info() {
 _ezmk_config() {
     local -a subcmds
     subcmds=(
+        'help:Show help for this command group'
         'show:Print the effective merged configuration as TOML'
         'edit:Open the user or global config.toml in an editor'
         'reset:Back up and reset the config'
@@ -494,6 +499,7 @@ _ezmk() {
                     cc)      _ezmk_project_cc ;;
                     export)  _ezmk_project_export ;;
                     import)  _ezmk_project_import ;;
+                    help)    ;;
                     *)       _ezmk_project ;;
                 esac
             fi
@@ -510,6 +516,7 @@ _ezmk() {
                     info)    _ezmk_pkg_info ;;
                     list)    _ezmk_pkg_list ;;
                     update)  _ezmk_pkg_update ;;
+                    help)    ;;
                     *)       _ezmk_pkg ;;
                 esac
             fi
@@ -525,6 +532,7 @@ _ezmk() {
                     update) _ezmk_repo_update ;;
                     list)   _ezmk_repo_list ;;
                     info)   _ezmk_repo_info ;;
+                    help)    ;;
                     *)      _ezmk_repo ;;
                 esac
             fi
@@ -541,6 +549,7 @@ _ezmk() {
                     watch) _ezmk_workspace_watch ;;
                     clean) _ezmk_workspace_clean ;;
                     scan)  _ezmk_workspace_scan ;;
+                    help)    ;;
                     *)     _ezmk_workspace ;;
                 esac
             fi
@@ -560,6 +569,7 @@ _ezmk() {
                     show)  _ezmk_config_show ;;
                     edit)  _ezmk_config_edit ;;
                     reset) _ezmk_config_reset ;;
+                    help)    ;;
                     *)     _ezmk_config ;;
                 esac
             fi

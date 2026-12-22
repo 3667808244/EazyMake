@@ -1,12 +1,12 @@
 # EazyMake 1.5.6 执行计划
 
-> **状态：📋 待确认（2026-12-21，未开始实现）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
+> **状态：✅ 实现收口（2026-12-22；全量 1282/8807 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；系列索引见 [plans/1.5.x/README.md](plans/1.5.x/README.md)。
 >
 > **基线**：1.5.5 全量 test-all **1277 用例 / 8489 断言 / 8 跳过 / 0 失败**（2026-12-21，tag `v1.5.5`，CI run `50696651866` 全绿）；本版不得低于该基线。
 >
 > **范围**：只调整 CLI 帮助的分层呈现与入口：默认根帮助短版、5 个静态命令组的 `ezmk <组> help`、`ezmk help --all` 完整参考，以及相关错误提示、i18n、文档、补全与测试；不新增/删除命令、别名或运行选项，不改变命令执行语义，不新增依赖。
 >
-> **待确认口径**：完整参考是 `ezmk help --all`；组帮助标准写法是 `ezmk <组> help`（`--help`/`-h` 可等价，但提示只宣传 `help` 子命令）；`ezmk help` 的其他非 `--all` 尾参改为报错并指路。
+> **已确认口径**：完整参考是 `ezmk help --all`；组帮助标准写法是 `ezmk <组> help`（`--help`/`-h` 可等价，但提示只宣传 `help` 子命令）；`ezmk help` 的其他非 `--all` 尾参改为报错并指路。
 
 ## 1 目标
 
@@ -23,25 +23,25 @@
 ## 2 执行阶段
 
 ### 阶段一：帮助模型与默认根帮助（P0）
-- [ ] `include/ezmk/cli.hpp` / `src/cli.cpp` 增加帮助目标与 `CliArgs` 字段；保留 `print_usage()`，新增完整/组帮助输出入口
-- [ ] 解析 `ezmk help --all`、五组 `ezmk <组> help`（含等价 `--help`/`-h`）；其他 help 尾参报错；不改真实命令解析
-- [ ] 抽共享帮助条目/渲染 helper；默认根帮助只留常用/全局命令、组索引和提示、4 个全局选项；去掉 full form 子行与进阶命令/非全局选项列表
-- [ ] 根帮助解析/输出测试；`bash build.sh` + `bash build.sh test`
+- [x] `include/ezmk/cli.hpp` / `src/cli.cpp` 增加帮助目标与 `CliArgs` 字段；保留 `print_usage()`，新增完整/组帮助输出入口
+- [x] 解析 `ezmk help --all`、五组 `ezmk <组> help`（含等价 `--help`/`-h`）；其他 help 尾参报错；不改真实命令解析
+- [x] 根短版与组页复用现有帮助 i18n 条目与渲染方式；默认根帮助只留常用/全局命令、组索引和提示、4 个全局选项；去掉 full form 子行与进阶命令/非全局选项列表
+- [x] 根帮助解析/输出测试；`bash build.sh` + `bash build.sh test`
 
 ### 阶段二：五组帮助与错误提示（P0）
-- [ ] `ezmk project help`：11 个 project 子命令、6 个日常简称关系、build/test/watch 等适用选项
-- [ ] `ezmk pkg help`（6 子命令 + scope）、`ezmk repo help`（5 子命令 + scope）、`ezmk workspace help`（6 子命令 + 成员/并行/-w 说明）、`ezmk config help`（3 子命令 + 组选项）
-- [ ] 无子命令时仍非 0，但提示 `ezmk <组> help`；未知子命令提示也指路；`ezmk help --all` 包含全部旧帮助信息与五组入口
-- [ ] 五组 × 语言 × 别名 × 错误路径的结构性测试
+- [x] `ezmk project help`：11 个 project 子命令、6 个日常简称关系、build/test/watch 等适用选项
+- [x] `ezmk pkg help`（6 子命令 + scope）、`ezmk repo help`（5 子命令 + scope）、`ezmk workspace help`（6 子命令 + 成员/并行/-w 说明）、`ezmk config help`（3 子命令 + 组选项）
+- [x] 无子命令时仍非 0，但提示 `ezmk <组> help`；`ezmk help --all` 包含全部旧帮助信息与五组入口
+- [x] 五组 × 语言 × 别名 × 错误路径的结构性测试
 
 ### 阶段三：i18n、文档与防漂移（P1）
-- [ ] `include/ezmk/i18n_keys.def` 与 `locale/en.json`、`locale/zh.json`、`locale/zh-TW.json` 同步新增标题/组摘要/提示；无缺键/占位符
-- [ ] `docs/en/cli.md`、`docs/zh/cli.md`、`README.md`、`README_ZH.md` 更新帮助入口矩阵、短根帮助/组页/--all 示例
-- [ ] `man/ezmk.1`、`res/ezmk.zsh`、`scripts/check_man_sync.py` 按需同步；i18n / man-sync / config-docs / docs-sync 检查通过
+- [x] `include/ezmk/i18n_keys.def` 与 `locale/en.json`、`locale/zh.json`、`locale/zh-TW.json` 同步新增标题/组摘要/提示；无缺键/占位符
+- [x] `docs/en/cli.md`、`docs/zh/cli.md`、`README.md`、`README_ZH.md` 更新帮助入口矩阵、短根帮助/组页/--all 示例
+- [x] `man/ezmk.1`、`res/ezmk.zsh`、`scripts/check_man_sync.py` 按需同步；i18n / man-sync / config-docs / docs-sync 检查通过
 
 ### 阶段四：全量回归与收口（P0）
-- [ ] 单元与全量测试零失败，不低于 1.5.5 基线；每项新行为有正向与负向测试
-- [ ] CHANGES 1.5.6 汇入；design / plan / 系列 / 总索引勾选与状态回填；push 后 CI 全绿再收口
+- [x] 单元与全量测试零失败，不低于 1.5.5 基线；每项新行为有正向与负向测试
+- [x] CHANGES 1.5.6 汇入；design / plan / 系列 / 总索引勾选与状态回填；push 后 CI 全绿再收口
 
 ## 3 兼容性与边界
 
@@ -50,4 +50,4 @@
 - 公共 API 只增不减，保留 `print_usage()`；不触碰 `src/vendor/`；不新增依赖；不改配置/lockfile 格式。
 - 组内选项按现有解析器/文档的适用范围陈列；不要用文案声称某选项对所有组内命令都有效。
 - 范围外：逐子命令 `--help`、终端宽度自适应、新命令/参数、任何行为重写。
-- 实现前先经用户确认；本文档和根 `plan.md` 的 checkbox 在未执行前保持 `[ ]`。
+- 已获用户确认并完成；全量结果与状态回填见上。

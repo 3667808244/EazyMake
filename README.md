@@ -223,6 +223,8 @@ ezmk workspace scan [<dir>]     # adopt existing projects: create/update ezmk-wo
 
 Global options (any command): `--config <file>`, `--no-config`, `--lang <tag>`, `--color=<mode>`.
 
+Help is layered: `ezmk help` shows the common commands, global commands, command-group index and global options; run `ezmk project help` (or `ezmk <group> help`) for a group's commands, and `ezmk help --all` for the complete reference.
+
 Full reference: [`docs/en/cli.md`](docs/en/cli.md)
 
 ## Advanced features

@@ -222,6 +222,8 @@ ezmk workspace scan [<dir>]     # 采纳现有项目：创建/更新 ezmk-worksp
 
 全局选项（可出现在任意命令前）：`--config <file>`、`--no-config`、`--lang <tag>`、`--color=<mode>`。
 
+帮助按层级展示：`ezmk help` 列出常用命令、全局命令、命令组索引和全局选项；用 `ezmk project help`（或 `ezmk <组> help`）查看组内命令；`ezmk help --all` 输出完整参考。
+
 完整参考：[`docs/zh/cli.md`](docs/zh/cli.md)
 
 ## 高级特性
