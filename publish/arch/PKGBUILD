@@ -1,9 +1,9 @@
 # EazyMake — pacman 分发（Arch Linux / MSYS2）
 #
 # 自取 PKGBUILD + makepkg -si（需 base-devel）。AUR 提交延后（账户开通后补）。
-# pkgver 指向 v1.5.5 正式 tag；sha256sums 为 v1.5.5 tag 源码 tarball 的真实 digest
-# （https://codeload.github.com/3667808244/EazyMake/tar.gz/refs/tags/v1.5.5，2026-12-21
-#  实测下载 2369085 字节；与 https://github.com/3667808244/EazyMake/archive/refs/tags/v1.5.5.tar.gz
+# pkgver 指向 v1.5.6 正式 tag；sha256sums 为 v1.5.6 tag 源码 tarball 的真实 digest
+# （https://codeload.github.com/3667808244/EazyMake/tar.gz/refs/tags/v1.5.6，2026-12-22
+#  实测下载 2383761 字节；与 https://github.com/3667808244/EazyMake/archive/refs/tags/v1.5.6.tar.gz
 #  字节一致）
 #
 # 构建说明：build.sh 在 Linux 产出静态链接二进制（LDFLAGS="-static"），
@@ -12,7 +12,7 @@
 # （ezmk(1)、ezmk-lua(1)、ezmk.toml(5)、ezmk-workspace.toml(5)，1.4.3+）。
 
 pkgname=eazymake
-pkgver=1.5.5
+pkgver=1.5.6
 pkgrel=1
 pkgdesc="A simple C/C++ build tool (GCC/Clang/MSVC)"
 arch=('x86_64')
@@ -20,7 +20,7 @@ url="https://github.com/3667808244/EazyMake"
 license=('MIT')
 makedepends=('gcc' 'python')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/3667808244/EazyMake/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('b1001432a34c5eb84be46ff8b1ce66d12a25ee3fb70d6036a11fc6a41125a6f8')
+sha256sums=('d0a3068ac43bf16340461471719f2ad198bdba598fc6c2746718e51047a8dc46')
 
 build() {
   cd "EazyMake-$pkgver"
