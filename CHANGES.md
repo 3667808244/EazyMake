@@ -47,6 +47,23 @@
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
 
+## 1.5.6 (2026-12-22) — 精简根帮助与命令组 help 入口
+
+> **状态：✅ 实现收口（2026-12-22；全量 1282/8807 / 8 跳过 / 0 失败；CI 待 push 后验证）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
+
+### 新增
+
+- **默认根帮助精简**：`ezmk` / `ezmk help` / `-h` / `--help` / `h` 只展示常用命令（build/run/clean/watch/install/test）、全局命令（help/version）、5 个命令组短索引及提示，以及 4 个全局选项（`--config <file>`、`--no-config`、`--lang <tag>`、`--color=<mode>`）。不再在根页展开进阶子命令、作用域或命令专属选项。
+- **命令组帮助**：`project` / `pkg` / `repo` / `workspace` / `config` 均支持 `ezmk <组> help`（同位置 `--help` / `-h` 等价），列出本组全部子命令、用法与适用选项；缺子命令的错误提示改为指向该组 help。
+- **完整参考**：`ezmk help --all` 保留原 35 条命令、完整选项/作用域说明、选项语法与手册指引，并加上五组 help 入口提示；`ezmk help` 的其他尾参改为明确报错（非 0）并指路。
+- **API/i18n 增量**：新增 `HelpTopic`、`print_usage_all()`、`print_group_usage(HelpTopic)`；既有 `print_usage()` 签名及命令、别名、参数解析语义不变。新增 19 个帮助文案键并同步 en / zh / zh-TW（共 472 键）。
+
+### 测试与文档
+
+- `test/test_cli.cpp` 新增 5 个 TEST_CASE：默认根帮助内容与负向断言、`help --all`、五组全部命令/选项、帮助目标解析与错误尾参、中文/繁中组页本地化；同步旧 truecolor 断言到精简后的短选项说明。
+- 同步 `docs/{en,zh}/cli.md`、`README.md`、`README_ZH.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`（472 键）、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
+- 单元/集成构建 `bash build.sh test`：1145 用例（1141 通过 / 4 跳过）、7906 断言全过。全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`（Windows，UTF-8 控制台）：**1282 用例 / 1274 通过 / 8 跳过 / 0 失败；8807 断言全过**（基线 1.5.5：1277/8489，8 跳过）。
+
 ## 1.5.5 (2026-12-21) — ezmk config 命令组
 
 > **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。

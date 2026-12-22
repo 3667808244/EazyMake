@@ -50,6 +50,17 @@ enum class Scope {
     Global,
 };
 
+// 1.5.6: help topics. Command::Help plus this field selects the help page.
+enum class HelpTopic {
+    Default,
+    All,
+    Project,
+    Pkg,
+    Repo,
+    Workspace,
+    Config,
+};
+
 struct BuildOptions {
     bool disable_cache = false;
     bool verbose = false;
@@ -168,6 +179,9 @@ struct ConfigOptions {
 struct CliArgs {
     Command cmd = Command::Help;
 
+    // 1.5.6: which help page to render (only meaningful for Command::Help)
+    HelpTopic help_topic = HelpTopic::Default;
+
     // Only valid for ProjectNew
     std::optional<std::string> project_name;
     std::string project_type = "executable";   // --type flag
@@ -239,6 +253,9 @@ struct CliArgs {
 
 CliArgs parse(int argc, char** argv);
 void print_usage();
+// 1.5.6: explicit complete reference and per-command-group help pages.
+void print_usage_all();
+void print_group_usage(HelpTopic topic);
 
 // 1.5.5: lightweight command-group scans used by main() before the runtime
 // config is loaded (to reject --config/--no-config for this group and to skip

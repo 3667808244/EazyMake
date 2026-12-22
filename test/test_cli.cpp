@@ -2,6 +2,7 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "ezmk/cli.hpp"
+#include "ezmk/i18n.hpp"
 #include "ezmk/config.hpp"
 #include "ezmk/util.hpp"
 
@@ -588,7 +589,163 @@ TEST_CASE("print_usage: documents 1.5.0 global options", "[cli][1.5.0]") {
     CHECK(text.find("--config <file>") != std::string::npos);
     CHECK(text.find("--no-config") != std::string::npos);
     CHECK(text.find("--lang <tag>") != std::string::npos);
-    CHECK(text.find("truecolor") != std::string::npos);
+    CHECK(text.find("always / auto / never") != std::string::npos);
+    CHECK(text.find("truecolor") == std::string::npos);
+}
+
+// ===================================================================
+// 1.5.6: short root help, group help topics and full reference
+// ===================================================================
+
+static std::string capture_help_text(HelpTopic topic) {
+    std::ostringstream out;
+    auto* old_buf = std::cout.rdbuf(out.rdbuf());
+    try {
+        if (topic == HelpTopic::Default) print_usage();
+        else if (topic == HelpTopic::All) print_usage_all();
+        else print_group_usage(topic);
+    } catch (...) {
+        std::cout.rdbuf(old_buf);
+        throw;
+    }
+    std::cout.rdbuf(old_buf);
+    return out.str();
+}
+
+TEST_CASE("cli parse: 1.5.6 help topics and group help forms", "[cli][1.5.6]") {
+    auto def = TestArgs({"help"}).parse();
+    REQUIRE(def.cmd == Command::Help);
+    CHECK(def.help_topic == HelpTopic::Default);
+
+    auto all = TestArgs({"help", "--all"}).parse();
+    REQUIRE(all.cmd == Command::Help);
+    CHECK(all.help_topic == HelpTopic::All);
+
+    struct GroupCase { const char* name; HelpTopic topic; };
+    const GroupCase groups[] = {
+        {"project", HelpTopic::Project}, {"pkg", HelpTopic::Pkg},
+        {"repo", HelpTopic::Repo}, {"workspace", HelpTopic::Workspace},
+        {"config", HelpTopic::Config},
+    };
+    for (const auto& gc : groups) {
+        for (const char* suffix : {"help", "--help", "-h"}) {
+            INFO(gc.name << " " << suffix);
+            auto a = TestArgs({gc.name, suffix}).parse();
+            CHECK(a.cmd == Command::Help);
+            CHECK(a.help_topic == gc.topic);
+        }
+    }
+
+    // Global options are stripped before the group-help detection.
+    auto with_global = TestArgs({"--lang", "en", "project", "help"}).parse();
+    CHECK(with_global.cmd == Command::Help);
+    CHECK(with_global.help_topic == HelpTopic::Project);
+
+    // Other help tails are usage errors, not a silent root help.
+    REQUIRE_THROWS_AS(TestArgs({"help", "build"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"help", "--nope"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"help", "--all", "extra"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"project", "help", "extra"}).parse(), ezmk::fatal_error);
+    // A subcommand-level --help was not added in this version.
+    REQUIRE_THROWS_AS(TestArgs({"project", "build", "--help"}).parse(), ezmk::fatal_error);
+}
+
+TEST_CASE("print_usage: 1.5.6 root help is short and keeps global options", "[cli][1.5.6]") {
+    ezmk::i18n::init("en");
+    const std::string text = capture_help_text(HelpTopic::Default);
+    CHECK(text.find("Common commands:") != std::string::npos);
+    CHECK(text.find("Global commands:") != std::string::npos);
+    CHECK(text.find("Command groups:") != std::string::npos);
+    CHECK(text.find("Global options:") != std::string::npos);
+    for (const char* s : {"ezmk build", "ezmk run", "ezmk clean", "ezmk watch", "ezmk install", "ezmk test"})
+        CHECK(text.find(s) != std::string::npos);
+    for (const char* s : {"ezmk help", "ezmk version", "project", "pkg", "repo", "workspace", "config"})
+        CHECK(text.find(s) != std::string::npos);
+    CHECK(text.find("ezmk project help") != std::string::npos);
+    CHECK(text.find("ezmk help --all") != std::string::npos);
+    CHECK(text.find("--config <file>") != std::string::npos);
+    CHECK(text.find("--no-config") != std::string::npos);
+    CHECK(text.find("--lang <tag>") != std::string::npos);
+    CHECK(text.find("--color=<mode>") != std::string::npos);
+    CHECK(text.find("always / auto / never") != std::string::npos);
+
+    // Advanced commands, scope flags and non-global flags belong to group
+    // pages / --all, not to the default root page.
+    for (const char* s : {"project export", "project new", "pkg install", "workspace scan",
+                          "config show", "--disable-cache", "--verbose", "-j, --jobs",
+                          "--profile", "--auto-update", "--stop-on-error", "--member",
+                          "--sha256"})
+        CHECK(text.find(s) == std::string::npos);
+    CHECK(text.find("Daily build:") == std::string::npos);
+    CHECK(text.find("truecolor") == std::string::npos);
+
+    ezmk::i18n::init("zh");
+    const std::string zh = capture_help_text(HelpTopic::Default);
+    CHECK(zh.find("常用命令:") != std::string::npos);
+    CHECK(zh.find("ezmk project help") != std::string::npos);
+    CHECK(zh.find("全局选项:") != std::string::npos);
+    ezmk::i18n::init("zh-TW");
+    const std::string tw = capture_help_text(HelpTopic::Default);
+    CHECK(tw.find("常用指令:") != std::string::npos);
+    ezmk::i18n::init("en");
+}
+
+TEST_CASE("print_group_usage: 1.5.6 every group lists all its commands", "[cli][1.5.6]") {
+    ezmk::i18n::init("en");
+    struct GroupPage { HelpTopic topic; const char* name; std::vector<const char*> cmds; };
+    const GroupPage pages[] = {
+        {HelpTopic::Project, "project", {"new", "build", "run", "clean", "install", "pack", "watch", "test", "cc", "export", "import"}},
+        {HelpTopic::Pkg, "pkg", {"install", "remove", "search", "info", "list", "update"}},
+        {HelpTopic::Repo, "repo", {"add", "remove", "update", "list", "info"}},
+        {HelpTopic::Workspace, "workspace", {"list", "build", "test", "watch", "clean", "scan"}},
+        {HelpTopic::Config, "config", {"show", "edit", "reset"}},
+    };
+    for (const auto& page : pages) {
+        INFO("group=" << page.name);
+        const std::string text = capture_help_text(page.topic);
+        CHECK(text.find(std::string("ezmk ") + page.name) != std::string::npos);
+        for (const char* cmd : page.cmds)
+            CHECK(text.find(std::string("ezmk ") + page.name + " " + cmd) != std::string::npos);
+        CHECK(text.find("ezmk help --all") != std::string::npos);
+        CHECK(text.find("man ezmk") != std::string::npos);
+        CHECK(text.find("ezmk help\n") == std::string::npos);
+    }
+    const auto p = capture_help_text(HelpTopic::Project);
+    CHECK(p.find("Shortcuts:") != std::string::npos);
+    CHECK(p.find("-w, --workspace") != std::string::npos);
+    const auto w = capture_help_text(HelpTopic::Workspace);
+    CHECK(w.find("--stop-on-error") != std::string::npos);
+    CHECK(w.find("--member <name>") != std::string::npos);
+    CHECK(w.find("-w") != std::string::npos);
+    const auto pk = capture_help_text(HelpTopic::Pkg);
+    CHECK(pk.find("Project scope") != std::string::npos);
+    CHECK(pk.find("--sha256 <hash>") != std::string::npos);
+    const auto cf = capture_help_text(HelpTopic::Config);
+    CHECK(cf.find("--user|--global") != std::string::npos);
+    CHECK(cf.find("--editor=<command>") != std::string::npos);
+    CHECK(cf.find("--no_backup") != std::string::npos);
+}
+
+TEST_CASE("print_usage_all: 1.5.6 complete reference retains the old help", "[cli][1.5.6]") {
+    ezmk::i18n::init("en");
+    const std::string text = capture_help_text(HelpTopic::All);
+    for (const char* s : {"project new", "project export", "project import", "pkg update",
+                          "repo info", "workspace scan", "config reset", "example",
+                          "utils", "Common options:", "Option syntax:", "truecolor", "man ezmk"})
+        CHECK(text.find(s) != std::string::npos);
+    CHECK(text.find("--disable-cache") != std::string::npos);
+    CHECK(text.find("--stop-on-error") != std::string::npos);
+    CHECK(text.find("--color=<mode>") != std::string::npos);
+}
+
+TEST_CASE("print_group_usage: 1.5.6 localized group pages", "[cli][1.5.6]") {
+    ezmk::i18n::init("zh");
+    CHECK(capture_help_text(HelpTopic::Project).find("项目与构建命令") != std::string::npos);
+    CHECK(capture_help_text(HelpTopic::Pkg).find("包管理") != std::string::npos);
+    ezmk::i18n::init("zh-TW");
+    CHECK(capture_help_text(HelpTopic::Workspace).find("工作區管理") != std::string::npos);
+    CHECK(capture_help_text(HelpTopic::Config).find("使用者與全域設定") != std::string::npos);
+    ezmk::i18n::init("en");
 }
 
 // ===================================================================

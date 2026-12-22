@@ -449,6 +449,9 @@ include_dirs = ["include", "@link:shared/include"]
 |---|---|
 | `ezmk version` / `-V` / `--version` / `v` | 显示版本信息 |
 | `ezmk help` / `-h` / `--help` / `h` | 显示使用帮助 |
+| `ezmk help --all` | 输出完整命令与选项参考 |
+
+**帮助分层（1.5.6+）：** 默认 `ezmk help` 是快捷页，只列常用命令、全局命令、命令组名和全局选项。命令组帮助使用组自己的 help 命令——例如 `ezmk project help`（另有 `ezmk pkg help`、`ezmk repo help`、`ezmk workspace help`、`ezmk config help`；同位置的 `--help`/`-h` 等价）。`ezmk help --all` 输出完整参考；`help` 后其他参数会报错。
 
 ---
 
