@@ -14,7 +14,7 @@
 | [1.99.0-dev.2](1.99.0-dev.2.md) | 配置模型与实验性开关 | `extra_lang_dir`、`custom_files`；`[future]` 节（未知项只 warning）；`[settings].auto_update_compile_command` | dev.1 | 📝 待执行 |
 | [1.99.0-dev.3](1.99.0-dev.3.md) | 默认模板与默认创建 | `[project].src_dirs`、`targets`、`link.profile.*`、`[test]` 默认框架 `ezmk`；`.gitignore`、`lib/`、`README.md` 一级标题 | dev.1、dev.2 | 📝 待执行 |
 | [1.99.0-dev.4](1.99.0-dev.4.md) | `project export` 命令组与 `build-script` | 导出子命令组；`-f posix|pwsh|win`；`win`→`.bat`、`pwsh`→`.ps1`；与 `build-package` 共用生成器 | dev.1 | 📝 待执行 |
-| [1.99.0-dev.5](1.99.0-dev.5.md) | CMake 互操作增强 | 导出字段覆盖表；导入常见声明式写法（受 `[future].cmake_import` 开关控制）；负向提示；往返/离线夹具 | dev.4、dev.2 | 📝 待执行 |
+| [1.99.0-dev.5](1.99.0-dev.5.md) | CMake 互操作增强（仅 P0） | 导出字段覆盖表；导入 P0 声明式写法（受 `[future].cmake_import` 开关控制）；负向提示；往返/离线夹具 | dev.4、dev.2 | 📝 待执行 |
 | [1.99.0-dev.6](1.99.0-dev.6.md) | vcpkg 包兼容性与依赖提示 | `[future].vcpkg`；`@vcpkg:<pkg>`（lib/want）自动 `vcpkg install`；`pkg install` 非 utils warning | dev.2 | 📝 待执行 |
 | [1.99.0-dev.7](1.99.0-dev.7.md) | 依赖检查、清理与 `example` 弃用 | vendor 更新检查；清理无引用旧实现；`example` 标为弃用并警告 | dev.1~dev.6 | 📝 待执行 |
 | [1.99.0-dev.8](1.99.0-dev.8.md) | 文档、i18n 与 dev 收口 | 文档/man/i18n/CHANGES；全量回归与索引；dev 收口 | dev.1~dev.7 | 📝 待执行 |
