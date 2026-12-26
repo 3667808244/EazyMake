@@ -15,9 +15,9 @@
 | 步 | 动作 | 验证 |
 |----|------|------|
 | 1 | **代码**：删实现/入口/回退分支；旧写法保留**显式迁移报错**（不静默失效） | 负向用例（旧写法 → 明确文案 + 非零退出码） |
-| 2 | **i18n**：删 key（`include/ezmk/i18n_keys.def` + `locale/en.json` + `locale/zh.json`；`zh-TW` 是变体、删基础键即可） | `python scripts/check_i18n.py` 三向一致（键数按实际变化） |
-| 3 | **man**：删/改相关段落；同步 `scripts/check_man_sync.py` 的**页面清单 / 白名单 / BASELINE** | `python scripts/check_man_sync.py` 通过 + `groff -man -Tutf8 -z -ww man/*.1 man/*.5` 零告警 |
-| 4 | **docs / 教程 / skill**：`docs/{en,zh}/*`、`tutorial/{en,zh}/*`、`README*.md`、`.claude/skills/*`（尤其 `ezmk-user-*`） | `bash scripts/check_docs_sync.sh`（en↔zh 文件集合）+ 人工核对措辞 |
+| 2 | **i18n**：删 key（`include/ezmk/i18n-keys.def` + `locale/en.json` + `locale/zh.json`；`zh-TW` 是变体、删基础键即可） | `python scripts/check-i18n.py` 三向一致（键数按实际变化） |
+| 3 | **man**：删/改相关段落；同步 `scripts/check-man-sync.py` 的**页面清单 / 白名单 / BASELINE** | `python scripts/check-man-sync.py` 通过 + `groff -man -Tutf8 -z -ww man/*.1 man/*.5` 零告警 |
+| 4 | **docs / 教程 / skill**：`docs/{en,zh}/*`、`tutorial/{en,zh}/*`、`README*.md`、`.claude/skills/*`（尤其 `ezmk-user-*`） | `bash scripts/check-docs-sync.sh`（en↔zh 文件集合）+ 人工核对措辞 |
 | 5 | **测试与夹具**：删/改用例、清仓库内夹具 | 全量回归零失败；断言基线按实际变化更新 |
 | 6 | **CHANGES**：2.0.0 条目给出**逐条迁移指南**（旧 → 新）；必要时更新 §API 稳定性 段 | 迁移指南与 `docs/` 措辞一致 |
 
@@ -28,10 +28,10 @@
 | 项 | 内容 |
 |----|------|
 | 现状证据 | 读取：`src/config.cpp:842`（`cfg.test.flags = extract_string_array(test->get("flags"), …)`）；使用点弃用告警：`src/build.cpp:2502-2503`（`test_flags_deprecated`）；消费：`src/build.cpp:2631`；模板注释刻意不展示：`src/config.cpp:1030-1032` |
-| 承诺 | `CHANGES.md` 1.2.0：dev.12 弃用、**2.0.0 移除**；`docs/{en,zh}/project_config.md`（en:484 / zh:413）、`tutorial/{en,zh}/dev/03-test.md`、`man/ezmk.toml.5:318-319`（"Array of strings, deprecated. Use …"）均已标注 |
+| 承诺 | `CHANGES.md` 1.2.0：dev.12 弃用、**2.0.0 移除**；`docs/{en,zh}/project-config.md`（en:484 / zh:413）、`tutorial/{en,zh}/dev/03-test.md`、`man/ezmk.toml.5:318-319`（"Array of strings, deprecated. Use …"）均已标注 |
 | 移除内容 | 字段读取 + 使用点告警 + i18n key `test_flags_deprecated`（def/en/zh；zh-TW 同步删）+ 各文档字段行 + man 字段条目 |
 | 迁移写法 | `[test].default_profile` + `[compile.profile.<name>]`；测试专属 include/链接改用 `[test].include_dirs` / `[test].link_targets` |
-| 联动 | `check_man_sync.py`：`config_keys` 基线 **55 → 54**；`ezmk.toml.5` 的 `[test]` 字段表删 `flags` 行 |
+| 联动 | `check-man-sync.py`：`config_keys` 基线 **55 → 54**；`ezmk.toml.5` 的 `[test]` 字段表删 `flags` 行 |
 | 风险 | 现配置解析**不拒绝未知键**（`ezmk.toml` 侧无 unknown-key 报错路径；只有 `[workspace]` 有 `workspace_err_unknown_key`）→ 若不新增迁移报错，老项目的 `[test].flags` 会被**静默忽略**。见 **D-09** |
 
 ### R-02 `ezmk utils cc`（CLI 入口 + 官方包内工具）
@@ -39,7 +39,7 @@
 | 项 | 内容 |
 |----|------|
 | 现状证据 | 分流：`src/main.cpp:104`（注释）、`:127-130`（弃用告警后转调 `ezmk project cc`）；i18n `utils_cc_deprecated`（def:60 / en:168 / zh:168 / zh-TW:157）；官方包内 `ezmk-official-utils/utils/cc.lua` + 其 `README.md`（1.2.0 起标 `@deprecated`） |
-| 承诺 | `CHANGES.md` 1.2.0：「`ezmk utils cc` 自本版起**弃用**（保留可用并提示转用 `ezmk project cc`，**2.0.0 移除**）」；`docs/en/cli.md:455`、`docs/zh/cli.md:377`、`docs/{en,zh}/utils.md`（en:7-11,71 / zh:7,67）、`docs/{en,zh}/glossary.md:55`、`docs/{en,zh}/project_config.md`（en:133 / zh:102）、`tutorial/{en,zh}/dev/02-utils.md`、`README_ZH.md:166` 均已标注 |
+| 承诺 | `CHANGES.md` 1.2.0：「`ezmk utils cc` 自本版起**弃用**（保留可用并提示转用 `ezmk project cc`，**2.0.0 移除**）」；`docs/en/cli.md:455`、`docs/zh/cli.md:377`、`docs/{en,zh}/utils.md`（en:7-11,71 / zh:7,67）、`docs/{en,zh}/glossary.md:55`、`docs/{en,zh}/project-config.md`（en:133 / zh:102）、`tutorial/{en,zh}/dev/02-utils.md`、`README_ZH.md:166` 均已标注 |
 | 移除内容 | `Command::Utils` 的 `cc` 分支（含转调逻辑）+ i18n key `utils_cc_deprecated`；官方包内 `cc.lua`（包版本 → 2.0.0，保留 `link.lua` / `gen-build-package.lua`） |
 | 迁移写法 | `ezmk project cc [-o <path>] [--profile <name>]`（内置命令，1.2.0 起即为正式入口） |
 | 联动 | **仓库内夹具** `pkg/ezmk-cc/`（被跟踪的 2 个文件：`ezmk.toml` + `utils/cc.lua`）与 `test/test_integration.cpp:256-302` 的使用例；`test/test_utils_perms.cpp:23` 仅把它当**路径字符串**（无 I/O，无需改，但可顺手更名）；`ezmk-official-utils` 打包与分发材料（若提及） |
@@ -50,10 +50,10 @@
 | 项 | 内容 |
 |----|------|
 | 现状证据 | lockfile：`src/lockfile.cpp` 的 `load()` 双读（`ezmk.lock.json` 优先 → 旧 `ezmk.lock` TOML 回退）+ `save()` 写新删旧；注册表：`src/repo.cpp` 的 `load_repo_list()` / `save_repo_list()` 同构（`list.json` ↔ 旧 `list.toml`，三作用域） |
-| 承诺 | [`../1.4.x/1.4.5.md`](../1.4.x/1.4.5.md) §3.12：本回退**仅为兼容存量文件**而存在；1.4.5 的文档（`CHANGES.md` / `docs/{en,zh}/project_config.md`）明写"旧格式可读、首次写入自动迁移"，并**未承诺永久读取** |
+| 承诺 | [`../1.4.x/1.4.5.md`](../1.4.x/1.4.5.md) §3.12：本回退**仅为兼容存量文件**而存在；1.4.5 的文档（`CHANGES.md` / `docs/{en,zh}/project-config.md`）明写"旧格式可读、首次写入自动迁移"，并**未承诺永久读取** |
 | 移除内容 | 两条旧格式解析路径（`toml::parse_file` 调用 + 旧字段读取）+ 旧路径查询（`lockfile::legacy_lockfile_path()` / `repo::legacy_repo_list_path()`）+ 双文件共存的陈旧警告 + 相关 i18n 键（`lock_legacy_detected` / `lock_legacy_stale` / `repo_list_legacy_detected`；`lock_migrated` / `repo_list_migrated` 随之失去意义）+ 迁移文案 |
 | 迁移写法 | 无需手动迁移：任何一次 1.4.5+ 的 `pkg install` / `repo add|remove|update` 已自动把文件改写为新名。2.0.0 起旧文件应给**明确迁移报错**（"检测到旧格式 …，请用 1.4.5+ 先迁移"），而不是静默当作"无 lockfile"（后者在 `deterministic = true` 下会退化成难懂的"缺少 lockfile"） |
-| 联动 | `check_i18n.py`（删键 → 键数回落）；`docs/{en,zh}/project_config.md` + `repo.md` + `tutorial/{en,zh}/packages/02-version-lockfile.md` 的"旧格式仍可读"表述；`test_lockfile.cpp` / `test_repo.cpp` 的旧 TOML 夹具（**注意**：`test_integration.cpp:938-941` 的旧 TOML 夹具是 1.4.5 双读路径的覆盖，删除回退时必须一并改写为负向用例） |
+| 联动 | `check-i18n.py`（删键 → 键数回落）；`docs/{en,zh}/project-config.md` + `repo.md` + `tutorial/{en,zh}/packages/02-version-lockfile.md` 的"旧格式仍可读"表述；`test_lockfile.cpp` / `test_repo.cpp` 的旧 TOML 夹具（**注意**：`test_integration.cpp:938-941` 的旧 TOML 夹具是 1.4.5 双读路径的覆盖，删除回退时必须一并改写为负向用例） |
 | 风险 | 用户在 1.4.5~1.5.x 期间生成的旧格式文件（例如长期未 `pkg install` 的项目）在 2.0.0 后会被拒读 → 必须以**明确报错 + 迁移指引**落地（见「单条移除的执行清单」第 1 步），并保证 1.4.5 的自动迁移在 2.0.0 之前有足够长的生效窗口 |
 
 ### R-04 `repo::list_toml_path()` 公共别名（1.4.5 新增）
@@ -76,7 +76,7 @@
 | 移除内容 | `parse_link()` 的旧键分支 + 双键警告 + i18n key `link_system_target_deprecated` + man 旧别名段落 + 兼容测试 |
 | 迁移写法 | `[link]
 targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
-| 联动 | `src/config.cpp`；`man/ezmk.toml.5`；相关 docs/教程/示例；`test/test_config.cpp` 旧键用例；`check_i18n.py` 键数回落 |
+| 联动 | `src/config.cpp`；`man/ezmk.toml.5`；相关 docs/教程/示例；`test/test_config.cpp` 旧键用例；`check-i18n.py` 键数回落 |
 | 风险 | 存量项目若长期不迁移，2.0.0 后旧键会被拒绝（按 D-09 的 fail-fast 策略给迁移报错）；1.5.1 的警告窗口需覆盖整个 1.5.x |
 
 ## 3 需在 2.0.0 计划中拍板的决策项
@@ -85,7 +85,7 @@ targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
 
 | # | 项 | 现状证据 | 选项 | 倾向 |
 |---|----|----------|------|------|
-| D-01 | lockfile `sha256` 旧别名（`lib_sha256` 的别名，1.4.2 起双写） | `src/lockfile.cpp:68,135`；`src/pkg.cpp:1618`；`docs/{en,zh}/project_config.md:290-292 / 244-246` | a) **写出停用、读取保留**（lockfile `version` 仍 1）<br>b) 读写全删 + `version` → 2（彻底） | **a**：读取兼容成本低，且 `--locked` 场景可能仍在消费旧文件；`version` 升 2 留到"字段结构真变"时 |
+| D-01 | lockfile `sha256` 旧别名（`lib_sha256` 的别名，1.4.2 起双写） | `src/lockfile.cpp:68,135`；`src/pkg.cpp:1618`；`docs/{en,zh}/project-config.md:290-292 / 244-246` | a) **写出停用、读取保留**（lockfile `version` 仍 1）<br>b) 读写全删 + `version` → 2（彻底） | **a**：读取兼容成本低，且 `--locked` 场景可能仍在消费旧文件；`version` 升 2 留到"字段结构真变"时 |
 | D-02 | `[compile].include_dir`（单数旧键） | 回退读取：`src/config.cpp:594`；`man/ezmk.toml.5:176`（"old singular form"） | a) 删回退（旧项目需改键名）<br>b) 保留 | **a**（与 D-09 的 fail-fast 一起，给出明确迁移报错） |
 | D-03 | `-V` 兼容别名 | `src/cli.cpp:584`（"`-V` kept for backward compatibility"） | a) 删（只留 `-v` / `--version`）<br>b) 保留 | **a**：CLI 面越小越好，且 `-V` 与 `-v` 大小写易误触 |
 | D-04 | `util::run_executable(int)` 旧重载 | `src/util.cpp:1364`（"int overload (backward compat) forwards to the RunOptions version"）；位于 **public header** `include/ezmk/util.hpp` | a) 删（属公共 API 破坏，正好落在 2.0.0）<br>b) 保留 | **a**：内部无调用方即删；2.0.0 是唯一合法窗口 |
@@ -110,9 +110,9 @@ targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
 
 | 面 | 文件 / 工具 | 备注 |
 |----|-------------|------|
-| i18n | `include/ezmk/i18n_keys.def`、`locale/en.json`、`locale/zh.json`（`zh-TW` 变体无需改） | `python scripts/check_i18n.py` 会强制三向一致 |
-| man | `man/ezmk.1`、`man/ezmk.toml.5`（+ 其余两页若提及）、`scripts/check_man_sync.py` | 脚本内 `MAN_PAGES` / `EXTRA_LONG_OK` / `EXTRA_SHORT_OK` / `ENV_*` / `CONFIG_KEY_EXTRA_OK` / `WORKSPACE_KEY_EXTRA_OK` / **BASELINE** 均需按新规模更新；`groff -z -ww` 必须零告警 |
-| docs | `docs/{en,zh}/{cli,config_file,utils,glossary,pkg,…}.md` | en/zh 必须同名同集合（`check_docs_sync.sh`） |
+| i18n | `include/ezmk/i18n-keys.def`、`locale/en.json`、`locale/zh.json`（`zh-TW` 变体无需改） | `python scripts/check-i18n.py` 会强制三向一致 |
+| man | `man/ezmk.1`、`man/ezmk.toml.5`（+ 其余两页若提及）、`scripts/check-man-sync.py` | 脚本内 `MAN_PAGES` / `EXTRA_LONG_OK` / `EXTRA_SHORT_OK` / `ENV_*` / `CONFIG_KEY_EXTRA_OK` / `WORKSPACE_KEY_EXTRA_OK` / **BASELINE** 均需按新规模更新；`groff -z -ww` 必须零告警 |
+| docs | `docs/{en,zh}/{cli,config_file,utils,glossary,pkg,…}.md` | en/zh 必须同名同集合（`check-docs-sync.sh`） |
 | 教程 | `tutorial/{en,zh}/**` | 同上 |
 | 顶层文档 | `README.md`、`README_ZH.md`、`CHANGES.md`、`CLAUDE.md` | README 速览与 CLAUDE 的"快速参考"若列旧写法需改 |
 | skills | `.claude/skills/*`（尤其 `ezmk-codebase` 的 CLI/配置面、`ezmk-user-*`） | 与 `docs/` 同步；`CLAUDE.md` 的 skill 表若受影响也改 |
@@ -122,10 +122,10 @@ targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
 ## 6 验收清单（2.0.0 发布前逐条勾）
 
 - [ ] 被删符号在仓库内**零残留**（建议 grep 模式：`utils cc`、`test_flags_deprecated`、`cfg.test.flags`、`include_dir`（单数）、`run_executable(int)`、`sharedir`、`"sha256"`（lockfile 别名，视 D-01 结论）、`list_toml_path`、`legacy_lockfile_path`、`legacy_repo_list_path`、`ezmk.lock"`（旧文件名，排除 `ezmk.lock.json`）、`list.toml`）
-- [ ] `python scripts/check_i18n.py` 通过（键数变化已在脚本输出中体现）
-- [ ] `python scripts/check_man_sync.py` 通过（**BASELINE 已按新规模更新**，非"把脚本改松"）
+- [ ] `python scripts/check-i18n.py` 通过（键数变化已在脚本输出中体现）
+- [ ] `python scripts/check-man-sync.py` 通过（**BASELINE 已按新规模更新**，非"把脚本改松"）
 - [ ] `groff -man -Tutf8 -z -ww man/*.1 man/*.5` 零告警
-- [ ] `bash scripts/check_docs_sync.sh` 通过（en↔zh 集合一致）
+- [ ] `bash scripts/check-docs-sync.sh` 通过（en↔zh 集合一致）
 - [ ] 全量回归零失败，且**负向用例**覆盖：旧写法 → 明确报错/迁移提示（非静默失效）
 - [ ] `CHANGES.md` 2.0.0 条目含**逐条迁移指南**；§API 稳定性 段更新（哪些承诺已兑现在本版）
 - [ ] `docs/{en,zh}` 与 `tutorial/{en,zh}` 除"弃用 → 已移除"对照表外无旧写法残留
@@ -135,7 +135,7 @@ targets = [...]`；旧键在 1.5.x 仍可用，但每次解析 warn |
 
 - 1.4.x（含 1.4.4、1.4.5）**不放宽、不移除**任何弃用面，也不删除本节登记的垫片。
 - **1.4.5 的方向是"新增"回退**（R-03 旧格式读取、R-04 `list_toml_path()` 别名）——与"不移除垫片"同向，不构成提前破坏 1.x 兼容；它们与本节其余条目一样，只在 2.0.0 被清理。
-- **联动红灯是设计意图**：删 `[test].flags` / `ezmk utils cc` 会让 `check_man_sync.py` 与 `check_i18n.py` 立刻失败——2.0.0 计划必须把"同步 man / i18n / 测试夹具 / 文档"写成显式交付项，而不是事后补。
+- **联动红灯是设计意图**：删 `[test].flags` / `ezmk utils cc` 会让 `check-man-sync.py` 与 `check-i18n.py` 立刻失败——2.0.0 计划必须把"同步 man / i18n / 测试夹具 / 文档"写成显式交付项，而不是事后补。
 - 若 2.0.0 采用 D-09(a)（移除键 fail-fast），1.4.x 期间**不要**提前引入该报错（否则等于提前破坏 1.x 兼容）。
 
 ## 8 影响面速览（用户视角）

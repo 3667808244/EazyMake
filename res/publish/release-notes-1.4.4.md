@@ -21,7 +21,7 @@
 
 ### 已知限制
 
-- `locale/zh-TW.json` 的未译键按变体继承（既定设计）；`[install].sharedir`（解析但不生效）与 2.0.0 弃用面、兼容垫片留待后续 —— 见 `plans/2.0.x/REMOVALS.md`。
+- `locale/zh-TW.json` 的未译键按变体继承（既定设计）；`[install].sharedir`（解析但不生效）与 2.0.0 弃用面、兼容垫片留待后续 —— 见 `plans/2.0.x/removals.md`。
 - `test_file_watcher.cpp` 的环境相关 SKIP 与 `test_workspace.cpp` 的 Catch2 运行期 `WARN` 为刻意保留。
 
 **安装**：`install.sh`（Linux/macOS）、`install.ps1`（Windows）、`winget install EazyMake.EazyMake`、`brew install 3667808244/eazymake/ezmk`、`publish/arch/PKGBUILD`（Arch/MSYS2）。

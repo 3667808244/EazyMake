@@ -29,7 +29,7 @@ EazyMake 的内部生成物从此只用两种格式：**人写的配置是 TOML�
 
 ### 文档
 
-`docs/{en,zh}` 7 个文件（`config_file.md` 的 Lockfile 小节整块换成 JSON 示例 + 迁移/降级说明、`repo.md` 注册表 JSON 示例 + 迁移说明、`cli.md`、`technical.md`、`glossary.md`、`pkg.md`、`package_authoring.md`）、教程 Pkg 02、`README.md` / `README_ZH.md`、man 2 页、`.claude/skills` 5 个文件。
+`docs/{en,zh}` 7 个文件（`config_file.md` 的 Lockfile 小节整块换成 JSON 示例 + 迁移/降级说明、`repo.md` 注册表 JSON 示例 + 迁移说明、`cli.md`、`technical.md`、`glossary.md`、`pkg.md`、`package-authoring.md`）、教程 Pkg 02、`README.md` / `README_ZH.md`、man 2 页、`.claude/skills` 5 个文件。
 
 **测试**：全量 **1113 用例 / 6491 断言零失败**（基线 1099/6349），其中包含**双格式对拍**用例（同值的 TOML 与 JSON 文本逐字段相等）与确定性签名用例。
 

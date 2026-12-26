@@ -87,7 +87,7 @@ void generate_compile_db(const ::ezmk::common::build::CompileInput& cin,
     fs::path out = output_path.empty() ? root / "compile_commands.json" : output_path;
 
     if (cin.sources.empty()) {
-        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::compile_db_no_sources);
+        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::CompileDbNoSources);
         return;
     }
 
@@ -136,7 +136,7 @@ void generate_compile_db(const ::ezmk::common::build::CompileInput& cin,
     // removes the temp on failure — this used to leave compile_commands.json.tmp
     // behind whenever the destination already existed.
     if (!::ezmk::common::atomic_write_text(out, json))
-        ::ezmk::common::fatal(::ezmk::common::i18n::I18nKey::compile_db_write_failed,
+        ::ezmk::common::fatal(::ezmk::common::i18n::I18nKey::CompileDbWriteFailed,
                     {{"path", out.string()}});
 }
 
@@ -151,7 +151,7 @@ void generate_compile_db_entry(const std::string& output_path,
                                const std::string& profile) {
     auto proj_root = ezmk::common::locate_project_root(std::filesystem::current_path());
     if (!proj_root.has_value()) {
-        ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_not_found_upward));
+        ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigNotFoundUpward));
     }
     auto cfg = ezmk::config::parse_config((*proj_root / "ezmk.toml").string());
     ezmk::common::cli::BuildOptions opts;

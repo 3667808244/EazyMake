@@ -1,7 +1,7 @@
 # EazyMake 示例
 
 本目录是 `ezmk example` 内置示例的**单一事实源**：构建 EazyMake 时，
-`scripts/embed_examples.py` 会把这些文件嵌入二进制，用户 `ezmk example <name>`
+`scripts/embed-examples.py` 会把这些文件嵌入二进制，用户 `ezmk example <name>`
 即可生成到当前目录（离线可用、与版本同源）。
 
 ```bash

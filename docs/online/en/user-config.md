@@ -1,6 +1,6 @@
 # User-level config `config.toml`
 
-> Project-level config (`ezmk.toml`) lives in [project_config.md](project_config.md); the global level is documented in [global_config.md](global_config.md).
+> Project-level config (`ezmk.toml`) lives in [project-config.md](project-config.md); the global level is documented in [global-config.md](global-config.md).
 
 The user-level file affects only the current user and is the middle layer of `global < user < project`. If it does not exist, behaviour is unchanged.
 

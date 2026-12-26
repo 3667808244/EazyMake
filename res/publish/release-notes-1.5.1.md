@@ -18,7 +18,7 @@
 
 ### 兼容性
 
-- `[link].system_target` 在 1.5.x 仍可用；2.0.0 移除（见 `plans/2.0.x/REMOVALS.md` R-05）。
+- `[link].system_target` 在 1.5.x 仍可用；2.0.0 移除（见 `plans/2.0.x/removals.md` R-05）。
 - 不设置 `ci_mode` / `EZMK_CI_MODE` 时行为与 1.5.0 完全一致。
 - 配置/env/CLI 公共 API 无破坏性变更。
 

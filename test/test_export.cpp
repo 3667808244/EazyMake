@@ -435,7 +435,7 @@ TEST_CASE("export cmake: refuses overwrite without --overwrite", "[export]") {
     TempDir tmp;
     auto cfg = make_exe_config();
     { std::ofstream(tmp.path / "CMakeLists.txt") << "old\n"; }
-    REQUIRE_THROWS_AS(export_cmake(cfg, tmp.path, ExportOptions{}), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(export_cmake(cfg, tmp.path, ExportOptions{}), ezmk::defines::FatalError);
 }
 
 TEST_CASE("export cmake: --overwrite replaces existing file", "[export]") {
@@ -553,7 +553,7 @@ TEST_CASE("export vscode: unknown profile is fatal", "[export][1.4.0-dev.1]") {
     ExportOptions opts;
     opts.profile = "nope";
     REQUIRE_THROWS_AS(build_vscode_files(cfg, fs::current_path(), opts),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
 }
 
 // ---- settings.json ----
@@ -629,7 +629,7 @@ TEST_CASE("export vscode: refuses overwrite without --overwrite", "[export][1.4.
     { std::ofstream(tmp.path / ".vscode" / "launch.json") << "old\n"; }
     auto cfg = make_exe_config();
     REQUIRE_THROWS_AS(export_vscode(cfg, tmp.path, ExportOptions{}),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
 }
 
 TEST_CASE("export vscode: --overwrite writes the full trio", "[export][1.4.0-dev.1]") {

@@ -300,12 +300,12 @@ static void check_std_compat(const std::string& pkg_name,
     };
 
     if (ctx.strict) {
-        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_fatal_std_mismatch,
+        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgFatalStdMismatch,
                                     args));
     }
     ezmk::common::warn(ezmk::common::i18n::fmt(
-        precompiled ? ezmk::common::i18n::I18nKey::pkg_warn_std_mismatch_precompiled
-                    : ezmk::common::i18n::I18nKey::pkg_warn_std_mismatch,
+        precompiled ? ezmk::common::i18n::I18nKey::PkgWarnStdMismatchPrecompiled
+                    : ezmk::common::i18n::I18nKey::PkgWarnStdMismatch,
         args));
 }
 
@@ -356,12 +356,12 @@ static bool confirm(std::string_view msg, bool assume_yes = false) {
     // confirmation and is still honored (1.5.2 adds the trust-level gate).
     if (!assume_yes &&
         config::runtime_config().settings.ci_mode != config::CiMode::Off) {
-        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ci_prompt_denied,
+        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CiPromptDenied,
                                     {{"msg", std::string(msg)}}));
         return false;
     }
     if (assume_yes) {
-        ezmk::common::info(std::string(msg) + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::auto_yes));
+        ezmk::common::info(std::string(msg) + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::AutoYes));
         return true;
     }
     std::cerr << "[ezmk] " << msg << " [y/N] ";
@@ -376,16 +376,16 @@ static bool confirm(std::string_view msg, bool assume_yes = false) {
 // 返回 false 表示用户取消，install 应中止且不发起下载。
 bool url_integrity_confirm(const std::string& url, bool has_sha256, bool assume_yes) {
     if (!has_sha256) {
-        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::url_no_sha256_confirm));
-        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::url_no_sha256_confirm), assume_yes)) {
+        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::UrlNoSha256Confirm));
+        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::UrlNoSha256Confirm), assume_yes)) {
             return false;
         }
     }
     std::string lower_url = url;
     for (auto& c : lower_url) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (lower_url.rfind("http://", 0) == 0) {
-        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::url_http_confirm));
-        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::url_http_confirm), assume_yes)) {
+        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::UrlHttpConfirm));
+        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::UrlHttpConfirm), assume_yes)) {
             return false;
         }
     }
@@ -430,7 +430,7 @@ TrustGateResult repo_trust_gate(repo::TrustLevel level, const std::string& pkg,
     const bool ci = config::runtime_config().settings.ci_mode != config::CiMode::Off;
     const std::string level_name(repo::trust_level_name(level));
     auto deny_ci = [&]() {
-        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_trust_denied_ci,
+        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgTrustDeniedCi,
                                     {{"pkg", pkg}, {"repo", repo_name},
                                      {"level", level_name}}));
     };
@@ -440,13 +440,13 @@ TrustGateResult repo_trust_gate(repo::TrustLevel level, const std::string& pkg,
         return {true, false, level == repo::TrustLevel::Full};
     }
     if (action == RepoTrustAction::Deny) deny_ci();
-    std::string msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_trust_confirm,
+    std::string msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgTrustConfirm,
                                       {{"pkg", pkg}, {"repo", repo_name},
                                        {"level", level_name}});
     // -y must not bypass a No-trust repo; for Normal it is an explicit consent.
     const bool assume = (level == repo::TrustLevel::No) ? false : assume_yes;
     if (!confirm(msg, assume)) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
         return {false, true, false};
     }
     return {true, true, false};
@@ -493,33 +493,33 @@ static bool run_install_script(const fs::path& script, const fs::path& cwd,
                                 const InstallHookContext& hook_ctx) {
     std::string desc = std::string(label) + " " + script.filename().string();
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::found_script, {{"label", desc}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::FoundScript, {{"label", desc}});
 
     if (is_lua) {
         // 0.9.9: Lua scripts run in a restricted sandbox (file-loading and
         // introspection functions unavailable), but the ezmk.* API still runs
         // with the current user's permissions — hence the confirmation below.
-        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::exec_question,
+        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ExecQuestion,
                                       {{"label", desc}}), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::skipping, {{"label", desc}});
+            ezmk::common::info(ezmk::common::i18n::I18nKey::Skipping, {{"label", desc}});
             return true;
         }
 
-        ezmk::common::info(ezmk::common::i18n::I18nKey::running_script, {{"label", desc}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::RunningScript, {{"label", desc}});
         int rc = ezmk::lua_rt::run_install_hook_script(ezmk::lua_rt::state(), script,
                                                      hook_ctx.pkg_name, hook_ctx.pkg_root,
                                                      hook_ctx.install_path, hook_ctx.scope);
         if (rc != 0) {
             std::string code_str = std::to_string(rc);
-            std::string err_msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::script_failed,
+            std::string err_msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ScriptFailed,
                                                    {{"label", std::string(label)},
                                                     {"code", code_str}});
-            if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::confirm_continue,
+            if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfirmContinue,
                                           {{"msg", err_msg}}), assume_yes)) {
                 return false;
             }
         } else {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::script_completed,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::ScriptCompleted,
                        {{"label", std::string(label)}});
         }
         return true;
@@ -535,23 +535,23 @@ static bool run_install_script(const fs::path& script, const fs::path& cwd,
         ezmk::common::open_in_editor(script);
     }
 
-    if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::exec_question, {{"label", desc}}), assume_yes)) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::skipping, {{"label", desc}});
+    if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ExecQuestion, {{"label", desc}}), assume_yes)) {
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Skipping, {{"label", desc}});
         return true; // skip but continue
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::running_script, {{"label", desc}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::RunningScript, {{"label", desc}});
     auto res = ezmk::common::run_script(script, cwd);
     if (res.exit_code != 0) {
         std::string code_str = std::to_string(res.exit_code);
-        std::string err_msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::script_failed,
+        std::string err_msg = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ScriptFailed,
                                                {{"label", std::string(label)}, {"code", code_str}});
         if (!res.err.empty()) ezmk::common::error(res.err);
-        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::confirm_continue, {{"msg", err_msg}}), assume_yes)) {
+        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfirmContinue, {{"msg", err_msg}}), assume_yes)) {
             return false; // abort
         }
     } else {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::script_completed, {{"label", std::string(label)}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ScriptCompleted, {{"label", std::string(label)}});
     }
     return true;
 }
@@ -878,7 +878,7 @@ fs::path select_precompiled_variant(const fs::path& lib_dir,
         if (strict) {
             std::sort(available.begin(), available.end());
             ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::precompiled_strict_mismatch,
+                ezmk::common::i18n::I18nKey::PrecompiledStrictMismatch,
                 {{"pkg", pkg_name},
                  {"toolchain", compiler_tag},
                  {"fallback", best.filename},
@@ -886,7 +886,7 @@ fs::path select_precompiled_variant(const fs::path& lib_dir,
         }
         std::sort(available.begin(), available.end());
         ezmk::common::warn(ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::precompiled_toolchain_fallback_warn,
+            ezmk::common::i18n::I18nKey::PrecompiledToolchainFallbackWarn,
             {{"pkg", pkg_name},
              {"toolchain", compiler_tag},
              {"fallback", best.filename},
@@ -1194,7 +1194,7 @@ std::vector<fs::path> resolve_dependency_order(const std::vector<fs::path>& pkg_
     }
 
     if (sorted.size() != pkg_dirs.size()) {
-        throw std::runtime_error(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::circular_dep));
+        throw std::runtime_error(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::CircularDep));
     }
 
     return sorted;
@@ -1236,7 +1236,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
         if (!run_install_script(preinstall_script, pkg_root,
                                 assume_yes, "preinstall", is_lua,
                                 hook_ctx)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled_user,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelledUser,
                        {{"hook", "preinstall"}});
             if (!stage.empty()) ezmk::common::remove_all(stage);
             return InstallOutcome::Cancelled;
@@ -1250,9 +1250,9 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
     // fully staged (see the transactional copy below).
     fs::path install_path = dest_dir / pkg_name;
     if (ezmk::common::file_exists(install_path)) {
-        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::overwrite_confirm,
+        if (!confirm(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::OverwriteConfirm,
                      {{"pkg", pkg_name}, {"path", install_path.string()}}), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             if (!stage.empty()) ezmk::common::remove_all(stage);
             return InstallOutcome::Cancelled;
         }
@@ -1279,7 +1279,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                 cur_dir = dest_dir / cur;
                 if (!ezmk::common::file_exists(cur_dir)) {
                     throw std::runtime_error(
-                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::missing_dep,
+                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::MissingDep,
                                         {{"dep", cur}}));
                 }
             }
@@ -1300,7 +1300,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                             if (!satisfies_version_constraint(dep_cfg.project.version,
                                                               dep.constraint)) {
                                 throw std::runtime_error(
-                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                                                     {{"pkg", dep.name},
                                                      {"constraint", dep.constraint.version},
                                                      {"available", dep_cfg.project.version}}));
@@ -1310,7 +1310,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                     } else {
                         if (!auto_install_enabled(cur_cfg)) {
                             throw std::runtime_error(
-                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::missing_dep,
+                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::MissingDep,
                                                 {{"dep", dep.name}}));
                         }
                         // 1.1.0-dev.7: Auto-install hard dependency from registered repos
@@ -1368,7 +1368,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                                                 dep.constraint)) {
                                             throw std::runtime_error(
                                                 ezmk::common::i18n::fmt(
-                                                    ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+                                                    ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                                                     {{"pkg", dep.name},
                                                      {"constraint", dep.constraint.version},
                                                      {"available", dep_cfg.project.version}}));
@@ -1384,7 +1384,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                             }
                         }
                         throw std::runtime_error(
-                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::missing_dep,
+                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::MissingDep,
                                             {{"dep", dep.name}}));
                     }
                 }
@@ -1404,7 +1404,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                                 if (!satisfies_version_constraint(dep_cfg.project.version,
                                                                   dep.constraint)) {
                                     ezmk::common::warn(ezmk::common::i18n::fmt(
-                                        ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+                                        ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                                         {{"pkg", dep.name},
                                          {"constraint", dep.constraint.version},
                                          {"available", dep_cfg.project.version}}));
@@ -1431,19 +1431,19 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                             config::runtime_config().settings.ci_mode !=
                                 config::CiMode::Off) {
                             ezmk::common::error(ezmk::common::i18n::fmt(
-                                ezmk::common::i18n::I18nKey::ci_prompt_denied,
+                                ezmk::common::i18n::I18nKey::CiPromptDenied,
                                 {{"msg", std::string(cur) + " -> " + dep.name}}));
                             choice = 'd';
                         }
                         if (choice == 0) {
                             // Print header on first prompt
                             if (!want_header_printed) {
-                                ezmk::common::info(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::want_prompt_title));
+                                ezmk::common::info(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::WantPromptTitle));
                                 want_header_printed = true;
                             }
-                            ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::want_prompt_item,
+                            ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::WantPromptItem,
                                 {{"pkg", cur}, {"dep", dep.name}}));
-                            std::cerr << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::want_prompt_options);
+                            std::cerr << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::WantPromptOptions);
                             std::string line;
                             if (std::getline(std::cin, line)) {
                                 if (!line.empty()) choice = static_cast<char>(std::tolower(line[0]));
@@ -1464,7 +1464,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                             if (!search.archive_path.empty() &&
                                 ezmk::common::file_exists(search.archive_path)) {
                                 ezmk::common::info(ezmk::common::i18n::fmt(
-                                    ezmk::common::i18n::I18nKey::want_auto_installing,
+                                    ezmk::common::i18n::I18nKey::WantAutoInstalling,
                                     {{"dep", dep.name}}));
                                 try {
                                     install(dep.name, scope, search.sha256,
@@ -1491,7 +1491,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
     }
 
     // Dependency ordering + compilation
-    ezmk::common::info(ezmk::common::i18n::I18nKey::resolving_deps);
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ResolvingDeps);
     auto order = resolve_dependency_order(all_pkgs);
 
     // Build name → dir map for resolving dependency include paths
@@ -1527,14 +1527,14 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
         }
         // 0.9.7+: skip compilation for header-only packages
         if (cfg.project.header_only) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::installing_header_only,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallingHeaderOnly,
                        {{"name", cfg.project.name}});
             continue;
         }
         // 0.9.7+: skip compilation for precompiled packages
         if (cfg.project.precompiled) {
             compile_package(dir, {}, tc);  // validates & returns lib/*.a path
-            ezmk::common::info(ezmk::common::i18n::I18nKey::installing_precompiled,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallingPrecompiled,
                        {{"name", cfg.project.name}});
             continue;
         }
@@ -1552,7 +1552,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
                 dep_includes.push_back(it->second / "include");
             }
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::compiling_pkg,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::CompilingPkg,
                    {{"name", cfg.project.name}});
         compile_package(dir, dep_includes, tc);
     }
@@ -1563,7 +1563,7 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
     // old install was deleted before staging, so any failure left the
     // package uninstalled with no recovery.
     fs::create_directories(dest_dir);
-    ezmk::common::info(ezmk::common::i18n::I18nKey::installing_to, {{"path", install_path.string()}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::InstallingTo, {{"path", install_path.string()}});
     // 1.2.0-dev.11: copy-then-swap transaction. The new install is staged at
     // <name>.new while the old version stays at install_path for the whole
     // copy window — a crash mid-copy leaves the old version intact (previously
@@ -1636,13 +1636,13 @@ static InstallOutcome process_installed_pkg(const fs::path& pkg_root,
         if (!run_install_script(postinstall_script, install_path,
                                 assume_yes, "postinstall", is_lua,
                                 hook_ctx)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled_user,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelledUser,
                        {{"hook", "postinstall"}});
             // Installation files are already in place; leave them
         }
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::installed, {{"pkg", pkg_name}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::Installed, {{"pkg", pkg_name}});
     return InstallOutcome::Ok;
 }
 
@@ -1797,15 +1797,15 @@ static void maybe_write_lockfile(ezmk::common::cli::Scope scope, bool no_lock,
 static InstallOutcome install_from_directory(const fs::path& dir, ezmk::common::cli::Scope scope,
                                              bool assume_yes, bool no_lock,
                                              bool locked) {
-    ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_install_from_dir, {{"dir", dir.string()}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::PkgInstallFromDir, {{"dir", dir.string()}});
 
     auto tc = ezmk::common::build::detect_toolchain();
     fs::path dest_dir = pkg_install_dir(scope);
 
     // Safety: global install confirmation (same as archive installs)
     if (scope == ezmk::common::cli::Scope::Global) {
-        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::global_confirm), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::GlobalConfirm), assume_yes)) {
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             return InstallOutcome::Cancelled;
         }
     }
@@ -1842,22 +1842,22 @@ static InstallOutcome install_git_source(const std::string& source_url,
     std::string lower_url = source_url;
     for (auto& c : lower_url) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     if (lower_url.rfind("git://", 0) == 0) {
-        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_git_plain_confirm));
-        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_git_plain_confirm), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+        ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgGitPlainConfirm));
+        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgGitPlainConfirm), assume_yes)) {
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             return InstallOutcome::Cancelled;
         }
     }
 
     if (!ezmk::common::git_available()) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::pkg_git_not_available);
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::PkgGitNotAvailable);
     }
 
     // 1.5.0-dev.12 (A-05): private temp clone dir (mkdtemp/0700 on POSIX)
     // instead of a predictable name under the shared temp directory.
     fs::path clone_dir = ezmk::common::make_temp_dir("ezmk_git_");
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_git_cloning, {{"url", source_url}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::PkgGitCloning, {{"url", source_url}});
 
     // Clone. Shallow by default (design: branches/tags AND the remote's
     // default branch all clone with --depth 1 — fastest path); only commit-SHA
@@ -1886,7 +1886,7 @@ static InstallOutcome install_git_source(const std::string& source_url,
         if (expected_commit) {
             // The pinned commit could not be reproduced (force-push drift).
             ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::lock_commit_mismatch,
+                ezmk::common::i18n::I18nKey::LockCommitMismatch,
                 {{"expected", *expected_commit}, {"actual", "(unreachable)"}}));
         }
         ezmk::common::fatal(std::string("failed to clone git repository: ") + source_url);
@@ -1903,7 +1903,7 @@ static InstallOutcome install_git_source(const std::string& source_url,
         // otherwise the branch/tag was force-pushed or moved since the lockfile.
         if (expected_commit && head != *expected_commit) {
             throw std::runtime_error(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::lock_commit_mismatch,
+                ezmk::common::i18n::I18nKey::LockCommitMismatch,
                 {{"expected", *expected_commit}, {"actual", head}}));
         }
         // The clone's .git metadata must not ride into the installed package.
@@ -1987,11 +1987,11 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
                             .value_or(fs::current_path());
         auto lf = ezmk::common::build::load(proj_root);
         if (!lf.has_value()) {
-            ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::lock_locked_missing));
+            ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::LockLockedMissing));
         }
         if (ezmk::common::build::depends_changed(
                 config::parse_config((proj_root / "ezmk.toml").string()), *lf)) {
-            ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::lock_locked_depends_mismatch));
+            ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::LockLockedDependsMismatch));
         }
         // Find the package in the lockfile (by bare name; the CLI passes the
         // package name, not a constraint, in --locked mode). For git sources
@@ -2037,7 +2037,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         }
         if (!found || (locked_git_url.empty() && locked_version.empty())) {
             ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::lock_locked_pkg_not_in_lockfile,
+                ezmk::common::i18n::I18nKey::LockLockedPkgNotInLockfile,
                 {{"pkg", pkg_name}}));
         }
         // --locked never rewrites the lockfile (it is the source of truth).
@@ -2062,11 +2062,11 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         // local directory that happens to share the package name.
         if (locked && locked_source != "local") {
             ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::lock_locked_source_mismatch,
+                ezmk::common::i18n::I18nKey::LockLockedSourceMismatch,
                 {{"pkg", pkg_file}, {"source", locked_source}}));
         }
         if (!expected_sha256.empty()) {
-            ezmk::common::warn(ezmk::common::i18n::I18nKey::pkg_sha256_skipped_dir);
+            ezmk::common::warn(ezmk::common::i18n::I18nKey::PkgSha256SkippedDir);
         }
         return finish(install_from_directory(input, scope, assume_yes, no_lock,
                                               locked));
@@ -2077,7 +2077,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
     // commit and refuse on drift (lock_commit_mismatch).
     if (!locked_git_url.empty()) {
         if (!expected_sha256.empty()) {
-            ezmk::common::warn(ezmk::common::i18n::I18nKey::pkg_git_sha256_skipped);
+            ezmk::common::warn(ezmk::common::i18n::I18nKey::PkgGitSha256Skipped);
         }
         return finish(install_git_source(locked_git_url, locked_git_commit, scope,
                                          assume_yes, no_lock, locked,
@@ -2093,7 +2093,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         // A git source is pinned by its commit SHA — an explicit --sha256 has
         // no archive to verify (skip notice, mirroring directory installs).
         if (!expected_sha256.empty()) {
-            ezmk::common::warn(ezmk::common::i18n::I18nKey::pkg_git_sha256_skipped);
+            ezmk::common::warn(ezmk::common::i18n::I18nKey::PkgGitSha256Skipped);
         }
         // 1.4.1: split "url[#ref]" — the fragment is the requested
         // branch/tag/commit (git clone rejects fragments; strip before clone
@@ -2131,7 +2131,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
     if (locked && !is_url && ezmk::common::file_exists(input) &&
         locked_source != "local") {
         ezmk::common::fatal(ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::lock_locked_source_mismatch,
+            ezmk::common::i18n::I18nKey::LockLockedSourceMismatch,
             {{"pkg", pkg_file}, {"source", locked_source}}));
     }
 
@@ -2172,7 +2172,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         prov_source = url;
         // 1.1.3 S3: URL 完整性前置确认（无 sha256 / 明文 http://），下载前中止
         if (!url_integrity_confirm(url, !expected_sha256.empty(), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             return InstallOutcome::Cancelled;
         }
         // Download to temp
@@ -2205,7 +2205,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         archive_path = tmp_dir / fname;
         temp_download_guard.paths.push_back(archive_path);
 
-        ezmk::common::info(ezmk::common::i18n::I18nKey::downloading, {{"url", url}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Downloading, {{"url", url}});
         ezmk::common::download(url, archive_path);
     } else {
         archive_path = input;
@@ -2215,7 +2215,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
             // Not a local file or URL — try searching registered repos
             prov_kind.clear();
             prov_source.clear();
-            ezmk::common::info(ezmk::common::i18n::I18nKey::searching_repos, {{"pkg", pkg_file}});
+            ezmk::common::info(ezmk::common::i18n::I18nKey::SearchingRepos, {{"pkg", pkg_file}});
             auto search_result = [&]() {
                 if (!locked_version.empty()) {
                     // --locked: pin to the exact version recorded in ezmk.lock.json.
@@ -2233,10 +2233,10 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
                 !ezmk::common::file_exists(search_result.archive_path)) {
                 if (!locked_version.empty()) {
                     ezmk::common::fatal(ezmk::common::i18n::fmt(
-                        ezmk::common::i18n::I18nKey::lock_locked_version_unavailable,
+                        ezmk::common::i18n::I18nKey::LockLockedVersionUnavailable,
                         {{"pkg", pkg_file}, {"version", locked_version}}));
                 }
-                ezmk::common::fatal(ezmk::common::i18n::I18nKey::not_found, {{"pkg", pkg_file}});
+                ezmk::common::fatal(ezmk::common::i18n::I18nKey::NotFound, {{"pkg", pkg_file}});
             }
             archive_path = search_result.archive_path;
             prov_kind = "repo";
@@ -2261,7 +2261,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
                 repo_sha = locked_archive_sha256;
                 expected_sha256 = repo_sha;
             }
-            ezmk::common::info(ezmk::common::i18n::I18nKey::found_in_repo, {{"path", archive_path.string()}});
+            ezmk::common::info(ezmk::common::i18n::I18nKey::FoundInRepo, {{"path", archive_path.string()}});
 
             // 1.5.2: repo-level trust gate. Applies to explicit installs and
             // transitive auto-installs alike; local/URL sources never reach here.
@@ -2283,7 +2283,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
             // verification is skipped (notice when --sha256 / index sha256 given).
             if (fs::is_directory(archive_path)) {
                 if (!expected_sha256.empty()) {
-                    ezmk::common::warn(ezmk::common::i18n::I18nKey::pkg_sha256_skipped_dir);
+                    ezmk::common::warn(ezmk::common::i18n::I18nKey::PkgSha256SkippedDir);
                 }
                 return finish(install_from_directory(archive_path, scope,
                                                       assume_yes, no_lock, locked));
@@ -2315,17 +2315,17 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
         !fs::is_directory(archive_path)) {
         if (locked) {
             ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::pkg_repo_missing_sha256_locked,
+                ezmk::common::i18n::I18nKey::PkgRepoMissingSha256Locked,
                 {{"pkg", pkg_file}, {"repo", prov_source}}));
         }
         const std::string msg = ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::pkg_repo_missing_sha256,
+            ezmk::common::i18n::I18nKey::PkgRepoMissingSha256,
             {{"pkg", pkg_file}, {"repo", prov_source}});
         ezmk::common::warn(msg);
         // The trust gate already asked for Normal/No (and Full auto-installs
         // everything); do not ask the same package twice.
         if (!repo_trust_full && !repo_trust_prompted && !confirm(msg, assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             return InstallOutcome::Cancelled;
         }
     }
@@ -2357,13 +2357,13 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
                 sidecar_sha = std::move(hash);
                 expected_sha256 = sidecar_sha;
                 ezmk::common::info(ezmk::common::i18n::fmt(
-                    ezmk::common::i18n::I18nKey::pkg_sha256_sidecar,
+                    ezmk::common::i18n::I18nKey::PkgSha256Sidecar,
                     {{"file", sidecar.filename().string()}}));
             }
         }
     }
     if (!expected_sha256.empty()) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::verifying);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Verifying);
         std::string actual = ezmk::common::sha256_file(archive_path);
         // Case-insensitive comparison
         std::string expected(expected_sha256);
@@ -2374,9 +2374,9 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
             // Technical details first (untranslated), then fatal with translated message
             ezmk::common::error("  expected: " + std::string(expected_sha256));
             ezmk::common::error("  actual:   " + actual);
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::sha256_mismatch, {{"pkg", pkg_file}});
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::Sha256Mismatch, {{"pkg", pkg_file}});
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::sha256_ok);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Sha256Ok);
     }
 
     // 1.4.2 F-04: pin the installation archive's hash even when the caller gave
@@ -2390,8 +2390,8 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
 
     // Safety: global install confirmation
     if (scope == ezmk::common::cli::Scope::Global) {
-        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::global_confirm), assume_yes)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::install_cancelled);
+        if (!confirm(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::GlobalConfirm), assume_yes)) {
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InstallCancelled);
             return InstallOutcome::Cancelled;
         }
     }
@@ -2406,7 +2406,7 @@ static InstallOutcome install_impl(const std::string& pkg_file, ezmk::common::cl
     std::string staged_pkg_name;
 
     try {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::extracting);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Extracting);
         ezmk::common::extract_archive(archive_path, stage);
 
         // The archive might have a top-level directory; find the actual package root
@@ -2490,7 +2490,7 @@ void remove(const std::string& pkg_name, const std::vector<ezmk::common::cli::Sc
         fs::path dir = pkg_install_dir(scope);
         fs::path pkg_path = dir / pkg_name;
         if (ezmk::common::file_exists(pkg_path)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::removing, {{"pkg", pkg_path.string()}});
+            ezmk::common::info(ezmk::common::i18n::I18nKey::Removing, {{"pkg", pkg_path.string()}});
             ezmk::common::remove_all(pkg_path);
             // 1.4.11 Q4-15: keep the lockfile in sync so a later deterministic
             // build does not fatal on a recorded-but-removed package.
@@ -2503,7 +2503,7 @@ void remove(const std::string& pkg_name, const std::vector<ezmk::common::cli::Sc
         }
     }
     // 1.4.11 Q4-20: a failed lookup must be script-visible (exit != 0).
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::not_found, {{"pkg", pkg_name}});
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::NotFound, {{"pkg", pkg_name}});
 }
 
 // ===================================================================
@@ -2531,9 +2531,9 @@ std::vector<fs::path> search(const std::string& pkg_name,
 namespace {
     std::string scope_name(ezmk::common::cli::Scope s) {
         switch (s) {
-        case ezmk::common::cli::Scope::Project: return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::scope_project);
-        case ezmk::common::cli::Scope::User:    return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::scope_user);
-        case ezmk::common::cli::Scope::Global:  return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::scope_global);
+        case ezmk::common::cli::Scope::Project: return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ScopeProject);
+        case ezmk::common::cli::Scope::User:    return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ScopeUser);
+        case ezmk::common::cli::Scope::Global:  return ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ScopeGlobal);
         }
         return "unknown";
     }
@@ -2565,53 +2565,53 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
     // 1.4.6 Q-18: validate the user-supplied name before joining it onto the
     // install dir (info/update previously skipped this, unlike remove/search).
     ezmk::common::validate_pkg_name(pkg_name);
-    auto none_str = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_none);
+    auto none_str = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoNone);
     for (auto scope : scopes) {
         fs::path dir = pkg_install_dir(scope);
         fs::path pkg_path = dir / pkg_name;
         if (ezmk::common::file_exists(pkg_path)) {
             auto cfg = config::parse_config(pkg_path / "ezmk.toml");
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_name)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoName)
                             + ": " + cfg.project.name);
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_version)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoVersion)
                             + ": " + cfg.project.version);
             std::string type_str = cfg.project.header_only
-                ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_header_only)
+                ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgHeaderOnly)
                 : cfg.project.type;
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_type)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoType)
                             + ": " + type_str);
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_language)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoLanguage)
                             + ": " + cfg.project.language);
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_scope)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoScope)
                             + ": " + scope_name(scope));
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_location)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoLocation)
                             + ": " + pkg_path.string());
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_installed)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoInstalled)
                             + ": " + format_time(pkg_path));
             // compile flags
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_compile_flags) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoCompileFlags) + ":";
                 for (auto& f : cfg.compile.flags) line += " " + f;
                 if (cfg.compile.flags.empty()) line += none_str;
                 ezmk::common::info_line(line);
             }
             // include dirs
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_include_dirs) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoIncludeDirs) + ":";
                 for (auto& d : cfg.compile.include_dirs) line += " " + d;
                 if (cfg.compile.include_dirs.empty()) line += none_str;
                 ezmk::common::info_line(line);
             }
             // src dirs (1.2.0-dev.9)
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_src_dirs) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoSrcDirs) + ":";
                 for (auto& d : cfg.compile.src_dirs) line += " " + d;
                 if (cfg.compile.src_dirs.empty()) line += none_str;
                 ezmk::common::info_line(line);
             }
             // hard deps
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_hard_deps) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoHardDeps) + ":";
                 if (cfg.depends.libs.empty()) {
                     line += none_str;
                 } else {
@@ -2625,7 +2625,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             }
             // optional deps
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_optional_deps) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoOptionalDeps) + ":";
                 if (cfg.depends.want.empty()) {
                     line += none_str;
                 } else {
@@ -2639,21 +2639,21 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             }
             // link flags
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_link_flags) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoLinkFlags) + ":";
                 for (auto& f : cfg.link.flags) line += " " + f;
                 if (cfg.link.flags.empty()) line += none_str;
                 ezmk::common::info_line(line);
             }
             // link dirs
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_link_dirs) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoLinkDirs) + ":";
                 for (auto& d : cfg.link.link_dirs) line += " " + d;
                 if (cfg.link.link_dirs.empty()) line += none_str;
                 ezmk::common::info_line(line);
             }
             // system targets
             {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_system_targets) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoSystemTargets) + ":";
                 for (auto& t : cfg.link.targets) line += " " + t;
                 if (cfg.link.targets.empty()) line += none_str;
                 ezmk::common::info_line(line);
@@ -2661,7 +2661,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
 
             // Show tools for utils packages
             if (cfg.project.type == "utils") {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_tools) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoTools) + ":";
                 if (cfg.utils.tools.empty()) {
                     line += none_str;
                 } else {
@@ -2676,7 +2676,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             // 0.2.5+: Show declared utils permissions, if any.
             if (cfg.utils.permissions.has_value()) {
                 const auto& pm = *cfg.utils.permissions;
-                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_permissions) + ":");
+                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoPermissions) + ":");
                 auto print_list = [&](const char* label,
                                       const std::vector<std::string>& v) {
                     if (v.empty()) return;
@@ -2694,7 +2694,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             }
             fs::path build_dir = config::effective_build_dir(cfg, pkg_path);
             if (ezmk::common::file_exists(build_dir)) {
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_artifacts) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoArtifacts) + ":";
                 bool found = false;
                 for (auto& f : fs::directory_iterator(build_dir)) {
                     auto ext = f.path().extension().string();
@@ -2709,7 +2709,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             // 1.2.0-dev.10: precompiled packages — list available lib/ variants
             if (cfg.project.precompiled) {
                 auto variants = list_precompiled_variants(pkg_path / "lib", cfg.project.name);
-                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::pkg_info_precompiled_variants) + ":";
+                std::string line = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::PkgInfoPrecompiledVariants) + ":";
                 if (variants.empty()) {
                     line += none_str;
                 } else {
@@ -2720,7 +2720,7 @@ void info(const std::string& pkg_name, const std::vector<ezmk::common::cli::Scop
             return;
         }
     }
-    ezmk::common::error(ezmk::common::i18n::I18nKey::not_found, {{"pkg", pkg_name}});
+    ezmk::common::error(ezmk::common::i18n::I18nKey::NotFound, {{"pkg", pkg_name}});
 }
 
 // 0.2.3+
@@ -2728,11 +2728,11 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
     for (auto scope : scopes) {
         std::string scope_label = (scope == ezmk::common::cli::Scope::Project) ? "project" :
                                   (scope == ezmk::common::cli::Scope::User) ? "user" : "global";
-        ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_list_title, {{"scope", scope_label}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::PkgListTitle, {{"scope", scope_label}});
 
         fs::path dir = pkg_install_dir(scope);
         if (!ezmk::common::file_exists(dir)) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_list_none);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::PkgListNone);
             continue;
         }
 
@@ -2747,7 +2747,7 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
         std::sort(names.begin(), names.end());
 
         if (names.empty()) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_list_none);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::PkgListNone);
             continue;
         }
 
@@ -2757,7 +2757,7 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
             if (ezmk::common::file_exists(toml)) {
                 try {
                     auto cfg = config::parse_config(toml);
-                    std::string line = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_list_item,
+                    std::string line = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgListItem,
                         {{"name", cfg.project.name},
                          {"version", cfg.project.version},
                          {"type", cfg.project.type}});
@@ -2778,11 +2778,11 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
                     }
                     ezmk::common::info(line);
                 } catch (...) {
-                    ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_list_parse_error,
+                    ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgListParseError,
                                                 {{"name", name}}));
                 }
             } else {
-                ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_list_no_toml,
+                ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgListNoToml,
                                             {{"name", name}}));
             }
         }
@@ -2815,7 +2815,7 @@ void update(const std::string& pkg_name, const std::vector<ezmk::common::cli::Sc
 
     if (!found) {
         // 1.4.11 Q4-20: exit non-zero so scripts can detect the failure.
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::not_found, {{"pkg", pkg_name}});
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::NotFound, {{"pkg", pkg_name}});
     }
 
     // Search registered repos for the package (all scopes)
@@ -2824,7 +2824,7 @@ void update(const std::string& pkg_name, const std::vector<ezmk::common::cli::Sc
 
     if (search_result.archive_path.empty() ||
         !ezmk::common::file_exists(search_result.archive_path)) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_update_no_updates, {{"pkg", pkg_name}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::PkgUpdateNoUpdates, {{"pkg", pkg_name}});
         return;
     }
 
@@ -2834,12 +2834,12 @@ void update(const std::string& pkg_name, const std::vector<ezmk::common::cli::Sc
     // (a release outranks a pre-release of the same core version, so a package
     // installed as 1.2.0-rc.1 is still updated to the 1.2.0 release).
     if (ezmk::common::compare_version_precedence(repo_version, installed_version) <= 0) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_update_up_to_date,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::PkgUpdateUpToDate,
                    {{"pkg", pkg_name}, {"version", installed_version}});
         return;
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_update_updating,
+    ezmk::common::info(ezmk::common::i18n::I18nKey::PkgUpdateUpdating,
                {{"pkg", pkg_name}, {"old", installed_version}, {"new", repo_version}});
 
     // Use the install flow to handle download, verify, compile, and replace
@@ -2920,7 +2920,7 @@ int update_all(const std::vector<ezmk::common::cli::Scope>& scopes, bool assume_
             }
 
             // Update available — install latest
-            ezmk::common::info(ezmk::common::i18n::I18nKey::pkg_update_updating,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::PkgUpdateUpdating,
                        {{"pkg", pkg_name},
                         {"old", installed_version},
                         {"new", result.version}});

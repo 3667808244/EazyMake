@@ -50,8 +50,8 @@ macros = { DEBUG = 0 }
 flags = ["-flto"]
 
 [hooks]
-pre_build = "scripts/pre_build.lua"
-post_build = "scripts/post_build.lua"
+pre_build = "scripts/pre-build.lua"
+post_build = "scripts/post-build.lua"
 on_failure = "scripts/on_failure.lua"
 
 [install]

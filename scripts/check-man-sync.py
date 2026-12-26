@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-check_man_sync.py - man page / CLI drift gate (1.4.3).
+check-man-sync.py - man page / CLI drift gate (1.4.3).
 
 The man pages in docs/unix-man/ are hand-written roff, but the CLI surface is defined in
-C++ (src/common/cli/cli.cpp option specs + the kAliases table + the help rows) and the
+C++ (src/common/cli/cli.cpp option specs + the k_aliases table + the help rows) and the
 configuration keys in src/config/config.cpp. This script keeps the two sides in sync:
 it extracts the authoritative sets from the sources and compares them with what
 the man pages document, in BOTH directions (a missing entry and a stale entry
@@ -14,7 +14,7 @@ Checks performed
                      every "--name" in the man pages is a real option or is
                      explicitly allow-listed (global / top-level / placeholders).
   2. short options - same, for single-letter options.
-  3. shorthands    - every kAliases entry appears in ezmk(1)'s SHORTHANDS block.
+  3. shorthands    - every k_aliases entry appears in ezmk(1)'s SHORTHANDS block.
   4. commands      - every command row from cli::print_help() is documented.
   5. environment   - every std::getenv() variable is either documented in
                      ezmk(1)'s ENVIRONMENT block or explicitly classified as
@@ -33,8 +33,8 @@ than the baseline, the script FAILS and tells you to update the extractor
 instead of quietly passing a smaller comparison.
 
 Usage
-  python scripts/check_man_sync.py            # from the repo root (auto-detected)
-  python scripts/check_man_sync.py <repo_root>
+  python scripts/check-man-sync.py            # from the repo root (auto-detected)
+  python scripts/check-man-sync.py <repo_root>
 
 Exit code 0 = in sync, 1 = drift found, 2 = usage error.
 """
@@ -212,10 +212,10 @@ def cli_options(cli_text):
 
 
 def cli_aliases(cli_text):
-    """kAliases entries -> (single[set], two_letter[set], top_level[set])."""
-    block = re.search(r"kAliases\s*=\s*\{(.*?)\n\s*\};", cli_text, re.S)
+    """k_aliases entries -> (single[set], two_letter[set], top_level[set])."""
+    block = re.search(r"k_aliases\s*=\s*\{(.*?)\n\s*\};", cli_text, re.S)
     if not block:
-        raise ValueError("kAliases table not found in src/common/cli/cli.cpp")
+        raise ValueError("k_aliases table not found in src/common/cli/cli.cpp")
     text = block.group(1)
     single, two, top = set(), set(), set()
     pattern = re.compile(r'\{\s*"([^"]+)"\s*,\s*\{\s*"([^"]+)"\s*,\s*(nullptr|"([^"]*)")\s*\}\s*\}')
@@ -262,9 +262,9 @@ def config_keys(config_text):
 
 
 def workspace_keys(ws_text):
-    """Keys allowed by src/workspace/workspace.cpp (kWorkspaceKeys / kOptionsKeys)."""
+    """Keys allowed by src/workspace/workspace.cpp (WORKSPACE_KEYS / OPTIONS_KEYS)."""
     keys = set()
-    for array in ("kWorkspaceKeys", "kOptionsKeys"):
+    for array in ("WORKSPACE_KEYS", "OPTIONS_KEYS"):
         block = re.search(
             rf"{array}\s*\[\s*\]\s*=\s*\{{(.*?)\}}\s*;", ws_text, re.S
         )
@@ -310,7 +310,7 @@ def check_baseline(report, counts):
 
 def main():
     if len(sys.argv) > 2:
-        print("Usage: python check_man_sync.py [repo_root]", file=sys.stderr)
+        print("Usage: python check-man-sync.py [repo_root]", file=sys.stderr)
         return 2
 
     root = Path(sys.argv[1]) if len(sys.argv) == 2 else Path(__file__).resolve().parent.parent
@@ -381,7 +381,7 @@ def main():
     else:
         missing = [a for a in sorted(singles | two_letters) if not re.search(rf"(?<![\w-]){re.escape(a)}(?![\w-])", block)]
         for alias in missing:
-            report.fail("shorthands", f"alias '{alias}' is in kAliases but missing from the SHORTHANDS block")
+            report.fail("shorthands", f"alias '{alias}' is in k_aliases but missing from the SHORTHANDS block")
     for alias in sorted(tops):
         if not re.search(rf"(?<![\w-])ezmk {re.escape(alias)}(?![\w-])", ezmk1):
             report.fail("commands", f"top-level alias 'ezmk {alias}' is not documented in ezmk(1)")

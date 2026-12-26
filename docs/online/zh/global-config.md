@@ -1,6 +1,6 @@
 # 全局级配置 `config.toml`
 
-> 项目级配置见 [project_config.md](project_config.md)；用户级配置见 [user_config.md](user_config.md)。
+> 项目级配置见 [project-config.md](project-config.md)；用户级配置见 [user-config.md](user-config.md)。
 
 全局级配置面向整台机器上的所有用户，优先级最低。它通常由管理员维护；普通用户可用用户级配置覆盖其中的 `[settings]` 键。EazyMake 不会自动创建全局文件；首次运行模板只写入用户级。
 
@@ -34,7 +34,7 @@
 
 ## 配置结构
 
-全局级与用户级使用**相同的 schema**：`[base_dir]` + `[settings]`。完整的键、类型、默认值与项目级覆盖表见 [用户级配置](user_config.md#settings)，这里只列全局级特有的语义：
+全局级与用户级使用**相同的 schema**：`[base_dir]` + `[settings]`。完整的键、类型、默认值与项目级覆盖表见 [用户级配置](user-config.md#settings)，这里只列全局级特有的语义：
 
 | 键 | 全局级语义 |
 |----|------------|

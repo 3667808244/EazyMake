@@ -170,7 +170,7 @@ std::vector<fs::path> collect_sources(
     const fs::path& proj_root,
     const std::string& project_type,
     bool require_main) {
-    static const std::vector<std::string> kSourceExts = {".c", ".cc", ".cpp", ".cxx"};
+    static const std::vector<std::string> k_source_exts = {".c", ".cc", ".cpp", ".cxx"};
     std::vector<fs::path> result;
     std::set<std::string> seen_names;  // flat mode: filename dedup (0.2.2+ semantics)
     std::set<std::string> seen_paths;  // 1.4.10: project-root-relative path dedup
@@ -201,13 +201,13 @@ std::vector<fs::path> collect_sources(
             for (const auto& hit : hits) {
                 if (hit.is_dir) {
                     any_dir_exists = true;
-                    for (const auto& f : ::ezmk::common::list_files(hit.path, kSourceExts)) {
+                    for (const auto& f : ::ezmk::common::list_files(hit.path, k_source_exts)) {
                         if (seen_paths.insert(rel_key(f)).second) result.push_back(f);
                     }
                 } else {
                     std::string ext = hit.path.extension().string();
-                    if (std::find(kSourceExts.begin(), kSourceExts.end(), ext) ==
-                        kSourceExts.end()) {
+                    if (std::find(k_source_exts.begin(), k_source_exts.end(), ext) ==
+                        k_source_exts.end()) {
                         continue;
                     }
                     if (seen_paths.insert(rel_key(hit.path)).second) {
@@ -227,8 +227,8 @@ std::vector<fs::path> collect_sources(
         }
         any_dir_exists = true;
 
-        auto files = rec ? ::ezmk::common::list_files_recursive(dir, kSourceExts)
-                         : ::ezmk::common::list_files(dir, kSourceExts);
+        auto files = rec ? ::ezmk::common::list_files_recursive(dir, k_source_exts)
+                         : ::ezmk::common::list_files(dir, k_source_exts);
         for (auto& f : files) {
             if (rec) {
                 // 1.4.10: recursive entries dedup by project-root-relative path
@@ -248,7 +248,7 @@ std::vector<fs::path> collect_sources(
     }
 
     if (!any_dir_exists && !any_glob) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::src_dir_missing);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::SrcDirMissing);
     }
 
     if (any_glob) {
@@ -256,7 +256,7 @@ std::vector<fs::path> collect_sources(
     }
 
     if (result.empty()) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::no_source_files);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::NoSourceFiles);
     }
 
     // Check main requirement for executables (1.2.0-dev.9: skipped when
@@ -272,7 +272,7 @@ std::vector<fs::path> collect_sources(
             }
         }
         if (!has_main) {
-            ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::main_missing);
+            ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::MainMissing);
         }
     }
 
@@ -462,7 +462,7 @@ struct RspGuard {
 static ::ezmk::common::build::JoinedCommand make_msvc_invocation(std::vector<std::string> args,
                                                  const fs::path& rsp_dir) {
     const std::string joined = ::ezmk::common::build::join_shell_args(args);
-    if (joined.size() <= ::ezmk::common::build::kResponseFileThreshold || rsp_dir.empty()) {
+    if (joined.size() <= ::ezmk::common::build::RESPONSE_FILE_THRESHOLD || rsp_dir.empty()) {
         return {joined, {}};
     }
     static std::atomic<unsigned> rsp_seq{0};
@@ -624,12 +624,12 @@ void run_hook(const std::string& hook_path_cfg, const fs::path& proj_root,
         int rc = ::ezmk::lua_rt::run_hook_script(::ezmk::lua_rt::state(), hook_path,
                                       hook_output, proj_root, profile);
         if (rc != 0) {
-            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::hook_nonzero,
+            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::HookNonzero,
                        {{"path", hook_path_cfg},
                         {"code", std::to_string(rc)}});
         }
     } else {
-        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::hook_not_found,
+        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::HookNotFound,
                    {{"path", hook_path_cfg}});
     }
 }
@@ -692,7 +692,7 @@ static AppliedProfile apply_profile(const config::EzConfig& cfg,
             }
             hint = "Available: " + avail;
         }
-        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::profile_unknown,
+        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ProfileUnknown,
                     {{"profile", active_profile}, {"hint", hint}}));
     }
     auto lit = cfg.link_profiles.find(active_profile);
@@ -750,7 +750,7 @@ static std::vector<fs::path> collect_package_archives(const fs::path& pkg_root,
             // 1.2.0-dev.10: precompiled_strict mismatch is a deliberate
             // fail-fast (ezmk::defines::fatal_error) — propagate instead of degrading to
             // a skip warning.
-            if (dynamic_cast<const ezmk::defines::fatal_error*>(&e)) throw;
+            if (dynamic_cast<const ezmk::defines::FatalError*>(&e)) throw;
             ::ezmk::common::warn(std::string("skipping precompiled archive for '") +
                        pkg_root.filename().string() + "': " + e.what());
         }
@@ -816,7 +816,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
                 int cap_ord = c_ordinal(cap_ver);
                 if (cap_ord >= 0 && decl_ord > cap_ord) {
                     warn_once(ezmk::common::i18n::fmt(
-                        ezmk::common::i18n::I18nKey::build_warn_lang_exceeds_capability,
+                        ezmk::common::i18n::I18nKey::BuildWarnLangExceedsCapability,
                         {{"lang", cfg.project.language},
                          {"std", st.lang.normalized_lang},
                          {"cap", cap}}));
@@ -834,7 +834,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
                 } catch (...) {}
                 if (cap_ver > 0 && st.lang.min_ver > cap_ver) {
                     warn_once(ezmk::common::i18n::fmt(
-                        ezmk::common::i18n::I18nKey::build_warn_lang_exceeds_capability,
+                        ezmk::common::i18n::I18nKey::BuildWarnLangExceedsCapability,
                         {{"lang", cfg.project.language},
                          {"std", st.lang.normalized_lang},
                          {"cap", cap}}));
@@ -985,7 +985,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
         auto inj = resolve_ws_injection(st.proj_root, cfg.depends.workspace,
                                         st.is_msvc);
         if (!inj.error.empty()) {
-            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::workspace_inject_load_failed,
+            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::WorkspaceInjectLoadFailed,
                        {{"member", cfg.project.name}, {"reason", inj.error}});
         } else {
             st.extra_includes.insert(st.extra_includes.end(),
@@ -1003,7 +1003,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
             for (const auto& miss : inj.missing) {
                 // 独立构建时兄弟产物可能还没构建 —— 提示后继续（链接失败会自然
                 // 报错，且带着上面的提示）。
-                ::ezmk::common::warn(ezmk::common::i18n::I18nKey::workspace_inject_missing,
+                ::ezmk::common::warn(ezmk::common::i18n::I18nKey::WorkspaceInjectMissing,
                            {{"member", cfg.project.name}, {"dep", miss}});
             }
         }
@@ -1046,7 +1046,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
                 }
             }
 
-            std::string msg = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::missing_dep_at_build);
+            std::string msg = ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::MissingDepAtBuild);
             for (size_t i = 0; i < missing_hard_deps.size(); ++i) {
                 if (i > 0) msg += ", ";
                 msg += "'" + missing_hard_deps[i] + "'";
@@ -1054,13 +1054,13 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
             msg += ".";
 
             if (!installable.empty()) {
-                msg += " " + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::missing_dep_install_hint);
+                msg += " " + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::MissingDepInstallHint);
                 for (size_t i = 0; i < installable.size(); ++i) {
                     if (i > 0) msg += " ";
                     msg += installable[i];
                 }
             } else {
-                msg += " " + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::missing_dep_no_repo);
+                msg += " " + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::MissingDepNoRepo);
             }
 
             ::ezmk::common::fatal(msg);
@@ -1073,7 +1073,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
         auto it = installed_versions.find(entry.name);
         if (it == installed_versions.end()) continue; // not installed → handled by missing_dep later
         if (!pkg::satisfies_version_constraint(it->second, entry.constraint)) {
-            ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+            ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                         {{"pkg", entry.name},
                          {"constraint", entry.constraint.version},
                          {"available", it->second}}));
@@ -1084,7 +1084,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
         auto it = installed_versions.find(entry.name);
         if (it == installed_versions.end()) continue; // want dep not installed is OK
         if (!pkg::satisfies_version_constraint(it->second, entry.constraint)) {
-            ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+            ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                        {{"pkg", entry.name},
                         {"constraint", entry.constraint.version},
                         {"available", it->second}}));
@@ -1095,7 +1095,7 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
     auto lf = ::ezmk::common::build::load(st.proj_root);
     if (lf.has_value()) {
         if (::ezmk::common::build::depends_changed(cfg, *lf)) {
-            ::ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::lock_depends_changed));
+            ::ezmk::common::warn(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::LockDependsChanged));
         }
         auto mismatches = ::ezmk::common::build::verify(st.proj_root, *lf);
         if (!mismatches.empty()) {
@@ -1105,22 +1105,22 @@ BuildState prepare_build_state(const config::EzConfig& cfg,
                     if (!names.empty()) names += ", ";
                     names += m;
                 }
-                ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::lock_integrity_fail,
+                ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::LockIntegrityFail,
                                              {{"pkgs", names}}));
             } else {
                 for (auto& m : mismatches) {
-                    ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::lock_sha256_mismatch,
+                    ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::LockSha256Mismatch,
                                                 {{"pkg", m}}));
                 }
             }
         }
     } else if (st.compile_cfg.deterministic) {
-        ::ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::lock_missing_deterministic));
+        ::ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::LockMissingDeterministic));
     }
 
     // Pre-build hook
     run_hook(cfg.hooks.pre_build, st.proj_root, "" /* no output yet */,
-             st.active_profile, ezmk::common::i18n::I18nKey::pre_build_hook);
+             st.active_profile, ezmk::common::i18n::I18nKey::PreBuildHook);
 
     return st;
 }
@@ -1184,7 +1184,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
     }
     if ((!record.compiler.empty() && record.compiler != compiler_id) ||
         (!record.compiler_version.empty() && record.compiler_version != compiler_version)) {
-        ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_compiler_changed);
+        ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheCompilerChanged);
         record.files.clear();
     }
     record.compiler = compiler_id;
@@ -1193,7 +1193,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
     // 1.1.0: track deterministic flag — toggling triggers full rebuild
     if (record.deterministic != st.compile_cfg.deterministic) {
         if (!record.files.empty()) {
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::compile_options_changed);
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::CompileOptionsChanged);
             record.files.clear();
         }
         record.deterministic = st.compile_cfg.deterministic;
@@ -1213,7 +1213,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
     }
     if (record.compile_options_signature != cur_sig) {
         if (!record.compile_options_signature.empty()) {
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::compile_options_changed);
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::CompileOptionsChanged);
         }
         record.compile_options_signature = cur_sig;
         record.files.clear();
@@ -1225,7 +1225,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
         for (auto& e : fs::directory_iterator(st.temp_dir, ec)) {
             auto& p = e.path();
             if (p.extension() == ".tmp") {
-                ::ezmk::common::warn(ezmk::common::i18n::I18nKey::clean_stale, {{"path", p.string()}});
+                ::ezmk::common::warn(ezmk::common::i18n::I18nKey::CleanStale, {{"path", p.string()}});
                 fs::remove(p, ec);
             }
         }
@@ -1276,7 +1276,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
         // 0.9.6+: Use \r in-place refresh when non-verbose and stderr is a TTY
         bool use_inplace = !opts.verbose && ::ezmk::common::stderr_is_tty();
         if (opts.verbose) {
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::parallel_jobs_info,
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::ParallelJobsInfo,
                        {{"jobs", std::to_string(num_jobs)},
                         {"total", std::to_string(cin.sources.size())}});
         }
@@ -1356,7 +1356,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
                     auto old_it = record.files.find(sr.rel_src);
                     if (old_it != record.files.end() &&
                         !::ezmk::common::build::same_dependency_paths(old_it->second.dependencies, sr.new_deps)) {
-                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::include_structure_changed,
+                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::IncludeStructureChanged,
                                    {{"file", sr.rel_src}});
                     }
                     record.files[sr.rel_src] = std::move(sr.record_entry);
@@ -1372,12 +1372,12 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
             std::string summary = std::to_string(comp_result.cache_hits) + " cached, " +
                                   std::to_string(comp_result.cache_misses) + " compiled, " +
                                   std::to_string(error_count) + " error(s)";
-            ::ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::build_failed_summary,
+            ::ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::BuildFailedSummary,
                                         {{"summary", summary}}));
             // 1.4.11 Q4-13: persist the successful entries before aborting so a
             // single bad file does not discard the whole run's cache updates.
             if (!opts.disable_cache) ::ezmk::common::build::save_record(record);
-            ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::build_failed);
+            ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::BuildFailed);
         }
     }
 
@@ -1394,7 +1394,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
         auto elapsed = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - build_start).count();
         if (comp_result.cache_hits > 0 || comp_result.cache_misses > 0) {
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_summary,
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheSummary,
                        {{"cached", std::to_string(comp_result.cache_hits)},
                         {"compiled", std::to_string(comp_result.cache_misses)}});
         }
@@ -1402,7 +1402,7 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
         if (num_jobs > 1 && cin.sources.size() > 1) {
             std::ostringstream elapsed_str;
             elapsed_str << std::fixed << std::setprecision(1) << elapsed << "s";
-            ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::build_elapsed_time,
+            ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::BuildElapsedTime,
                         {{"time", elapsed_str.str()}}));
         }
 
@@ -1434,16 +1434,16 @@ std::vector<fs::path> compile_phase(BuildState& st, const ::ezmk::common::cli::B
                     size_t limit = opts.verbose
                         ? compiled
                         : std::min(static_cast<size_t>(BUILD_TIME_TOP_N), compiled);
-                    ::ezmk::common::info(ezmk::common::i18n::I18nKey::build_time_header,
+                    ::ezmk::common::info(ezmk::common::i18n::I18nKey::BuildTimeHeader,
                                {{"compiled", std::to_string(compiled)},
                                 {"time", fmt_secs(total_ms)}});
                     for (size_t i = 0; i < limit; ++i) {
-                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::build_time_entry,
+                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::BuildTimeEntry,
                                    {{"time", fmt_secs(timed[i].ms)},
                                     {"file", timed[i].rel_src}});
                     }
                     if (!opts.verbose && limit < compiled) {
-                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::build_time_truncated,
+                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::BuildTimeTruncated,
                                    {{"shown", std::to_string(limit)},
                                     {"compiled", std::to_string(compiled)}});
                     }
@@ -1493,7 +1493,7 @@ void export_object_archive(const config::EzConfig& cfg,
     const bool as_zip = !ends_with_ci(out_str, ".tar.gz") && !ends_with_ci(out_str, ".tgz");
 
     auto fail = [&](const std::string& msg) {
-        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::obj_export_failed,
+        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ObjExportFailed,
                                     {{"file", out_str}, {"msg", msg}}));
     };
 
@@ -1512,7 +1512,7 @@ void export_object_archive(const config::EzConfig& cfg,
             *rel.begin() == "..") {
             // Sources outside the project root fall back to an absolute object
             // path (cache.cpp safe_relative); skip them rather than escaping.
-            ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::obj_export_skipped_outside_root,
+            ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ObjExportSkippedOutsideRoot,
                                        {{"path", obj.string()}}));
             continue;
         }
@@ -1528,7 +1528,7 @@ void export_object_archive(const config::EzConfig& cfg,
     }
 
     if (copied == 0) {
-        ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::obj_export_empty,
+        ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ObjExportEmpty,
                                    {{"profile", st.active_profile}}));
         fs::remove_all(stage, ec);
         return;
@@ -1549,7 +1549,7 @@ void export_object_archive(const config::EzConfig& cfg,
     }
 
     fs::remove_all(stage, ec);
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::obj_export_written,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ObjExportWritten,
                                {{"count", std::to_string(copied)},
                                 {"file", out_str}}));
 }
@@ -1583,7 +1583,7 @@ static fs::path execute_link(
         ::ezmk::common::error("  cmd: " + cmd);
         if (!res.err.empty()) ::ezmk::common::error(res.err);
         if (show_stdout && !res.out.empty()) ::ezmk::common::error(res.out);
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::build_failed);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::BuildFailed);
     }
 
     // 1.5.0-dev.9: successful link/archive diagnostics follow linker_output.
@@ -1602,7 +1602,7 @@ static fs::path execute_link(
     // 1.1.2 C1: check the atomic-rename result — a failed rename (locked target)
     // previously still printed build_success with a stale/missing output.
     ::ezmk::common::atomic_rename(output_tmp, output);
-    ::ezmk::common::info(ezmk::common::i18n::I18nKey::build_success, {{"path", output.string()}});
+    ::ezmk::common::info(ezmk::common::i18n::I18nKey::BuildSuccess, {{"path", output.string()}});
     return output;
 }
 
@@ -1633,7 +1633,7 @@ fs::path link_phase(const BuildState& st,
             return link_fn();
         } catch (...) {
             run_hook(cfg.hooks.on_failure, st.proj_root, "" /* no output */,
-                     st.active_profile, ezmk::common::i18n::I18nKey::on_failure_hook);
+                     st.active_profile, ezmk::common::i18n::I18nKey::OnFailureHook);
             throw;
         }
     };
@@ -1648,8 +1648,8 @@ fs::path link_phase(const BuildState& st,
                 auto jc = make_msvc_lib_cmd(objects, lib_tmp, st.temp_dir);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, lib, lib_tmp,
-                                    opts.verbose, ezmk::common::i18n::I18nKey::archiving,
-                                    lib.filename().string(), ezmk::common::i18n::I18nKey::archive_failed, st.tc);
+                                    opts.verbose, ezmk::common::i18n::I18nKey::Archiving,
+                                    lib.filename().string(), ezmk::common::i18n::I18nKey::ArchiveFailed, st.tc);
             });
         } else {
             return try_link([&]() -> fs::path {
@@ -1669,8 +1669,8 @@ fs::path link_phase(const BuildState& st,
                 auto jc = ::ezmk::common::build::join_args_with_response_file(ar_args, st.temp_dir);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, lib, lib_tmp, opts.verbose,
-                                    ezmk::common::i18n::I18nKey::archiving,
-                                    lib.filename().string(), ezmk::common::i18n::I18nKey::archive_failed, st.tc);
+                                    ezmk::common::i18n::I18nKey::Archiving,
+                                    lib.filename().string(), ezmk::common::i18n::I18nKey::ArchiveFailed, st.tc);
             });
         }
     } else if (cfg.project.type == "shared") {
@@ -1683,8 +1683,8 @@ fs::path link_phase(const BuildState& st,
                                             implib, merged_link, st.temp_dir);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, dll, dll_tmp, opts.verbose,
-                                    ezmk::common::i18n::I18nKey::linking,
-                                    dll.filename().string(), ezmk::common::i18n::I18nKey::link_failed, st.tc, true);
+                                    ezmk::common::i18n::I18nKey::Linking,
+                                    dll.filename().string(), ezmk::common::i18n::I18nKey::LinkFailed, st.tc, true);
             });
         } else {
             return try_link([&]() -> fs::path {
@@ -1704,8 +1704,8 @@ fs::path link_phase(const BuildState& st,
                         ? fs::path{} : st.tc.linker);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, lib, lib_tmp, opts.verbose,
-                                    ezmk::common::i18n::I18nKey::linking,
-                                    lib.filename().string(), ezmk::common::i18n::I18nKey::link_failed, st.tc, true);
+                                    ezmk::common::i18n::I18nKey::Linking,
+                                    lib.filename().string(), ezmk::common::i18n::I18nKey::LinkFailed, st.tc, true);
             });
         }
     } else {
@@ -1718,8 +1718,8 @@ fs::path link_phase(const BuildState& st,
                                             merged_link, st.temp_dir);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, exe, exe_tmp, opts.verbose,
-                                    ezmk::common::i18n::I18nKey::linking,
-                                    exe.filename().string(), ezmk::common::i18n::I18nKey::link_failed, st.tc, true);
+                                    ezmk::common::i18n::I18nKey::Linking,
+                                    exe.filename().string(), ezmk::common::i18n::I18nKey::LinkFailed, st.tc, true);
             });
         } else {
             return try_link([&]() -> fs::path {
@@ -1739,8 +1739,8 @@ fs::path link_phase(const BuildState& st,
                         ? fs::path{} : st.tc.linker);
                 RspGuard rsp_guard{jc.rsp_file};
                 return execute_link(jc.cmd, exe, exe_tmp, opts.verbose,
-                                    ezmk::common::i18n::I18nKey::linking,
-                                    exe.filename().string(), ezmk::common::i18n::I18nKey::link_failed, st.tc, true);
+                                    ezmk::common::i18n::I18nKey::Linking,
+                                    exe.filename().string(), ezmk::common::i18n::I18nKey::LinkFailed, st.tc, true);
             });
         }
     }
@@ -1853,7 +1853,7 @@ fs::path build_project(const config::EzConfig& cfg, const ::ezmk::common::cli::B
 
     // 1.1.1: progress message lives here (not in prepare_build_state) so
     // compile-db reuse via prepare_compile_input() doesn't print it.
-    ::ezmk::common::info(ezmk::common::i18n::I18nKey::building,
+    ::ezmk::common::info(ezmk::common::i18n::I18nKey::Building,
                {{"name", cfg.project.name},
                 {"type", cfg.project.type},
                 {"lang", cfg.project.language}});
@@ -1877,14 +1877,14 @@ fs::path build_project(const config::EzConfig& cfg, const ::ezmk::common::cli::B
             auto cin = make_compile_input(st, opts);
             ::ezmk::common::build::generate_compile_db(cin, st.proj_root, {});
         } catch (const std::exception& e) {
-            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::compile_db_generate_failed,
+            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::CompileDbGenerateFailed,
                        {{"msg", e.what()}});
         }
     }
 
     // Post-build hook
     run_hook(cfg.hooks.post_build, st.proj_root, output, st.active_profile,
-             ezmk::common::i18n::I18nKey::post_build_hook);
+             ezmk::common::i18n::I18nKey::PostBuildHook);
 
     maybe_auto_pack(cfg, opts, st.proj_root);
     return output;
@@ -2050,7 +2050,7 @@ void install_project(const config::EzConfig& cfg,
         else if (total_bytes < 1024 * 1024) size_str = ", " + std::to_string(total_bytes / 1024) + " KB";
         else size_str = ", " + std::to_string(total_bytes / (1024 * 1024)) + " MB";
     }
-    std::string summary = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::install_summary,
+    std::string summary = ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::InstallSummary,
         {{"name", name},
          {"version", cfg.project.version},
          {"prefix", prefix.string()},
@@ -2058,7 +2058,7 @@ void install_project(const config::EzConfig& cfg,
          {"size", size_str}});
     // 1.5.0: make it explicit that nothing was written (the old dry-run printed
     // the normal "Installed ..." summary).
-    if (opts.dry_run) summary += ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::install_dry_run);
+    if (opts.dry_run) summary += ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::InstallDryRun);
     ::ezmk::common::info(summary);
 }
 
@@ -2210,7 +2210,7 @@ void pack_project(const config::EzConfig& cfg,
     // are always compiled as static libs anyway (compile_package).
     if (precompiled && cfg.project.type != "static") {
         ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::pack_precompiled_requires_static,
+            ezmk::common::i18n::I18nKey::PackPrecompiledRequiresStatic,
             {{"type", cfg.project.type}}));
     }
 
@@ -2222,7 +2222,7 @@ void pack_project(const config::EzConfig& cfg,
     if (fmt.empty()) fmt = "tar.gz";
     if (fmt == "tgz") fmt = "tar.gz";
     if (fmt != "tar.gz" && fmt != "zip") {
-        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_invalid_format,
+        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackInvalidFormat,
                                     {{"format", fmt}}));
     }
     std::string output = opts.output_explicit ? opts.output_dir : std::string();
@@ -2236,7 +2236,7 @@ void pack_project(const config::EzConfig& cfg,
     if (base.empty()) base = name + "-" + version;
     if (base.empty() || base == "." || base == ".." ||
         fs::path(base).filename().string() != base) {
-        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_invalid_name,
+        ::ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackInvalidName,
                                     {{"name", base}}));
     }
     // Step 1: Create staging directory. 1.5.0-dev.6 R-01: never remove a
@@ -2250,7 +2250,7 @@ void pack_project(const config::EzConfig& cfg,
     fs::path stage_dir = stage_root / stage_name;
     PackStageGuard stage_guard{stage_root};
 
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_collecting,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackCollecting,
                                 {{"name", name}, {"version", version}}));
     {
         // Unique temp root: safe to clear any residue from a crashed pack.
@@ -2414,7 +2414,7 @@ void pack_project(const config::EzConfig& cfg,
 
     // Step: Create archive
     fs::path output_archive = output_dir / archive_name;
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_creating,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackCreating,
                                 {{"file", archive_name}}));
     // 1.3.5: dispatch by format — same stage contents, different archiver.
     if (fmt == "zip") {
@@ -2425,7 +2425,7 @@ void pack_project(const config::EzConfig& cfg,
 
     // Step: SHA-256
     std::string sha = ::ezmk::common::sha256_file(output_archive);
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_sha256,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackSha256,
                                 {{"sha256", sha}}));
 
     // 1.3.5: .sha256 sidecar file ("<hash>  <filename>") — same format for
@@ -2451,7 +2451,7 @@ void pack_project(const config::EzConfig& cfg,
         ::ezmk::common::info_line(entry);
     }
 
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pack_success,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PackSuccess,
                                 {{"file", (output_dir / archive_name).string()}}));
 }
 
@@ -2525,7 +2525,7 @@ std::vector<fs::path> collect_test_sources(
     const std::vector<std::string>& test_dirs,
     const std::vector<bool>& recursive,
     const fs::path& proj_root) {
-    static const std::vector<std::string> kTestSourceExts = {".c", ".cc", ".cpp", ".cxx"};
+    static const std::vector<std::string> k_test_source_exts = {".c", ".cc", ".cpp", ".cxx"};
     std::vector<fs::path> result;
     std::set<std::string> seen_paths;
     bool any_glob = false;
@@ -2554,14 +2554,14 @@ std::vector<fs::path> collect_test_sources(
             }
             for (const auto& hit : hits) {
                 if (hit.is_dir) {
-                    for (auto& f : ::ezmk::common::list_files(hit.path, kTestSourceExts)) {
+                    for (auto& f : ::ezmk::common::list_files(hit.path, k_test_source_exts)) {
                         add_file(f);
                     }
                     continue;
                 }
                 std::string ext = hit.path.extension().string();
-                if (std::find(kTestSourceExts.begin(), kTestSourceExts.end(), ext) ==
-                    kTestSourceExts.end()) {
+                if (std::find(k_test_source_exts.begin(), k_test_source_exts.end(), ext) ==
+                    k_test_source_exts.end()) {
                     continue;
                 }
                 add_file(hit.path);
@@ -2574,8 +2574,8 @@ std::vector<fs::path> collect_test_sources(
             ::ezmk::common::warn(std::string("test directory not found, skipping: ") + d);
             continue;
         }
-        auto files = rec ? ::ezmk::common::list_files_recursive(dir, kTestSourceExts)
-                         : ::ezmk::common::list_files(dir, kTestSourceExts);
+        auto files = rec ? ::ezmk::common::list_files_recursive(dir, k_test_source_exts)
+                         : ::ezmk::common::list_files(dir, k_test_source_exts);
         for (auto& f : files) add_file(f);
     }
     if (any_glob) std::sort(result.begin(), result.end());
@@ -2615,9 +2615,9 @@ void emit_ezmk_junit(const fs::path& out_path,
         return r;
     };
     auto truncate = [](const std::string& s) {
-        constexpr size_t kMax = 4096;
-        if (s.size() <= kMax) return s;
-        return s.substr(0, kMax) + "\n...[truncated]";
+        constexpr size_t k_max = 4096;
+        if (s.size() <= k_max) return s;
+        return s.substr(0, k_max) + "\n...[truncated]";
     };
     auto is_fail = [](EzmkTestRecord::Status st) {
         return st == EzmkTestRecord::Status::Fail ||
@@ -2723,7 +2723,7 @@ static void run_catch2_tests(TestRunContext& ctx) {
     // Detect Catch2
     std::string catch2_inc = detect_catch2(ctx.proj_root);
     if (catch2_inc.empty()) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::test_catch2_missing);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::TestCatch2Missing);
     }
     ::ezmk::common::info(std::string("  Catch2 include: ") + catch2_inc);
     // 1.5.0: the detected include root must reach the compile command. It used
@@ -2969,13 +2969,13 @@ static void run_catch2_tests(TestRunContext& ctx) {
         }
     }
 
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::test_summary,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::TestSummary,
                 {{"total", std::to_string(total_cases)},
                  {"passed", std::to_string(passed_cases)},
                  {"failed", std::to_string(failed_cases)}}));
 
     if (failed_cases > 0 || test_res.exit_code != 0) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::test_failed);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::TestFailed);
     }
 }
 
@@ -3018,7 +3018,7 @@ static void run_ezmk_tests(TestRunContext& ctx) {
             ctx.cin.sources = {ts};
             auto comp_result = ::ezmk::common::build::compile_sources(ctx.cin, test_record);
             test_obj = comp_result.objects.front();
-        } catch (const ezmk::defines::fatal_error&) {
+        } catch (const ezmk::defines::FatalError&) {
             ::ezmk::common::error(std::string("  compilation failed: ") + ts.filename().string());
             failed++;
             records.push_back({ts.filename().string(), 0.0,
@@ -3106,7 +3106,7 @@ static void run_ezmk_tests(TestRunContext& ctx) {
     if (!ctx.report_fmt.empty()) {
         if (ctx.report_fmt != "junit") {
             ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::test_report_not_supported,
+                ezmk::common::i18n::I18nKey::TestReportNotSupported,
                 {{"fmt", ctx.report_fmt}}));
         }
         emit_ezmk_junit(ctx.report_path, records, total_time);
@@ -3115,13 +3115,13 @@ static void run_ezmk_tests(TestRunContext& ctx) {
     int total = passed + failed + timed_out;
     // Fold timeouts into the failed bucket for the summary so the numbers
     // add up (each [TIMEOUT] line already flags the individual case).
-    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::test_summary,
+    ::ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::TestSummary,
                 {{"total", std::to_string(total)},
                  {"passed", std::to_string(passed)},
                  {"failed", std::to_string(failed + timed_out)}}));
 
     if (failed > 0 || timed_out > 0) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::test_failed);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::TestFailed);
     }
 }
 
@@ -3171,7 +3171,7 @@ void run_tests(const config::EzConfig& cfg,
     // point of use — not at parse time, since parse_config also runs for every
     // dependency package.
     if (!cfg.test.flags.empty()) {
-        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::test_flags_deprecated);
+        ::ezmk::common::warn(ezmk::common::i18n::I18nKey::TestFlagsDeprecated);
     }
 
     // 1.2.0-dev.12: resolve the active profile (CLI --profile > [test].default_profile)
@@ -3208,7 +3208,7 @@ void run_tests(const config::EzConfig& cfg,
     auto test_sources = collect_test_sources(cfg.test.dirs, cfg.test.dirs_recursive,
                                               proj_root);
     if (test_sources.empty()) {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::test_no_sources);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::TestNoSources);
     }
 
     // 1.2.0-dev.11: derive project objects from the project's own sources —

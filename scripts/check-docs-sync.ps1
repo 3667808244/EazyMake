@@ -1,4 +1,4 @@
-# check_docs_sync.ps1 — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
+# check-docs-sync.ps1 — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
 # Exit 1 if any mismatch is found.
 
 $ErrorActionPreference = "Stop"

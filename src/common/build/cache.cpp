@@ -16,15 +16,15 @@
 namespace ezmk::common::build {
 
 // 1.1.3 C5: 对象文件后缀常量（消除散落魔法串）
-constexpr const char* kObjExt        = ".o";      // GCC/Clang
-constexpr const char* kObjExtMsvc    = ".obj";    // MSVC
-constexpr const char* kTempObjSuffix     = ".tmp.o";   // GCC/Clang 中间对象
-constexpr const char* kTempObjSuffixMsvc = ".tmp.obj"; // MSVC 中间对象
+constexpr const char* OBJ_EXT        = ".o";      // GCC/Clang
+constexpr const char* OBJ_EXT_MSVC    = ".obj";    // MSVC
+constexpr const char* TEMP_OBJ_SUFFIX     = ".tmp.o";   // GCC/Clang 中间对象
+constexpr const char* TEMP_OBJ_SUFFIX_MSVC = ".tmp.obj"; // MSVC 中间对象
 
 // 1.4.2 F-37: highest record.json schema version this build understands
 // (v2 = 1.1.0 added compiler_version + deterministic). Newer records are
 // rejected wholesale in load_record() instead of being partially trusted.
-constexpr int kCacheRecordVersion = 2;
+constexpr int CACHE_RECORD_VERSION = 2;
 
 // ===================================================================
 // Helpers
@@ -384,10 +384,10 @@ CacheRecord load_record(const fs::path& json_path) {
             auto j = nlohmann::json::parse(json);
             if (j.is_object()) {
                 int ver = j.value("version", 1);
-                if (ver > kCacheRecordVersion) {
-                    ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::cache_record_newer,
+                if (ver > CACHE_RECORD_VERSION) {
+                    ::ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CacheRecordNewer,
                                                {{"version", std::to_string(ver)},
-                                                {"supported", std::to_string(kCacheRecordVersion)}}));
+                                                {"supported", std::to_string(CACHE_RECORD_VERSION)}}));
                     return CacheRecord{};
                 }
             }
@@ -670,7 +670,7 @@ static std::string escape_response_file_arg(const std::string& a) {
 JoinedCommand join_args_with_response_file(const std::vector<std::string>& args,
                                            const fs::path& rsp_dir) {
     std::string joined = join_shell_args(args);
-    if (joined.size() <= kResponseFileThreshold) return {std::move(joined), {}};
+    if (joined.size() <= RESPONSE_FILE_THRESHOLD) return {std::move(joined), {}};
     if (args.size() < 2) return {std::move(joined), {}};  // nothing to offload
 
     // GCC/Clang response file: one literal argument per line (no shell
@@ -783,8 +783,8 @@ SingleCompileResult compile_one_source(const fs::path& src,
     result.success = false;
 
     bool is_msvc = (in.tc.family == ::ezmk::common::build::CompilerFamily::Msvc);
-    const char* obj_suffix = is_msvc ? kObjExtMsvc : kObjExt;
-    const char* tmp_suffix = is_msvc ? kTempObjSuffixMsvc : kTempObjSuffix;
+    const char* obj_suffix = is_msvc ? OBJ_EXT_MSVC : OBJ_EXT;
+    const char* tmp_suffix = is_msvc ? TEMP_OBJ_SUFFIX_MSVC : TEMP_OBJ_SUFFIX;
 
     // 1.4.0-pre.1: rel_src 是 record.files 的缓存键（compile_sources 用它写入/
     // 查找条目）——跨盘符空路径会键碰撞（不同源文件互相覆盖记录）；safe_relative
@@ -821,7 +821,7 @@ SingleCompileResult compile_one_source(const fs::path& src,
                     auto it = record.files.find(result.rel_src);
                     if (it != record.files.end()) {
                         ::ezmk::common::info(::ezmk::common::color_msg(::ezmk::common::color::cyan,
-                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::cache_hit,
+                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CacheHit,
                                 {{"file", result.rel_src},
                                  {"count", std::to_string(it->second.dependencies.size())}})));
                     }
@@ -840,7 +840,7 @@ SingleCompileResult compile_one_source(const fs::path& src,
                             auto it = record.files.find(result.rel_src);
                             if (it != record.files.end()) {
                                 ::ezmk::common::info(::ezmk::common::color_msg(::ezmk::common::color::cyan,
-                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::cache_hit,
+                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CacheHit,
                                         {{"file", result.rel_src},
                                          {"count", std::to_string(it->second.dependencies.size())}})));
                             }
@@ -855,12 +855,12 @@ SingleCompileResult compile_one_source(const fs::path& src,
         if (in.verbose) {
             auto it = record.files.find(result.rel_src);
             if (it == record.files.end()) {
-                ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_miss_record,
+                ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheMissRecord,
                            {{"file", result.rel_src}});
             } else {
                 std::string cur_hash = ::ezmk::common::sha256_file(src);
                 if (cur_hash != it->second.source_hash) {
-                    ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_miss_source,
+                    ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheMissSource,
                                {{"file", result.rel_src}});
                 } else {
                     auto cur_sig = compile_options_signature(in.compile, in.extra_includes,
@@ -868,14 +868,14 @@ SingleCompileResult compile_one_source(const fs::path& src,
                                                             in.stdlib, in.use_pic,
                                                             in.proj_root);
                     if (cur_sig != record.compile_options_signature) {
-                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_miss_options);
+                        ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheMissOptions);
                     } else {
                         for (auto& dep : it->second.dependencies) {
                             fs::path dp(dep.path);
                             if (dp.is_relative()) dp = in.proj_root / dp;
                             std::string hdr_hash = ::ezmk::common::sha256_file(dp);
                             if (hdr_hash != dep.hash) {
-                                ::ezmk::common::info(ezmk::common::i18n::I18nKey::cache_miss_header,
+                                ::ezmk::common::info(ezmk::common::i18n::I18nKey::CacheMissHeader,
                                            {{"header", dep.path}});
                                 break;
                             }
@@ -888,7 +888,7 @@ SingleCompileResult compile_one_source(const fs::path& src,
 
     // Cache miss: compile to temp file
     if (in.verbose) {
-        ::ezmk::common::info(ezmk::common::i18n::I18nKey::compiling,
+        ::ezmk::common::info(ezmk::common::i18n::I18nKey::Compiling,
                    {{"file", result.rel_src}});
     }
 
@@ -941,7 +941,7 @@ SingleCompileResult compile_one_source(const fs::path& src,
 
     if (res.exit_code != 0) {
         std::ostringstream err;
-        err << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::compilation_failed,
+        err << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CompilationFailed,
                                 {{"file", src.string()},
                                  {"code", std::to_string(res.exit_code)}}) << "\n";
         if (!result.compiler_output.empty()) err << result.compiler_output << "\n";
@@ -1007,7 +1007,7 @@ CompileResult compile_sources(const CompileInput& in, CacheRecord& record) {
             auto old_it = record.files.find(sr.rel_src);
             if (old_it != record.files.end() &&
                 !same_dependency_paths(old_it->second.dependencies, sr.new_deps)) {
-                ::ezmk::common::info(ezmk::common::i18n::I18nKey::include_structure_changed,
+                ::ezmk::common::info(ezmk::common::i18n::I18nKey::IncludeStructureChanged,
                            {{"file", sr.rel_src}});
             }
             if (!sr.compiler_output.empty()) {
@@ -1022,7 +1022,7 @@ CompileResult compile_sources(const CompileInput& in, CacheRecord& record) {
         } else {
             // Compilation failed
             ::ezmk::common::error(sr.error_msg);
-            throw ezmk::defines::fatal_error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::build_failed));
+            throw ezmk::defines::FatalError(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::BuildFailed));
         }
     }
 

@@ -3,7 +3,7 @@
 Authoritative reference for the `ezmk` command line and environment variables.
 This document is the single source of truth; the README command tables are a
 quick-start subset. For behavior details see the per-topic docs
-(`pkg.md`, `repo.md`, `utils.md`, `project_config.md`, `cache.md`, `safety.md`).
+(`pkg.md`, `repo.md`, `utils.md`, `project-config.md`, `cache.md`, `safety.md`).
 
 ## Synopsis
 
@@ -165,7 +165,7 @@ trio under `.vscode/` from `ezmk.toml` — `launch.json`, `tasks.json` and
 
 Existing files are refused unless `--overwrite` is given. The cmake-only flags
 (`-o` / `--resolve` / `--glob` / `--no-glob`) are rejected for this target.
-See [project_config.md](project_config.md) for the config fields these files mirror.
+See [project-config.md](project-config.md) for the config fields these files mirror.
 
 **Companion runtime: `ezmk-lua` (1.2.0-dev.8+).** `ezmk project export cmake`
 maps `[hooks]` `pre_build` / `post_build` to `add_custom_command` calls that
@@ -182,7 +182,7 @@ from the CLI flags. The generated CMake locates it via
 `find_program(EZMK_LUA ezmk-lua)` and falls back to a `message(WARNING)` when it
 is not installed (hook post-processing is skipped, never fatal). `on_failure`
 has no CMake equivalent and is not exported. See the `hooks` section in
-[project_config.md](project_config.md) for the full mapping.
+[project-config.md](project-config.md) for the full mapping.
 
 **`build-opts`** (shared by `build` / `run` / `watch`):
 
@@ -339,7 +339,7 @@ Each member keeps its own `ezmk.toml`; declaring a sibling dependency is one lin
 workspace = ["strutil"]           # sibling member (basename or full relative path)
 ```
 
-Dependency constraints: **one-way acyclic** (cycles / self-loops rejected at config time) + the depended-on member must be `type = "static"` (its `build/lib<name>.a` is reused); no versions (develop-and-use; version/snapshot semantics belong to packages). See the `[depends]` section of [`project_config.md`](project_config.md).
+Dependency constraints: **one-way acyclic** (cycles / self-loops rejected at config time) + the depended-on member must be `type = "static"` (its `build/lib<name>.a` is reused); no versions (develop-and-use; version/snapshot semantics belong to packages). See the `[depends]` section of [`project-config.md`](project-config.md).
 
 **`-w` / `--workspace` redirect (on `build` / `test` / `watch` / `clean`):** `ezmk build -w` ≡ `ezmk workspace build`, `ezmk watch -w` ≡ `ezmk workspace watch` (the workspace root is located upward from any subdirectory). It is **not** "build both the project and the workspace"; without `-w`, a member-internal `ezmk build` keeps single-project semantics (builds only the current member, injecting **already-existing** sibling artifacts).
 
@@ -692,7 +692,7 @@ Overrides the UI language for this invocation. It takes precedence over `EZMK_LA
 
 ## Related documents
 
-- [`project_config.md`](project_config.md) — full `ezmk.toml` spec
+- [`project-config.md`](project-config.md) — full `ezmk.toml` spec
 - [`pkg.md`](pkg.md) — package format and management
 - [`repo.md`](repo.md) — repository system
 - [`utils.md`](utils.md) — Lua plugin API

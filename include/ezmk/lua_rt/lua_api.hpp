@@ -78,12 +78,12 @@ lua_State* state();
 // Register all ezmk.* functions into the given Lua state.
 // Must be called after init(), with the current project root.
 // Safe to call multiple times (re-registers with the new project_root).
-void register_api(lua_State* L, const fs::path& project_root);
+void register_api(lua_State* lua_state, const fs::path& project_root);
 
 // 1.2.0-dev.8: Open the io/os standard libraries that the sandbox build removes
 // (linit.c). Used only by the standalone `ezmk-lua` runtime so its environment
 // is a strict superset of the sandbox (os.execute/io available).
-void open_io_os_libs(lua_State* L);
+void open_io_os_libs(lua_State* lua_state);
 
 // ---- Script execution ----
 
@@ -91,7 +91,7 @@ void open_io_os_libs(lua_State* L);
 // script_path: absolute path to the .lua file
 // args:        CLI arguments to pass to the run() function
 // Returns the exit code from run(), or 1 on Lua error.
-int run_script(lua_State* L, const fs::path& script_path,
+int run_script(lua_State* lua_state, const fs::path& script_path,
                const std::vector<std::string>& args);
 
 // 0.2.3+: Run a build hook script.
@@ -100,7 +100,7 @@ int run_script(lua_State* L, const fs::path& script_path,
 // project_root: project root directory
 // profile: profile name (empty string if none)
 // Returns 0 on success, non-zero on error or if run() returns non-zero.
-int run_hook_script(lua_State* L, const fs::path& script_path,
+int run_hook_script(lua_State* lua_state, const fs::path& script_path,
                     const fs::path& output,
                     const fs::path& project_root,
                     const std::string& profile);
@@ -112,7 +112,7 @@ int run_hook_script(lua_State* L, const fs::path& script_path,
 // install_path: target installation directory
 // scope: installation scope ("project" / "user" / "global")
 // Returns 0 on success, non-zero on Lua error or if run() returns non-zero.
-int run_install_hook_script(lua_State* L, const fs::path& script_path,
+int run_install_hook_script(lua_State* lua_state, const fs::path& script_path,
                              const std::string& pkg_name,
                              const fs::path& pkg_root,
                              const fs::path& install_path,
@@ -126,7 +126,7 @@ int run_install_hook_script(lua_State* L, const fs::path& script_path,
 // script_path: absolute path to the .lua file
 // project_root / profile / output: injected ctx fields (same shape as run_hook_script)
 // Returns 0 on success, non-zero on Lua error or if run() returns non-zero.
-int run_script_unrestricted(lua_State* L, const fs::path& script_path,
+int run_script_unrestricted(lua_State* lua_state, const fs::path& script_path,
                             const std::string& project_root,
                             const std::string& profile,
                             const std::string& output);

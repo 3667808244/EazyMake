@@ -1,6 +1,6 @@
 # 用户级配置 `config.toml`
 
-> 项目级配置（`ezmk.toml`）见 [project_config.md](project_config.md)；全局级配置见 [global_config.md](global_config.md)。
+> 项目级配置（`ezmk.toml`）见 [project-config.md](project-config.md)；全局级配置见 [global-config.md](global-config.md)。
 
 用户级配置只影响当前用户，是「全局 < 用户 < 项目」三层中的中间层。未创建该文件时行为与之前完全一致。
 

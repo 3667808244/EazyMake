@@ -96,7 +96,7 @@ public:
 
     // 1.4.2 F-05: true once a platform worker exited on a hard error. run()
     // returns shortly after; callers should warn and stop waiting.
-    bool had_worker_error() const { return worker_error_.load(); }
+    bool had_worker_error() const { return _worker_error.load(); }
     std::string worker_error_message() const;
 
     // Non-copyable, non-movable
@@ -122,37 +122,37 @@ private:
     // Platform worker hard-error channel (F-05).
     void report_worker_error(const std::string& msg);
 
-    Callback callback_;
-    int debounce_ms_;
-    std::atomic<bool> running_{false};
-    std::atomic<bool> stop_requested_{false};
+    Callback _callback;
+    int _debounce_ms;
+    std::atomic<bool> _running{false};
+    std::atomic<bool> _stop_requested{false};
 
     // Directories to watch
-    std::vector<fs::path> dirs_;
+    std::vector<fs::path> _dirs;
     // 1.5.0-dev.12 (A-03): roots passed with recursive=true (rescanned for new
     // subdirectories) and the dedup key of every directory in dirs_.
-    std::vector<fs::path> recursive_roots_;
-    std::set<std::string> watch_keys_;
+    std::vector<fs::path> _recursive_roots;
+    std::set<std::string> _watch_keys;
 
     // 1.4.2 F-32: ignore rules (see add_ignore_prefix/add_ignore_suffix).
-    std::vector<std::string> ignore_prefixes_;
-    std::vector<std::string> ignore_suffixes_;
+    std::vector<std::string> _ignore_prefixes;
+    std::vector<std::string> _ignore_suffixes;
 
     // 1.4.2 F-05: platform worker death is recorded here.
-    std::atomic<bool> worker_error_{false};
-    mutable std::mutex worker_error_mutex_;
-    std::string worker_error_msg_;
+    std::atomic<bool> _worker_error{false};
+    mutable std::mutex _worker_error_mutex;
+    std::string _worker_error_msg;
 
     // Debounce state
-    std::mutex pending_mutex_;
-    std::unordered_set<std::string> pending_paths_;
-    std::chrono::steady_clock::time_point last_event_;
+    std::mutex _pending_mutex;
+    std::unordered_set<std::string> _pending_paths;
+    std::chrono::steady_clock::time_point _last_event;
 
     // Platform-specific state
 #ifdef EZMK_FILEWATCHER_WIN
     // Windows: I/O Completion Port + ReadDirectoryChangesW
-    void* iocp_;           // HANDLE
-    std::thread worker_;
+    void* _iocp;           // HANDLE
+    std::thread _worker;
     struct WatchEntry {
         std::string dir_path;
         void* dir_handle;  // HANDLE
@@ -162,11 +162,11 @@ private:
         bool lost_warned = false; // 1.4.2 F-31: one warning per loss
         bool repaired = false;    // 1.4.2 F-31: directory came back (info log)
     };
-    std::vector<WatchEntry> watches_;
+    std::vector<WatchEntry> _watches;
     // 1.1.3 C3: OVERLAPPED 池实例化——每个 FileWatcher 自持生命周期。旧实现是文件级
     // 全局，多实例时第二个的 win32_cleanup() 会令第一个的 OVERLAPPED 悬垂。
-    std::vector<void*> overlapped_pool_;  // OVERLAPPED* (raw; deleted in win32_cleanup)
-    std::mutex platform_mutex_;  // guards watches_ (worker vs run()'s repair)
+    std::vector<void*> _overlapped_pool;  // OVERLAPPED* (raw; deleted in win32_cleanup)
+    std::mutex _platform_mutex;  // guards watches_ (worker vs run()'s repair)
 
     void win32_worker();
     bool win32_add_watch(const fs::path& dir);
@@ -178,8 +178,8 @@ private:
     // Linux: inotify
     int inotify_fd_ = -1;
     std::unordered_map<int, std::string> wd_to_path_;  // watch descriptor → path
-    std::thread worker_;
-    std::mutex platform_mutex_;            // guards wd_to_path_ (worker vs repair)
+    std::thread _worker;
+    std::mutex _platform_mutex;            // guards wd_to_path_ (worker vs repair)
     std::set<std::string> repair_warned_;  // 1.4.2 F-31: one warning per loss
 
     void linux_worker();
@@ -190,14 +190,14 @@ private:
 #elif defined(EZMK_FILEWATCHER_MACOS)
     // macOS: kqueue
     int kq_ = -1;
-    std::thread worker_;
+    std::thread _worker;
     struct KqWatch {
         std::string path;
         int fd = -1;
         bool lost = false;  // 1.4.2 F-31: vnode deleted/renamed away
     };
-    std::vector<KqWatch> watches_;
-    std::mutex platform_mutex_;            // guards watches_ (worker vs repair)
+    std::vector<KqWatch> _watches;
+    std::mutex _platform_mutex;            // guards watches_ (worker vs repair)
     std::set<std::string> repair_warned_;  // 1.4.2 F-31: one warning per loss
 
     void macos_worker();

@@ -510,9 +510,9 @@ std::string build_cmake_text(const config::EzConfig& cfg,
                    << cmake_quote(resolved_archive) << ")\n";
                 continue;
             }
-            auto it = std::find_if(std::begin(kPkgAliases), std::end(kPkgAliases),
+            auto it = std::find_if(std::begin(PKG_ALIASES), std::end(PKG_ALIASES),
                                    [&](const PkgAlias& a) { return name == a.pkg; });
-            if (it != std::end(kPkgAliases)) {
+            if (it != std::end(PKG_ALIASES)) {
                 os << "find_package(" << it->find << " QUIET)\n";
                 os << "if(TARGET " << it->target << ")\n";
                 os << "    target_link_libraries(" << target << " PRIVATE "
@@ -592,7 +592,7 @@ int export_cmake(const config::EzConfig& cfg,
 
     // Overwrite safety: refuse unless --overwrite was given.
     if (fs::exists(out) && !opts.overwrite) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::export_exists_refuse,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExportExistsRefuse,
                     {{"path", out.string()}});
     }
 
@@ -601,14 +601,14 @@ int export_cmake(const config::EzConfig& cfg,
     // 1.4.11 Q4-36: shared crash-safe writer; a failed write must not be
     // reported as "written".
     if (!ezmk::common::atomic_write_text(out, text)) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::export_err_write_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExportErrWriteFailed,
                     {{"path", out.string()}});
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::export_written, {{"path", out.string()}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ExportWritten, {{"path", out.string()}});
     // dev.8: hooks 现经 ezmk-lua 导出（best-effort），提示用户该运行时依赖。
     if (!cfg.hooks.pre_build.empty() || !cfg.hooks.post_build.empty()) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::export_hook_note);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ExportHookNote);
     }
     return 0;
 }
@@ -797,7 +797,7 @@ int export_vscode(const config::EzConfig& cfg,
     if (!opts.overwrite) {
         for (const auto& f : trio) {
             if (fs::exists(dir / f.name)) {
-                ezmk::common::fatal(ezmk::common::i18n::I18nKey::export_exists_refuse,
+                ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExportExistsRefuse,
                             {{"path", (dir / f.name).string()}});
             }
         }
@@ -814,10 +814,10 @@ int export_vscode(const config::EzConfig& cfg,
     for (const auto& f : trio) {
         fs::path out = dir / f.name;
         if (!ezmk::common::atomic_write_text(out, f.text)) {
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::export_err_write_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExportErrWriteFailed,
                         {{"path", out.string()}});
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::export_written, {{"path", out.string()}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ExportWritten, {{"path", out.string()}});
     }
     return 0;
 }

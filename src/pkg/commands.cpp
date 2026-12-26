@@ -38,7 +38,7 @@ int ezmk::pkg::cmd_search(ezmk::common::cli::CliArgs& args) {
             auto& opts = *args.query_opts;
             auto results = ezmk::pkg::search(opts.pkg_name, opts.scopes);
             if (results.empty()) {
-                ezmk::common::info(ezmk::common::i18n::I18nKey::not_found,
+                ezmk::common::info(ezmk::common::i18n::I18nKey::NotFound,
                                  {{"pkg", opts.pkg_name}});
             } else {
                 for (auto& p : results) {

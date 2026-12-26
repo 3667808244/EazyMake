@@ -42,7 +42,7 @@ std::vector<std::string> extract_string_array(const toml::node* node,
     if (!node) return result;
     if (!node->is_array()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_array_field_type,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrArrayFieldType,
                       {{"field", field ? field : ""}}));
     }
     auto& arr = *node->as_array();
@@ -51,7 +51,7 @@ std::vector<std::string> extract_string_array(const toml::node* node,
             result.push_back(*val);
         } else {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_array_type,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrArrayType,
                           {{"field", field ? field : ""},
                            {"index", std::to_string(i)}}));
         }
@@ -65,10 +65,10 @@ std::vector<std::string> extract_string_array(const toml::node* node,
 // any other shape ("src/**/", "src/**x", a Windows "src\**") is left verbatim
 // and scanned flat, matching the "paths are literal" config semantics.
 bool split_recursive_marker(const std::string& entry, std::string& path) {
-    static const std::string kMarker = "/**";
-    if (entry.size() > kMarker.size() &&
-        entry.compare(entry.size() - kMarker.size(), kMarker.size(), kMarker) == 0) {
-        path = entry.substr(0, entry.size() - kMarker.size());
+    static const std::string k_marker = "/**";
+    if (entry.size() > k_marker.size() &&
+        entry.compare(entry.size() - k_marker.size(), k_marker.size(), k_marker) == 0) {
+        path = entry.substr(0, entry.size() - k_marker.size());
         return true;
     }
     return false;
@@ -162,7 +162,7 @@ static DependsEntry parse_depends_entry(std::string_view raw) {
     auto end   = raw.find_last_not_of(" \t");
     if (start == std::string_view::npos) {
         throw std::runtime_error(
-            ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_depends_entry));
+            ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptyDependsEntry));
     }
     raw = raw.substr(start, end - start + 1);
 
@@ -209,7 +209,7 @@ static DependsEntry parse_depends_entry(std::string_view raw) {
         // is missing ("pkg>=1.0" is valid, ">=1.0" is not).
         if (best_pos == 0) {
             throw std::runtime_error(
-                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_depends_entry));
+                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptyDependsEntry));
         }
         auto& o = ops[best_idx];
         std::string_view name_part = raw.substr(0, best_pos);
@@ -224,21 +224,21 @@ static DependsEntry parse_depends_entry(std::string_view raw) {
         auto ver_start = ver_part.find_first_not_of(" \t");
         if (ver_start == std::string_view::npos) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_version_missing,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrVersionMissing,
                           {{"entry", std::string(raw)}}));
         }
         ver_part = ver_part.substr(ver_start);
 
         if (name_part.empty()) {
             throw std::runtime_error(
-                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_depends_entry));
+                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptyDependsEntry));
         }
 
         // 1.2.0-dev.11: reject malformed versions at parse time instead of
         // failing cryptically later at install/compare time.
         if (!is_valid_version_string(ver_part)) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_version,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidVersion,
                           {{"entry", std::string(raw)}}));
         }
 
@@ -263,7 +263,7 @@ static std::vector<DependsEntry> extract_depends_array(const toml::node* node) {
     if (!node) return result;
     if (!node->is_array()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_array_field_type,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrArrayFieldType,
                       {{"field", "depends"}}));
     }
     auto& arr = *node->as_array();
@@ -272,7 +272,7 @@ static std::vector<DependsEntry> extract_depends_array(const toml::node* node) {
             result.push_back(parse_depends_entry(*val));
         } else {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_array_type,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrArrayType,
                           {{"field", "depends"},
                            {"index", std::to_string(i)}}));
         }
@@ -314,7 +314,7 @@ static std::string normalize_stdlib(const std::string& input) {
     std::string s = normalize_lang(input);
     if (s.empty()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_stdlib,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidStdlib,
                             {{"stdlib", input}}));
     }
     // Map aliases to canonical forms
@@ -323,7 +323,7 @@ static std::string normalize_stdlib(const std::string& input) {
     if (s == "LLVM") return "libc++";
     if (s == "LIBC++" || s == "LIBCPP") return "libc++";
     throw std::runtime_error(
-        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_stdlib,
+        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidStdlib,
                         {{"stdlib", input}}));
 }
 
@@ -341,7 +341,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     std::string normalized = normalize_lang(std::string(language));
     if (normalized.empty()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                             {{"lang", std::string(language)}}));
     }
 
@@ -355,7 +355,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
             auto dd = min_part.find("..");
             if (dd != std::string::npos) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang_range,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLangRange,
                                     {{"lang", std::string(language)},
                                      {"min", min_part.substr(0, dd)},
                                      {"max", min_part.substr(dd + 2)}}));
@@ -363,7 +363,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
         } else if (normalized[0] == '>') {
             // ">C++11" — only ">=" is supported.
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                                 {{"lang", std::string(language)}}));
         } else {
             auto dotdot = normalized.find("..");
@@ -372,7 +372,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
                 max_part = normalized.substr(dotdot + 2);
                 if (min_part.empty() || max_part.empty()) {
                     throw std::runtime_error(
-                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang_range,
+                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLangRange,
                                         {{"lang", std::string(language)},
                                          {"min", min_part},
                                          {"max", max_part}}));
@@ -384,7 +384,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
         if (min_part.empty()) {
             // bare ">=" — nothing to parse.
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                                 {{"lang", std::string(language)}}));
         }
     }
@@ -432,13 +432,13 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
         } else {
             // Not recognized — provide a helpful error
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                                 {{"lang", std::string(language)}}));
         }
         // 1.3.1: "+" suffix ("C++11+") is not supported — reject explicitly.
         if (out.ver.find('+') != std::string::npos) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                                 {{"lang", std::string(language)}}));
         }
         return out;
@@ -455,7 +455,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     // 1.3.1: both ends of a range must be the same language family.
     if (!max_part.empty() && lo.is_cxx != hi.is_cxx) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLang,
                             {{"lang", std::string(language)}}));
     }
 
@@ -467,7 +467,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     };
     // 1.3.6: derive the supported list from ver_map itself — the old hardcoded
     // string drifted from the map (missing 98/03/26) and misled users.
-    static const std::string kSupportedVers = [] {
+    static const std::string k_supported_vers = [] {
         std::string s;
         for (auto& [k, v] : ver_map) {
             if (!s.empty()) s += ", ";
@@ -480,13 +480,13 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     if (it == ver_map.end()) {
         throw std::runtime_error(
             std::string("unknown language version: '") + lo.ver +
-            "'. Supported: " + kSupportedVers);
+            "'. Supported: " + k_supported_vers);
     }
     if (!max_part.empty()) {
         if (ver_map.find(hi.ver) == ver_map.end()) {
             throw std::runtime_error(
                 std::string("unknown language version: '") + hi.ver +
-                "'. Supported: " + kSupportedVers);
+                "'. Supported: " + k_supported_vers);
         }
     }
 
@@ -507,7 +507,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     int max_ver = max_part.empty() ? 0 : std::stoi(hi.ver);
     if (!max_part.empty() && lang_ordinal(hi.ver) < lang_ordinal(lo.ver)) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_lang_range,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidLangRange,
                             {{"lang", std::string(language)},
                              {"min", lo.ver},
                              {"max", hi.ver}}));
@@ -537,7 +537,7 @@ ezmk::defines::LanguageInfo parse_language(std::string_view language) {
     if (lo.gnu) {
         std::string suggestion = lo.is_cxx ? "CPP" : "C";
         suggestion += lo.ver;
-        ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_warn_gnu_extensions,
+        ezmk::common::warn(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigWarnGnuExtensions,
                                    {{"lang", std::string(language)},
                                     {"suggestion", suggestion}}));
     }
@@ -625,13 +625,13 @@ fs::path resolve_link_path(std::string_view name,
     for (int depth = max_depth; depth > 0; --depth) {
         if (!visited.insert(current).second) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_link_cycle,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrLinkCycle,
                                 {{"name", current}}));
         }
         auto it = links.find(current);
         if (it == links.end()) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_link_not_found,
+                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrLinkNotFound,
                                 {{"name", current}}));
         }
         auto ref = ezmk::common::parse_link_syntax(it->second);
@@ -650,7 +650,7 @@ fs::path resolve_link_path(std::string_view name,
         current_sub = std::move(combined);
     }
     throw std::runtime_error(
-        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_link_depth,
+        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrLinkDepth,
                         {{"name", std::string(name)}}));
 }
 
@@ -665,7 +665,7 @@ static void read_optional_bool(const toml::node* node, const char* field,
     if (!node) return;
     if (!node->is_boolean()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_bool_field_type,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrBoolFieldType,
                             {{"field", field}}));
     }
     out = node->as_boolean()->get();
@@ -726,7 +726,7 @@ static void parse_project(const toml::table& root, EzConfig& cfg) {
             if (*type != "executable" && *type != "static" &&
                 *type != "shared" && *type != "utils") {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_type,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidType,
                                     {{"type", *type}}));
             }
             cfg.project.type = *type;
@@ -753,7 +753,7 @@ static void parse_project(const toml::table& root, EzConfig& cfg) {
                            cfg.project.precompiled_strict);
         // 1.5.0-dev.2: per-project build directory (empty = global default).
         // 1.5.0-pre.1 (B-03/R-17): strict type + NUL validation. Keep the
-        // bracket form so scripts/check_man_sync.py still sees the key.
+        // bracket form so scripts/check-man-sync.py still sees the key.
         if (auto* bd = (*proj)["build_dir"].node()) {
             auto v = bd->value<std::string>();
             if (!v) {
@@ -789,7 +789,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
         if (inc_dirs) {
             if (!inc_dirs->is_array()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_array_field_type,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrArrayFieldType,
                               {{"field", "compile.include_dirs"}}));
             }
             cfg.compile.include_dirs = extract_string_array(inc_dirs, "compile.include_dirs");
@@ -808,7 +808,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
                 cfg.compile.ezmk_macros = ezm->as_boolean()->get();
             } else {
                 throw std::runtime_error(
-                    ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_ezmk_macros_type));
+                    ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEzmkMacrosType));
             }
         }
 
@@ -821,7 +821,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
         if (auto sde = (*comp)["source_date_epoch"].value<int64_t>()) {
             if (*sde < 0) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_invalid_source_date_epoch));
+                    ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrInvalidSourceDateEpoch));
             }
             cfg.compile.source_date_epoch = static_cast<uint64_t>(*sde);
         }
@@ -861,7 +861,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
         if (raw_src_dirs && raw_src_dirs->is_array() &&
             raw_src_dirs->as_array()->size() == 0) {
             throw std::runtime_error(
-                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_src_dirs));
+                ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptySrcDirs));
         }
     }
 
@@ -877,7 +877,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
             std::string macro_key(key.str());
             if (!is_valid_macro_name(macro_key)) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_macro,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidMacro,
                                     {{"name", macro_key}}));
             }
             std::string macro_val;
@@ -890,7 +890,7 @@ static void parse_compile(const toml::table& root, EzConfig& cfg) {
                 macro_val = "1";
             } else {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_macros_val_type,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrMacrosValType,
                                     {{"key", macro_key}}));
             }
             cfg.compile.macros[macro_key] = macro_val;
@@ -912,11 +912,11 @@ static void parse_link(const toml::table& root, EzConfig& cfg) {
         if (targets_node) {
             cfg.link.targets = extract_string_array(targets_node, "link.targets");
             if (legacy_node) {
-                ezmk::common::warn(ezmk::common::i18n::I18nKey::link_system_target_deprecated);
+                ezmk::common::warn(ezmk::common::i18n::I18nKey::LinkSystemTargetDeprecated);
             }
         } else if (legacy_node) {
             cfg.link.targets = extract_string_array(legacy_node, "link.system_target");
-            ezmk::common::warn(ezmk::common::i18n::I18nKey::link_system_target_deprecated);
+            ezmk::common::warn(ezmk::common::i18n::I18nKey::LinkSystemTargetDeprecated);
         }
     }
 }
@@ -962,8 +962,8 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                 if (!is_valid_profile_name(profile_name)) {
                     throw std::runtime_error(
                         profile_name.empty()
-                            ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_profile)
-                            : ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_profile,
+                            ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptyProfile)
+                            : ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidProfile,
                                               {{"name", profile_name}}));
                 }
 
@@ -988,7 +988,7 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                             std::string macro_key(mk.str());
                             if (!is_valid_macro_name(macro_key)) {
                                 throw std::runtime_error(
-                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_macro,
+                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidMacro,
                                                     {{"name", macro_key}}));
                             }
                             std::string macro_val;
@@ -1001,7 +1001,7 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                                 macro_val = "1";
                             } else {
                                 throw std::runtime_error(
-                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_macros_val_type,
+                                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrMacrosValType,
                                                     {{"key", macro_key}}));
                             }
                             pc.macros[macro_key] = macro_val;
@@ -1017,7 +1017,7 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                             if (!v.empty()) {
                                 if (!is_obj_archive_path(v)) {
                                     throw std::runtime_error(
-                                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_profile_export_objs_ext,
+                                        ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrProfileExportObjsExt,
                                                         {{"name", profile_name}, {"value", v}}));
                                 }
                                 pc.export_objs = true;
@@ -1025,7 +1025,7 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                             }
                         } else {
                             throw std::runtime_error(
-                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_profile_export_objs_type,
+                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrProfileExportObjsType,
                                                 {{"name", profile_name}}));
                         }
                     }
@@ -1047,8 +1047,8 @@ static void parse_profiles(const toml::table& root, EzConfig& cfg) {
                 if (!is_valid_profile_name(profile_name)) {
                     throw std::runtime_error(
                         profile_name.empty()
-                            ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_empty_profile)
-                            : ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_invalid_profile,
+                            ? ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrEmptyProfile)
+                            : ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrInvalidProfile,
                                               {{"name", profile_name}}));
                 }
 
@@ -1279,10 +1279,10 @@ EzConfig parse_config(const fs::path& toml_path) {
     // 1.5.0-dev.12 (A-13): a section written with the wrong TOML type (e.g.
     // `test = "x"` or `[compile] macros = [...]`) used to be silently treated
     // as absent, so the user's configuration was ignored. Reject it up front.
-    static const char* const kTableSections[] = {
+    static const char* const k_table_sections[] = {
         "project", "compile", "link", "depends", "hooks",
         "install", "test", "utils", "pkg", "watch", "pack"};
-    for (const char* section : kTableSections) {
+    for (const char* section : k_table_sections) {
         const auto* node = root.get(section);
         if (node && !node->is_table()) {
             throw std::runtime_error(
@@ -1295,7 +1295,7 @@ EzConfig parse_config(const fs::path& toml_path) {
     parse_project(root, cfg);
     if (cfg.project.version.empty()) {
         throw std::runtime_error(
-            ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_err_missing_ver));
+            ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigErrMissingVer));
     }
     // 1.5.0-dev.12 (A-24): a missing name used to surface only during the build
     // (as an empty artifact basename); fail at parse time with the file name.
@@ -1369,7 +1369,7 @@ EzConfig parse_config(const fs::path& toml_path) {
             if (cfg.compile_profiles.find(profile) == cfg.compile_profiles.end() &&
                 cfg.link_profiles.find(profile) == cfg.link_profiles.end()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::config_err_unknown_profile,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ConfigErrUnknownProfile,
                               {{"field", field}, {"profile", profile}}));
             }
         };
@@ -1464,8 +1464,8 @@ void write_default_config(const fs::path& toml_path, std::string_view project_na
 // ===================================================================
 namespace {
 
-constexpr const char* kGlobalConfigEnv = "EZMK_GLOBAL_CONFIG_DIR";
-constexpr const char* kUserConfigEnv   = "EZMK_USER_CONFIG_DIR";
+constexpr const char* GLOBAL_CONFIG_ENV = "EZMK_GLOBAL_CONFIG_DIR";
+constexpr const char* USER_CONFIG_ENV   = "EZMK_USER_CONFIG_DIR";
 
 RuntimeConfig g_runtime_config;
 bool g_runtime_loaded = false;
@@ -2002,7 +2002,7 @@ void load_runtime_config_impl(int argc, const char* const* argv) {
     }
 }
 
-static const char* kDefaultUserConfigTemplate = R"EZMK(# EazyMake user configuration
+static const char* DEFAULT_USER_CONFIG_TEMPLATE = R"EZMK(# EazyMake user configuration
 # Auto-generated on first run. Uncomment a key to override a built-in default.
 # Docs: https://github.com/3667808244/EazyMake/blob/main/docs/online/en/user-config.md
 
@@ -2054,7 +2054,7 @@ CiMode parse_ci_mode(std::string_view text) {
 
 // 1.5.5: public standard config locations (formerly file-local helpers).
 fs::path default_global_config_dir() {
-    std::string env = env_value(kGlobalConfigEnv);
+    std::string env = env_value(GLOBAL_CONFIG_ENV);
     if (!env.empty()) return fs::path(env);
 #ifdef EZMK_WIN
     return fs::path("C:/.ezmk/config");
@@ -2064,7 +2064,7 @@ fs::path default_global_config_dir() {
 }
 
 fs::path default_user_config_dir() {
-    std::string env = env_value(kUserConfigEnv);
+    std::string env = env_value(USER_CONFIG_ENV);
     if (!env.empty()) return fs::path(env);
 #ifdef EZMK_WIN
     return ezmk::common::get_home_dir() / ".ezmk" / "config";
@@ -2095,7 +2095,7 @@ bool write_default_config_template(const fs::path& file, std::string* error) {
     }
     fs::path tmp = file;
     tmp += ".tmp";
-    if (!ezmk::common::file_write(tmp, kDefaultUserConfigTemplate)) {
+    if (!ezmk::common::file_write(tmp, DEFAULT_USER_CONFIG_TEMPLATE)) {
         if (error) *error = "cannot write " + tmp.string();
         return false;
     }

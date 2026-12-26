@@ -8,7 +8,7 @@ namespace ezmk::example {
 namespace fs = std::filesystem;
 
 // 1.2.3: `ezmk example` 内置示例的嵌入表类型。
-// 数据由 scripts/embed_examples.py 构建期生成到 src/example/example_data.cpp（gitignore）。
+// 数据由 scripts/embed-examples.py 构建期生成到 src/example/example_data.cpp（gitignore）。
 struct ExampleFile {
     const char* path;
     const char* content;

@@ -11,7 +11,7 @@ description: How to compile EazyMake from source — build.sh, manual g++ comman
 bash build.sh
 ```
 
-This generates locale data (`scripts/embed_locale.py` → `src/locale_data.cpp`) + ASCII logo header (`scripts/embed_logo.py` → `include/ezmk/logo.gen.h`) + embedded examples (`scripts/embed_examples.py` → `src/example_data.cpp`, 1.2.3+) + version header (`include/ezmk/version.hpp`), then compiles both binaries: `build/ezmk` and the standalone Lua hook runtime `build/ezmk-lua`.
+This generates locale data (`scripts/embed-locale.py` → `src/locale_data.cpp`) + ASCII logo header (`scripts/embed-logo.py` → `include/ezmk/logo.gen.h`) + embedded examples (`scripts/embed-examples.py` → `src/example_data.cpp`, 1.2.3+) + version header (`include/ezmk/version.hpp`), then compiles both binaries: `build/ezmk` and the standalone Lua hook runtime `build/ezmk-lua`.
 
 Use `bash build.sh -v` for verbose output (full compile command and flags).
 

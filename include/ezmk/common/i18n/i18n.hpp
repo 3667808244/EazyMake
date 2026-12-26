@@ -8,17 +8,17 @@ namespace ezmk::common::i18n {
 
 // All user-visible string keys.
 //
-// The enum is generated from include/ezmk/i18n_keys.def (single source of
+// The enum is generated from include/ezmk/i18n-keys.def (single source of
 // truth, 0.2.6+) so it can never drift out of sync with key_name() in
-// i18n.cpp. To add a key: add a line to i18n_keys.def + a string to both
+// i18n.cpp. To add a key: add a line to i18n-keys.def + a string to both
 // res/locale/*.json, then rebuild.
 enum class I18nKey {
-#define EZMK_I18N_KEY(name) name,
-#include "ezmk/i18n_keys.def"
+#define EZMK_I18N_KEY(enum_name, json_key) enum_name,
+#include "ezmk/i18n-keys.def"
 #undef EZMK_I18N_KEY
     // 1.5.0-dev.12: sentinel — lets tests iterate every key without hardcoding
     // the list. Never pass it to get()/fmt().
-    count
+    Count
 };
 
 // Initialize i18n subsystem. Call once at startup (in main()).

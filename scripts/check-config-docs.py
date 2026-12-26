@@ -18,11 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "src" / "config" / "config.cpp"
 
 DOCS = {
-    "docs/online/zh/user_config.md": ROOT / "docs/online/zh/user_config.md",
-    "docs/online/en/user_config.md": ROOT / "docs/online/en/user_config.md",
+    "docs/online/zh/user-config.md": ROOT / "docs/online/zh/user-config.md",
+    "docs/online/en/user-config.md": ROOT / "docs/online/en/user-config.md",
     "docs/unix-man/ezmk.toml.5": ROOT / "docs/unix-man/ezmk.toml.5",
-    "docs/online/zh/global_config.md": ROOT / "docs/online/zh/global_config.md",
-    "docs/online/en/global_config.md": ROOT / "docs/online/en/global_config.md",
+    "docs/online/zh/global-config.md": ROOT / "docs/online/zh/global-config.md",
+    "docs/online/en/global-config.md": ROOT / "docs/online/en/global-config.md",
 }
 
 
@@ -80,9 +80,9 @@ def main() -> int:
     for label, path in DOCS.items():
         text = read_text(path)
         missing = [k for k in sorted(known) if not re.search(r"\b" + re.escape(k) + r"\b", text)]
-        # global_config.md intentionally lists only scope-specific semantics, so
+        # global-config.md intentionally lists only scope-specific semantics, so
         # it is not required to repeat every settings key.
-        if label.startswith("docs/online/") and label.endswith("global_config.md"):
+        if label.startswith("docs/online/") and label.endswith("global-config.md"):
             continue
         if missing:
             failures.append(f"{label} is missing settings key(s): " + ", ".join(missing))

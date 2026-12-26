@@ -37,7 +37,7 @@ jobs:
           sudo apt-get install -y g++ python3 groff man-db
 
       # 1.4.3: `docs/unix-man/` holds hand-written roff. Lint it statically before the slow
-      # build, and gate CLI/config drift with scripts/check_man_sync.py. The grep
+      # build, and gate CLI/config drift with scripts/check-man-sync.py. The grep
       # checks cover the character traps that groff cannot warn about — see
       # docs/plans/1.4.x/1.4.3.md §3.6 for the rationale of each one.
       - name: "Man pages: static lint"
@@ -73,21 +73,21 @@ jobs:
           echo "OK: man static checks passed"
 
       - name: "Man pages: CLI drift gate"
-        run: python3 scripts/check_man_sync.py
+        run: python3 scripts/check-man-sync.py
 
-      # 1.5.0-pre.1: i18n_keys.def + en/zh must stay three-way consistent.
+      # 1.5.0-pre.1: i18n-keys.def + en/zh must stay three-way consistent.
       - name: "i18n: key parity"
-        run: python3 scripts/check_i18n.py
+        run: python3 scripts/check-i18n.py
 
       # 1.4.4 M-06: filename-set parity between docs/online/{en,zh} and docs/tutorial/{en,zh}.
       # Cheap (seconds) and mechanical — it cannot judge content, only that a
       # translation never forgets the counterpart file.
       - name: "Docs: en/zh file parity"
-        run: bash scripts/check_docs_sync.sh
+        run: bash scripts/check-docs-sync.sh
 
       # 1.5.0-pre.1: parser ↔ user/global config docs + man5 key parity.
       - name: "Docs: config key parity"
-        run: python3 scripts/check_config_docs.py
+        run: python3 scripts/check-config-docs.py
 
       - name: Build + run all tests
         # 1.5.4 Q-01: without pipefail a pipeline reports tee's exit code, so

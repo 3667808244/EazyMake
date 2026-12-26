@@ -1,6 +1,6 @@
 # 配置文件`ezmk.toml`
 
-> 本文档只描述**项目级** `ezmk.toml`。用户级 `config.toml` 见 [user_config.md](user_config.md)，全局级见 [global_config.md](global_config.md)。
+> 本文档只描述**项目级** `ezmk.toml`。用户级 `config.toml` 见 [user-config.md](user-config.md)，全局级见 [global-config.md](global-config.md)。
 
 ---
 
@@ -13,7 +13,7 @@
 | `version` | string | 是 | — | 项目版本，建议 SemVer 格式（如 `"0.1.0"`） |
 | `language` | string | 否 | `"C++17"` | 语言标准，如 `"C++17"`、`"C11"`、`"GNUCPP17"`。大小写不敏感，`C++`/`CXX`/`CPP` 统一。**1.3.1+** 区间语法：`">=C++11"`（最低要求）/ `"C++11..C++17"`（min..max） |
 | `stdlib` | string | 否 | `"libstdc++"` | **1.1.0-dev.4+** 标准库：`"libstdc++"`（默认）或 `"libc++"`。别名：`"glibcxx"` / `"gnu"` → `libstdc++`；`"llvm"` → `libc++`。大小写不敏感 |
-| `precompiled_strict` | bool | 否 | `false` | **1.2.0-dev.10+** 预编译包严格模式：L2/L1 工具链降级（可能 ABI 不兼容）改为 fail-fast 报错。仅对包生效（`precompiled = true` 时），详见 [包制作指南](package_authoring.md#33-预编译包precompiled--true097) |
+| `precompiled_strict` | bool | 否 | `false` | **1.2.0-dev.10+** 预编译包严格模式：L2/L1 工具链降级（可能 ABI 不兼容）改为 fail-fast 报错。仅对包生效（`precompiled = true` 时），详见 [包制作指南](package-authoring.md#33-预编译包precompiled--true097) |
 | `build_dir` | string | 否 | `""`（回退全局） | **1.5.0+** 项目构建目录；空 = 使用 `[settings].build_dir`（默认 `build`） |
 | `output_name` | string | 否 | `""`（项目名） | **1.5.0+** 产物 basename；影响 executable / static / shared、install、pack。必须是安全 basename（不含路径分隔符） |
 
@@ -75,9 +75,9 @@
 - `EZMK_LANG` 取 min 规范形（`">=C++11"` → `"CPP11"`），与精确写法完全一致，既有 `#ifdef` 代码不受影响。
 - 非法形式会被拒绝：`C++17..C++11`（max < min）、`>C++11`（只支持 `>=`）、`C++11+`（不支持 `+` 后缀）、区间端为空（`C++11..` / `..C++17`）、`>=C++11..C++17`、跨语言族区间（`C11..C++17`）。
 
-> **何时用区间？** 包作者应声明代码能编译的*最低*标准（如基线 C++11、新标准可选时写 `">=C++11"`）。自 1.3.1 起，安装期的标准兼容校验会在包的最低要求高于消费者项目编译标准时给出警告——见 [包编写指南](package_authoring.md) 与 [包管理](pkg.md)。
+> **何时用区间？** 包作者应声明代码能编译的*最低*标准（如基线 C++11、新标准可选时写 `">=C++11"`）。自 1.3.1 起，安装期的标准兼容校验会在包的最低要求高于消费者项目编译标准时给出警告——见 [包编写指南](package-authoring.md) 与 [包管理](pkg.md)。
 >
-> **编译协商（1.4.0-dev.3+）：** *源码包*的生效编译标准为 `min( max(包min, 消费者min), max_supported_std, 包max )`——消费者标准更高时使用之，前提是编译器支持（能力表）且包声明允许（区间 **max** 是承诺边界：消费者再高也不会把包推到上界之上）。完整语义见 [包编写指南](package_authoring.md)。
+> **编译协商（1.4.0-dev.3+）：** *源码包*的生效编译标准为 `min( max(包min, 消费者min), max_supported_std, 包max )`——消费者标准更高时使用之，前提是编译器支持（能力表）且包声明允许（区间 **max** 是承诺边界：消费者再高也不会把包推到上界之上）。完整语义见 [包编写指南](package-authoring.md)。
 >
 > **CMake 导入（1.4.0-dev.4+）：** `ezmk project import` 把 `CXX_STANDARD N` / `cxx_std_N` 映射为 `">=CPP<N>"`（单边区间）——与 CMake "至少 N" 语义一致，区间形式是天然目标。见 [cli.md](cli.md)。
 

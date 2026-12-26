@@ -23,7 +23,7 @@
 namespace fs = std::filesystem;
 
 static void print_usage() {
-    std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ezmk_lua_usage) << "\n";
+    std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::EzmkLuaUsage) << "\n";
 }
 
 int main(int argc, char** argv) {
@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
         }
         auto need_value = [&](const char* name) -> bool {
             if (i + 1 < argc) return true;
-            std::cerr << cli_err(ezmk::common::i18n::I18nKey::ezmk_lua_need_value, name) << "\n";
+            std::cerr << cli_err(ezmk::common::i18n::I18nKey::EzmkLuaNeedValue, name) << "\n";
             return false;
         };
         if (arg == "--project-root") {
@@ -61,19 +61,19 @@ int main(int argc, char** argv) {
             if (!need_value("--output")) return 2;
             output = argv[++i];
         } else if (!arg.empty() && arg[0] == '-') {
-            std::cerr << cli_err(ezmk::common::i18n::I18nKey::ezmk_lua_unknown_option, arg) << "\n";
+            std::cerr << cli_err(ezmk::common::i18n::I18nKey::EzmkLuaUnknownOption, arg) << "\n";
             return 2;
         } else if (script_path.empty()) {
             script_path = arg;
         } else {
-            std::cerr << cli_err(ezmk::common::i18n::I18nKey::ezmk_lua_extra_arg, arg) << "\n";
+            std::cerr << cli_err(ezmk::common::i18n::I18nKey::EzmkLuaExtraArg, arg) << "\n";
             return 2;
         }
     }
 
     if (script_path.empty()) {
         std::cerr << "ezmk-lua: "
-                  << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ezmk_lua_missing_script)
+                  << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::EzmkLuaMissingScript)
                   << "\n\n";
         print_usage();
         return 2;
@@ -90,7 +90,7 @@ int main(int argc, char** argv) {
 
         ezmk::lua_rt::shutdown();
         return rc;
-    } catch (const ezmk::defines::fatal_error&) {
+    } catch (const ezmk::defines::FatalError&) {
         ezmk::lua_rt::shutdown();
         return 1;
     } catch (const std::exception& e) {

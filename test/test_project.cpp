@@ -304,7 +304,7 @@ TEST_CASE("create_project: existing directory throws", "[project]") {
 
     fs::create_directories(guard.temp_dir / "exists_dir");
 
-    REQUIRE_THROWS_AS(create_project("exists_dir", "executable"), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(create_project("exists_dir", "executable"), ezmk::defines::FatalError);
 }
 
 TEST_CASE("create_project: agent skills distribution",

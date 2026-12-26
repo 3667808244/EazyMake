@@ -29,7 +29,7 @@ namespace fs = std::filesystem;
 // 0.2.5+: Auto-update repos helper — shared by build/run/watch commands.
 static void auto_update_repos(const ezmk::common::cli::BuildOptions& opts) {
     if (opts.auto_update) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::auto_updating_repos);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::AutoUpdatingRepos);
         ezmk::repo::update("", {ezmk::common::cli::Scope::Project,
                                  ezmk::common::cli::Scope::User,
                                  ezmk::common::cli::Scope::Global});
@@ -42,7 +42,7 @@ static void auto_update_repos(const ezmk::common::cli::BuildOptions& opts) {
 static std::filesystem::path require_project_root() {
     auto root = ezmk::common::locate_project_root(std::filesystem::current_path());
     if (!root.has_value()) {
-        ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::config_not_found_upward));
+        ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ConfigNotFoundUpward));
     }
     return *root;
 }
@@ -55,7 +55,7 @@ static std::filesystem::path require_project_root() {
 static int run_executable(const std::filesystem::path& exe,
                           const std::vector<std::string>& args,
                           bool warn_on_nonzero) {
-    ezmk::common::info(ezmk::common::i18n::I18nKey::running,
+    ezmk::common::info(ezmk::common::i18n::I18nKey::Running,
                      {{"exe", exe.filename().string()}});
     // 1.4.2 F-15: platform-correct argument assembly — the Windows path feeds
     // CreateProcess directly (no shell), so POSIX backslash escaping corrupted
@@ -69,7 +69,7 @@ static int run_executable(const std::filesystem::path& exe,
     if (!res.err.empty()) std::cerr << res.err;
     if (res.exit_code != 0 && warn_on_nonzero) {
         ezmk::common::warn(ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::watch_run_exit_nonzero,
+            ezmk::common::i18n::I18nKey::WatchRunExitNonzero,
             {{"exe", exe.filename().string()},
              {"code", std::to_string(res.exit_code)}}));
         return 0;
@@ -85,7 +85,7 @@ static bool maybe_hint_pure_container() {
     if (proj) return false;
     auto ws_root = ezmk::workspace::locate_workspace_root(std::filesystem::current_path());
     if (!ws_root) return false;
-    ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::workspace_err_pure_container));
+    ezmk::common::fatal(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::WorkspaceErrPureContainer));
     return true;  // unreachable
 }
 
@@ -150,7 +150,7 @@ int ezmk::project::cmd_clean(ezmk::common::cli::CliArgs& args) {
                                 .value_or(fs::current_path());
             ezmk::common::build::clear_cache();
             { std::error_code ec; fs::remove_all(proj_root / ".ezmk/temp", ec); }  // best-effort
-            ezmk::common::info(ezmk::common::i18n::I18nKey::cleaned);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::Cleaned);
             return 0;
 }
 
@@ -243,7 +243,7 @@ int ezmk::project::cmd_watch(ezmk::common::cli::CliArgs& args) {
             // static/shared/utils at startup (config-time gate, 坑 3).
             if (args.watch_run && cfg.project.type != "executable") {
                 ezmk::common::fatal(
-                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::cli_err_run_needs_executable,
+                    ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CliErrRunNeedsExecutable,
                                     {{"type", cfg.project.type}}));
             }
 
@@ -271,15 +271,15 @@ int ezmk::project::cmd_watch(ezmk::common::cli::CliArgs& args) {
             if (!args.watch_no_build_on_start) {
                 try {
                     ezmk::common::build::build_project(cfg, args.build_opts);
-                    ezmk::common::info(ezmk::common::i18n::I18nKey::watch_started);
+                    ezmk::common::info(ezmk::common::i18n::I18nKey::WatchStarted);
                 } catch (const std::exception& e) {
                     ezmk::common::error(std::string("initial build failed: ") + e.what());
                     // 1.4.2 F-17: the failure path must not claim success —
                     // watching continues, but without the "Build succeeded." text.
-                    ezmk::common::info(ezmk::common::i18n::I18nKey::watch_watching);
+                    ezmk::common::info(ezmk::common::i18n::I18nKey::WatchWatching);
                 }
             } else {
-                ezmk::common::info(ezmk::common::i18n::I18nKey::watch_skip_initial);
+                ezmk::common::info(ezmk::common::i18n::I18nKey::WatchSkipInitial);
             }
 
             // Collect directories to watch.
@@ -330,35 +330,35 @@ int ezmk::project::cmd_watch(ezmk::common::cli::CliArgs& args) {
                         return s;
                     };
                     if (fold_path(changed_abs) == fold_path(ezmk_toml_abs)) {
-                        ezmk::common::info(ezmk::common::i18n::I18nKey::watch_config_changed);
+                        ezmk::common::info(ezmk::common::i18n::I18nKey::WatchConfigChanged);
                         ezmk::common::build::clear_cache();
                         try {
                             auto new_cfg = ezmk::config::parse_config((proj_root / "ezmk.toml").string());
                             // 1.3.4: capture the exe and run it on success (坑 4: never run on failure).
                             auto exe = ezmk::common::build::build_project(new_cfg, args.build_opts);
                             run_watched_exe(exe);
-                            ezmk::common::info(ezmk::common::i18n::I18nKey::watch_started);
+                            ezmk::common::info(ezmk::common::i18n::I18nKey::WatchStarted);
                         } catch (const std::exception& e) {
                             ezmk::common::error(std::string("build failed: ") + e.what());
                             // 1.4.2 F-17: watching text, not "Build succeeded.".
-                            ezmk::common::info(ezmk::common::i18n::I18nKey::watch_watching);
+                            ezmk::common::info(ezmk::common::i18n::I18nKey::WatchWatching);
                         }
                         return;
                     }
 
                     // Source/header change → incremental build
-                    ezmk::common::info(ezmk::common::i18n::I18nKey::watch_detected_change,
+                    ezmk::common::info(ezmk::common::i18n::I18nKey::WatchDetectedChange,
                                      {{"path", changed_abs}});
                     try {
                         auto cur_cfg = ezmk::config::parse_config((proj_root / "ezmk.toml").string());
                         // 1.3.4: capture the exe and run it on success (坑 4).
                         auto exe = ezmk::common::build::build_project(cur_cfg, args.build_opts);
                         run_watched_exe(exe);
-                        ezmk::common::info(ezmk::common::i18n::I18nKey::watch_started);
+                        ezmk::common::info(ezmk::common::i18n::I18nKey::WatchStarted);
                     } catch (const std::exception& e) {
                         ezmk::common::error(std::string("build failed: ") + e.what());
                         // 1.4.2 F-17: watching text, not "Build succeeded.".
-                        ezmk::common::info(ezmk::common::i18n::I18nKey::watch_watching);
+                        ezmk::common::info(ezmk::common::i18n::I18nKey::WatchWatching);
                     }
                 },
                 debounce
@@ -414,7 +414,7 @@ int ezmk::project::cmd_watch(ezmk::common::cli::CliArgs& args) {
             }
             bool watcher_ended_early = !sigint_received && watcher_done.load();
 
-            ezmk::common::info(ezmk::common::i18n::I18nKey::watch_stopping);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::WatchStopping);
             watcher.stop();
             if (watcher_thread.joinable()) watcher_thread.join();
 

@@ -1,0 +1,539 @@
+// include/ezmk/i18n-keys.def
+//
+// Single source of truth for all i18n string keys (0.2.6+).
+//
+// Each key is declared exactly once here as EZMK_I18N_KEY(EnumName, "json_key").
+// The PascalCase enumerator in the `I18nKey` enum (i18n.hpp) and the
+// enum→JSON-key-name mapping (i18n.cpp key_name()) are generated from this
+// list, so they can never drift out of sync. Adding a new user-visible string
+// is a three-step, hard-to-forget process:
+//   1. add EZMK_I18N_KEY(NewKey, "new_key") here,
+//   2. add "new_key" to res/locale/en.json and res/locale/zh.json,
+//   3. rebuild (build.sh re-embeds the locale data).
+//
+// The second argument MUST match the JSON key string verbatim.
+
+// ---- build ----
+EZMK_I18N_KEY(ArchiveFailed, "archive_failed")
+EZMK_I18N_KEY(BuildFailed, "build_failed")
+EZMK_I18N_KEY(BuildSuccess, "build_success")
+EZMK_I18N_KEY(Building, "building")
+EZMK_I18N_KEY(Compiling, "compiling")
+EZMK_I18N_KEY(CompilationFailed, "compilation_failed")
+EZMK_I18N_KEY(CacheCompilerChanged, "cache_compiler_changed")     // 1.1.0
+EZMK_I18N_KEY(LockDependsChanged, "lock_depends_changed")        // 1.1.0
+EZMK_I18N_KEY(LockIntegrityFail, "lock_integrity_fail")         // 1.1.0
+EZMK_I18N_KEY(LockMissingDeterministic, "lock_missing_deterministic")  // 1.1.0
+EZMK_I18N_KEY(LockLockedMissing, "lock_locked_missing")         // 1.1.0
+EZMK_I18N_KEY(LockLockedDependsMismatch, "lock_locked_depends_mismatch")// 1.1.0
+EZMK_I18N_KEY(LockLockedPkgNotInLockfile, "lock_locked_pkg_not_in_lockfile")
+EZMK_I18N_KEY(LockLockedSourceMismatch, "lock_locked_source_mismatch") // 1.5.0-pre.1 (C-01)      // 1.4.0-dev.5: --locked, package not recorded in the lockfile
+EZMK_I18N_KEY(LockLockedVersionUnavailable, "lock_locked_version_unavailable")      // 1.4.0-dev.5: --locked, locked version not found in repos
+EZMK_I18N_KEY(LockCommitMismatch, "lock_commit_mismatch")        // 1.4.1: --locked, cloned git HEAD != lockfile commit (force-push drift)
+EZMK_I18N_KEY(LockSha256Mismatch, "lock_sha256_mismatch")        // 1.1.0
+EZMK_I18N_KEY(LockLegacyDetected, "lock_legacy_detected")        // 1.4.5: pre-1.4.5 TOML ezmk.lock read → migrated on next write
+EZMK_I18N_KEY(LockMigrated, "lock_migrated")               // 1.4.5: ezmk.lock → ezmk.lock.json migration written
+EZMK_I18N_KEY(LockLegacyStale, "lock_legacy_stale")           // 1.4.5: both lockfiles present; the JSON one wins
+EZMK_I18N_KEY(RepoListLegacyDetected, "repo_list_legacy_detected")   // 1.4.5: pre-1.4.5 TOML list.toml read → migrated on next write
+EZMK_I18N_KEY(RepoListMigrated, "repo_list_migrated")          // 1.4.5: list.toml → list.json migration written
+EZMK_I18N_KEY(RepoListLegacyStale, "repo_list_legacy_stale")      // 1.4.5: both registry files present; the JSON one wins
+EZMK_I18N_KEY(InstallSummary, "install_summary")             // 1.1.0
+EZMK_I18N_KEY(InstallDryRun, "install_dry_run")             // 1.1.0
+EZMK_I18N_KEY(PackCollecting, "pack_collecting")             // 1.1.0-dev.2
+EZMK_I18N_KEY(PackCreating, "pack_creating")              // 1.1.0-dev.2
+EZMK_I18N_KEY(PackSha256, "pack_sha256")                // 1.1.0-dev.2
+EZMK_I18N_KEY(PackSuccess, "pack_success")               // 1.1.0-dev.2
+EZMK_I18N_KEY(CompileOptionsChanged, "compile_options_changed")
+EZMK_I18N_KEY(CompilerNotFound, "compiler_not_found")
+EZMK_I18N_KEY(Linking, "linking")
+EZMK_I18N_KEY(LinkFailed, "link_failed")
+EZMK_I18N_KEY(Archiving, "archiving")
+EZMK_I18N_KEY(MainMissing, "main_missing")
+EZMK_I18N_KEY(NoSourceFiles, "no_source_files")
+EZMK_I18N_KEY(SrcDirMissing, "src_dir_missing")
+EZMK_I18N_KEY(CacheSummary, "cache_summary")
+EZMK_I18N_KEY(CacheRecordNewer, "cache_record_newer")       // 1.4.2 F-37: record.json written by a newer ezmk
+EZMK_I18N_KEY(ParallelJobsInfo, "parallel_jobs_info")       // 0.2.3+
+EZMK_I18N_KEY(PreBuildHook, "pre_build_hook")           // 0.2.3+
+EZMK_I18N_KEY(PostBuildHook, "post_build_hook")          // 0.2.3+
+EZMK_I18N_KEY(OnFailureHook, "on_failure_hook")          // 0.2.3+
+EZMK_I18N_KEY(HookNotFound, "hook_not_found")           // 0.2.3+
+EZMK_I18N_KEY(HookNonzero, "hook_nonzero")             // 0.2.3+
+EZMK_I18N_KEY(CompileDbNoSources, "compile_db_no_sources")    // 1.1.1
+EZMK_I18N_KEY(CompileDbGenerateFailed, "compile_db_generate_failed") // 1.1.1
+EZMK_I18N_KEY(CompileDbWriteFailed, "compile_db_write_failed")   // 1.5.0-pre.1 (C-11)
+EZMK_I18N_KEY(CcHelp, "cc_help")                  // 1.1.1
+EZMK_I18N_KEY(UtilsCcDeprecated, "utils_cc_deprecated")      // 1.2.0
+EZMK_I18N_KEY(ExportUnknownTarget, "export_unknown_target")    // 1.2.0
+EZMK_I18N_KEY(ImportUnknownFormat, "import_unknown_format")    // 1.2.0
+EZMK_I18N_KEY(ImportMissingCmakelists, "import_missing_cmakelists")// 1.2.0
+EZMK_I18N_KEY(ImportRejectUnsupported, "import_reject_unsupported") // 1.2.0
+EZMK_I18N_KEY(ImportWriteFailed, "import_write_failed")       // 1.5.0-pre.1 (C-11)
+EZMK_I18N_KEY(ExportExistsRefuse, "export_exists_refuse")     // 1.2.0
+EZMK_I18N_KEY(ExportWritten, "export_written")           // 1.2.0
+EZMK_I18N_KEY(ExportHookNote, "export_hook_note")         // 1.2.0-dev.8
+EZMK_I18N_KEY(ExportFlagTargetMismatch, "export_flag_target_mismatch") // 1.4.0-dev.1
+EZMK_I18N_KEY(ObjExportWritten, "obj_export_written")         // 1.4.9
+EZMK_I18N_KEY(ObjExportFailed, "obj_export_failed")          // 1.4.9
+EZMK_I18N_KEY(ObjExportEmpty, "obj_export_empty")           // 1.4.9
+EZMK_I18N_KEY(ObjExportSkippedOutsideRoot, "obj_export_skipped_outside_root") // 1.4.9
+EZMK_I18N_KEY(EzmkLuaUsage, "ezmk_lua_usage")           // 1.2.0-dev.8
+EZMK_I18N_KEY(EzmkLuaMissingScript, "ezmk_lua_missing_script")  // 1.2.0-dev.8
+EZMK_I18N_KEY(EzmkLuaNeedValue, "ezmk_lua_need_value")      // 1.2.0-dev.8
+EZMK_I18N_KEY(EzmkLuaUnknownOption, "ezmk_lua_unknown_option")  // 1.2.0-dev.8
+EZMK_I18N_KEY(EzmkLuaExtraArg, "ezmk_lua_extra_arg")       // 1.2.0-dev.8
+EZMK_I18N_KEY(BuildWarnLangExceedsCapability, "build_warn_lang_exceeds_capability")  // 1.4.0-pre.1
+
+// ---- cache (verbose) ----
+EZMK_I18N_KEY(CacheHit, "cache_hit")
+EZMK_I18N_KEY(CacheMiss, "cache_miss")
+EZMK_I18N_KEY(CacheMissRecord, "cache_miss_record")
+EZMK_I18N_KEY(CacheMissSource, "cache_miss_source")
+EZMK_I18N_KEY(CacheMissOptions, "cache_miss_options")
+EZMK_I18N_KEY(CacheMissHeader, "cache_miss_header")
+EZMK_I18N_KEY(IncludeStructureChanged, "include_structure_changed")
+
+// ---- pkg ----
+EZMK_I18N_KEY(AutoYes, "auto_yes")
+EZMK_I18N_KEY(CircularDep, "circular_dep")
+EZMK_I18N_KEY(CompilingPkg, "compiling_pkg")
+EZMK_I18N_KEY(ConfirmContinue, "confirm_continue")
+EZMK_I18N_KEY(Downloading, "downloading")
+EZMK_I18N_KEY(Extracting, "extracting")
+EZMK_I18N_KEY(ExecQuestion, "exec_question")
+EZMK_I18N_KEY(FoundInRepo, "found_in_repo")
+EZMK_I18N_KEY(FoundScript, "found_script")
+EZMK_I18N_KEY(GlobalConfirm, "global_confirm")
+EZMK_I18N_KEY(InstallCancelled, "install_cancelled")
+EZMK_I18N_KEY(InstallCancelledUser, "install_cancelled_user")
+EZMK_I18N_KEY(Installed, "installed")
+EZMK_I18N_KEY(Installing, "installing")
+EZMK_I18N_KEY(InstallingTo, "installing_to")
+EZMK_I18N_KEY(PkgHeaderOnly, "pkg_header_only")            // 0.9.7+
+EZMK_I18N_KEY(InstallingHeaderOnly, "installing_header_only")
+EZMK_I18N_KEY(InstallingPrecompiled, "installing_precompiled")
+EZMK_I18N_KEY(PrecompiledToolchainFallbackWarn, "precompiled_toolchain_fallback_warn")  // 1.2.0-dev.10
+EZMK_I18N_KEY(PrecompiledStrictMismatch, "precompiled_strict_mismatch")          // 1.2.0-dev.10
+EZMK_I18N_KEY(PkgInfoPrecompiledVariants, "pkg_info_precompiled_variants")        // 1.2.0-dev.10
+EZMK_I18N_KEY(PkgInstallFromDir, "pkg_install_from_dir")       // 1.2.0-dev.7
+EZMK_I18N_KEY(PkgSha256SkippedDir, "pkg_sha256_skipped_dir")     // 1.2.0-dev.7
+EZMK_I18N_KEY(PkgSha256Sidecar, "pkg_sha256_sidecar")         // 1.4.0-dev.5: verifying via <archive>.sha256 sidecar
+EZMK_I18N_KEY(PkgRepoMissingSha256, "pkg_repo_missing_sha256")    // 1.5.0-dev.12: repo index has no sha256 (warn + confirm)
+EZMK_I18N_KEY(PkgRepoMissingSha256Locked, "pkg_repo_missing_sha256_locked") // 1.5.0-dev.12: --locked refuses an unverifiable repo package
+EZMK_I18N_KEY(PkgGitCloning, "pkg_git_cloning")            // 1.4.1: cloning a git-source package
+EZMK_I18N_KEY(PkgGitNotAvailable, "pkg_git_not_available")      // 1.4.1: git binary missing
+EZMK_I18N_KEY(PkgGitSha256Skipped, "pkg_git_sha256_skipped")     // 1.4.1: --sha256 given for a git source
+EZMK_I18N_KEY(PkgGitPlainConfirm, "pkg_git_plain_confirm")      // 1.4.1: plain git:// transport warning
+EZMK_I18N_KEY(PkgWarnStdMismatch, "pkg_warn_std_mismatch")              // 1.3.1: source-package std check (pkg min > consumer min)
+EZMK_I18N_KEY(PkgWarnStdMismatchPrecompiled, "pkg_warn_std_mismatch_precompiled")  // 1.3.1: precompiled std check — ABI-flavored wording
+EZMK_I18N_KEY(PkgFatalStdMismatch, "pkg_fatal_std_mismatch")             // 1.4.0-dev.2: [pkg] strict_std_check=true — warn escalated to fatal
+EZMK_I18N_KEY(MissingDep, "missing_dep")
+EZMK_I18N_KEY(MissingDepAtBuild, "missing_dep_at_build")       // 1.1.0-dev.7
+EZMK_I18N_KEY(MissingDepInstallHint, "missing_dep_install_hint")   // 1.1.0-dev.7
+EZMK_I18N_KEY(MissingDepNoRepo, "missing_dep_no_repo")        // 1.1.0-dev.7
+EZMK_I18N_KEY(WantPromptTitle, "want_prompt_title")          // 1.1.0-dev.7
+EZMK_I18N_KEY(WantPromptItem, "want_prompt_item")           // 1.1.0-dev.7
+EZMK_I18N_KEY(WantPromptOptions, "want_prompt_options")        // 1.1.0-dev.7
+EZMK_I18N_KEY(WantAutoInstalling, "want_auto_installing")       // 1.1.0-dev.7
+EZMK_I18N_KEY(NotFound, "not_found")
+EZMK_I18N_KEY(OverwriteConfirm, "overwrite_confirm")
+EZMK_I18N_KEY(UrlNoSha256Confirm, "url_no_sha256_confirm")      // 1.1.3 S3
+EZMK_I18N_KEY(UrlHttpConfirm, "url_http_confirm")           // 1.1.3 S3
+EZMK_I18N_KEY(Removing, "removing")
+EZMK_I18N_KEY(ResolvingDeps, "resolving_deps")
+EZMK_I18N_KEY(RunningScript, "running_script")
+EZMK_I18N_KEY(ScriptCompleted, "script_completed")
+EZMK_I18N_KEY(ScriptFailed, "script_failed")
+EZMK_I18N_KEY(Searching, "searching")
+EZMK_I18N_KEY(SearchingRepos, "searching_repos")
+EZMK_I18N_KEY(Sha256Mismatch, "sha256_mismatch")
+EZMK_I18N_KEY(Sha256Ok, "sha256_ok")
+EZMK_I18N_KEY(Skipping, "skipping")
+EZMK_I18N_KEY(Verifying, "verifying")
+EZMK_I18N_KEY(PkgListTitle, "pkg_list_title")           // 0.2.3+
+EZMK_I18N_KEY(PkgListNone, "pkg_list_none")            // 0.2.3+
+EZMK_I18N_KEY(PkgListItem, "pkg_list_item")            // 0.2.3+
+EZMK_I18N_KEY(PkgListParseError, "pkg_list_parse_error")     // 0.2.3+
+EZMK_I18N_KEY(PkgListNoToml, "pkg_list_no_toml")         // 0.2.3+
+EZMK_I18N_KEY(PkgUpdateUpToDate, "pkg_update_up_to_date")    // 0.2.3+
+EZMK_I18N_KEY(PkgUpdateNoUpdates, "pkg_update_no_updates")    // 0.2.3+
+EZMK_I18N_KEY(PkgUpdateUpdating, "pkg_update_updating")      // 0.2.3+
+EZMK_I18N_KEY(PkgInfoName, "pkg_info_name")            // 0.2.3+
+EZMK_I18N_KEY(PkgInfoVersion, "pkg_info_version")         // 0.2.3+
+EZMK_I18N_KEY(PkgInfoType, "pkg_info_type")            // 0.2.3+
+EZMK_I18N_KEY(PkgInfoLanguage, "pkg_info_language")        // 0.2.3+
+EZMK_I18N_KEY(PkgInfoScope, "pkg_info_scope")           // 0.2.3+
+EZMK_I18N_KEY(PkgInfoLocation, "pkg_info_location")        // 0.2.3+
+EZMK_I18N_KEY(PkgInfoInstalled, "pkg_info_installed")       // 0.2.3+
+EZMK_I18N_KEY(PkgInfoCompileFlags, "pkg_info_compile_flags")   // 0.2.3+
+EZMK_I18N_KEY(PkgInfoIncludeDirs, "pkg_info_include_dirs")    // 0.2.3+
+EZMK_I18N_KEY(PkgInfoSrcDirs, "pkg_info_src_dirs")        // 1.2.0-dev.9+
+EZMK_I18N_KEY(PkgInfoHardDeps, "pkg_info_hard_deps")       // 0.2.3+
+EZMK_I18N_KEY(PkgInfoOptionalDeps, "pkg_info_optional_deps")   // 0.2.3+
+EZMK_I18N_KEY(PkgInfoLinkFlags, "pkg_info_link_flags")      // 0.2.3+
+EZMK_I18N_KEY(PkgInfoLinkDirs, "pkg_info_link_dirs")       // 0.2.3+
+EZMK_I18N_KEY(PkgInfoSystemTargets, "pkg_info_system_targets")  // 0.2.3+
+EZMK_I18N_KEY(PkgInfoTools, "pkg_info_tools")           // 0.2.3+
+EZMK_I18N_KEY(PkgInfoArtifacts, "pkg_info_artifacts")       // 0.2.3+
+EZMK_I18N_KEY(PkgInfoNone, "pkg_info_none")            // 0.2.3+
+EZMK_I18N_KEY(PkgInfoPermissions, "pkg_info_permissions")     // 0.2.5+
+
+// ---- config errors (0.2.3+) ----
+EZMK_I18N_KEY(ConfigDefaultTemplateWritten, "config_default_template_written")  // 1.5.0-dev.11
+EZMK_I18N_KEY(ConfigErrInvalidType, "config_err_invalid_type")
+EZMK_I18N_KEY(ConfigErrMissingVer, "config_err_missing_ver")
+EZMK_I18N_KEY(ConfigErrInvalidLang, "config_err_invalid_lang")
+EZMK_I18N_KEY(ConfigErrInvalidLangRange, "config_err_invalid_lang_range")   // 1.3.1: invalid language range (max < min, or empty range end)
+EZMK_I18N_KEY(ConfigErrInvalidStdlib, "config_err_invalid_stdlib")
+EZMK_I18N_KEY(ConfigWarnGnuExtensions, "config_warn_gnu_extensions")
+EZMK_I18N_KEY(ConfigErrInvalidMacro, "config_err_invalid_macro")
+EZMK_I18N_KEY(ConfigErrEmptySrcDirs, "config_err_empty_src_dirs")
+EZMK_I18N_KEY(ConfigErrEzmkMacrosType, "config_err_ezmk_macros_type")
+EZMK_I18N_KEY(ConfigErrMacrosValType, "config_err_macros_val_type")
+EZMK_I18N_KEY(ConfigErrEmptyProfile, "config_err_empty_profile")
+EZMK_I18N_KEY(ConfigErrInvalidProfile, "config_err_invalid_profile")
+EZMK_I18N_KEY(ConfigErrProfileExportObjsType, "config_err_profile_export_objs_type") // 1.4.9
+EZMK_I18N_KEY(ConfigErrProfileExportObjsExt, "config_err_profile_export_objs_ext")  // 1.4.9
+EZMK_I18N_KEY(ConfigErrEmptyDependsEntry, "config_err_empty_depends_entry")
+EZMK_I18N_KEY(ConfigErrVersionMissing, "config_err_version_missing")
+EZMK_I18N_KEY(ConfigErrArrayType, "config_err_array_type")              // 1.2.0-dev.11
+EZMK_I18N_KEY(ConfigErrArrayFieldType, "config_err_array_field_type")        // 1.4.0-dev.5: whole field not an array
+EZMK_I18N_KEY(ConfigErrInvalidVersion, "config_err_invalid_version")         // 1.2.0-dev.11
+EZMK_I18N_KEY(ConfigErrInvalidSourceDateEpoch, "config_err_invalid_source_date_epoch") // 1.2.0-dev.11
+EZMK_I18N_KEY(ConfigErrUnknownProfile, "config_err_unknown_profile")         // 1.2.0-dev.11
+EZMK_I18N_KEY(ProfileUnknown, "profile_unknown")                    // 1.2.0-dev.11 (build/test shared)
+EZMK_I18N_KEY(ConfigNotFoundUpward, "config_not_found_upward")     // 1.2.0-dev.7
+EZMK_I18N_KEY(PkgConstraintUnsatisfied, "pkg_constraint_unsatisfied")
+EZMK_I18N_KEY(BuildFailedSummary, "build_failed_summary")
+EZMK_I18N_KEY(BuildElapsedTime, "build_elapsed_time")
+EZMK_I18N_KEY(BuildTimeHeader, "build_time_header")      // 1.2.0-dev.6
+EZMK_I18N_KEY(BuildTimeEntry, "build_time_entry")       // 1.2.0-dev.6
+EZMK_I18N_KEY(BuildTimeTruncated, "build_time_truncated")   // 1.2.0-dev.6
+
+// ---- cli usage / parsing (0.2.3+) ----
+EZMK_I18N_KEY(CliUsageHeader, "cli_usage_header")
+EZMK_I18N_KEY(CliUsageScopes, "cli_usage_scopes")
+EZMK_I18N_KEY(CliUsageUsage, "cli_usage_usage")
+EZMK_I18N_KEY(CliUnknownOption, "cli_unknown_option")        // 0.2.5+
+EZMK_I18N_KEY(CliMissingValue, "cli_missing_value")         // 0.2.5+
+EZMK_I18N_KEY(CliInvalidSha256, "cli_invalid_sha256")        // 1.2.0-dev.11
+EZMK_I18N_KEY(CliConflictingFlags, "cli_conflicting_flags")     // 1.2.0-dev.11
+EZMK_I18N_KEY(ScopeProject, "scope_project")             // 0.2.3+
+EZMK_I18N_KEY(ScopeUser, "scope_user")                // 0.2.3+
+EZMK_I18N_KEY(ScopeGlobal, "scope_global")              // 0.2.3+
+// cli argument-validation errors (0.2.6+)
+EZMK_I18N_KEY(CliArgRequired, "cli_arg_required")
+EZMK_I18N_KEY(CliTooManyArgs, "cli_too_many_args")
+EZMK_I18N_KEY(CliTakesNoArgs, "cli_takes_no_args")
+EZMK_I18N_KEY(CliUnexpectedArg, "cli_unexpected_arg")
+EZMK_I18N_KEY(CliUnknownSubcommand, "cli_unknown_subcommand")
+EZMK_I18N_KEY(CliRequiresSubcommand, "cli_requires_subcommand")
+EZMK_I18N_KEY(CliOneScope, "cli_one_scope")
+EZMK_I18N_KEY(CliUnknownProjectType, "cli_unknown_project_type")
+EZMK_I18N_KEY(CliUpdateNeedsNameOrAll, "cli_update_needs_name_or_all")
+EZMK_I18N_KEY(CliAllIgnoresName, "cli_all_ignores_name")
+EZMK_I18N_KEY(CliInvalidJobs, "cli_invalid_jobs")
+EZMK_I18N_KEY(CliJobsNegative, "cli_jobs_negative")
+EZMK_I18N_KEY(CliErrInvalidReport, "cli_err_invalid_report")      // 1.3.2: malformed --report value
+EZMK_I18N_KEY(CliReportTestOnly, "cli_report_test_only")        // 1.3.2: --report on a non-test workspace command
+EZMK_I18N_KEY(CliErrInvalidFormat, "cli_err_invalid_format")      // 1.3.5: malformed --format value (pack)
+EZMK_I18N_KEY(CliInvalidColor, "cli_invalid_color")         // 0.2.6+
+EZMK_I18N_KEY(CliDidYouMean, "cli_did_you_mean")          // 0.9.4+
+EZMK_I18N_KEY(CliUnknownCommand, "cli_unknown_command")       // 0.9.4+
+EZMK_I18N_KEY(CliAvailableCommands, "cli_available_commands")    // 0.9.4+
+EZMK_I18N_KEY(ShorthandExpansion, "shorthand_expansion")       // 0.9.8+
+// argument nouns for {what} placeholders (0.2.6+)
+EZMK_I18N_KEY(ArgProjectName, "arg_project_name")
+EZMK_I18N_KEY(ArgPackageName, "arg_package_name")
+EZMK_I18N_KEY(ArgPackageArg, "arg_package_arg")
+EZMK_I18N_KEY(ArgRepoName, "arg_repo_name")
+EZMK_I18N_KEY(ArgRepoUrl, "arg_repo_url")
+EZMK_I18N_KEY(ArgExportTarget, "arg_export_target")          // 1.2.0
+
+// ---- repo ----
+EZMK_I18N_KEY(Cloning, "cloning")
+EZMK_I18N_KEY(NoRepos, "no_repos")
+EZMK_I18N_KEY(Pulling, "pulling")
+EZMK_I18N_KEY(ReCloning, "re_cloning")
+EZMK_I18N_KEY(ReReading, "re_reading")
+EZMK_I18N_KEY(RepoAdded, "repo_added")
+EZMK_I18N_KEY(RepoNotFound, "repo_not_found")
+EZMK_I18N_KEY(RepoRemoved, "repo_removed")
+EZMK_I18N_KEY(RemovingCache, "removing_cache")
+EZMK_I18N_KEY(RepoListTitle, "repo_list_title")           // 0.2.6+
+EZMK_I18N_KEY(RepoListNone, "repo_list_none")            // 0.2.6+
+
+// ---- repo info (0.2.5+) ----
+EZMK_I18N_KEY(RepoInfoName, "repo_info_name")
+EZMK_I18N_KEY(RepoInfoScope, "repo_info_scope")
+EZMK_I18N_KEY(RepoInfoUrl, "repo_info_url")
+EZMK_I18N_KEY(RepoInfoType, "repo_info_type")
+EZMK_I18N_KEY(RepoInfoBranch, "repo_info_branch")
+EZMK_I18N_KEY(RepoInfoUpdated, "repo_info_updated")
+EZMK_I18N_KEY(RepoInfoCache, "repo_info_cache")
+EZMK_I18N_KEY(RepoInfoPackages, "repo_info_packages")
+EZMK_I18N_KEY(RepoInfoVersionList, "repo_info_version_list")
+EZMK_I18N_KEY(RepoSearchResolved, "repo_search_resolved")
+EZMK_I18N_KEY(RepoValidateMissingFile, "repo_validate_missing_file")
+EZMK_I18N_KEY(RepoValidateBadSha256, "repo_validate_bad_sha256")
+EZMK_I18N_KEY(AutoUpdatingRepos, "auto_updating_repos")
+
+// ---- project ----
+EZMK_I18N_KEY(CreatingProject, "creating_project")
+EZMK_I18N_KEY(ProjectCreated, "project_created")
+EZMK_I18N_KEY(InitGit, "init_git")
+EZMK_I18N_KEY(GitInitialized, "git_initialized")
+EZMK_I18N_KEY(GitNotFound, "git_not_found")
+EZMK_I18N_KEY(GitInitFailed, "git_init_failed")
+
+// ---- run & clean ----
+EZMK_I18N_KEY(Cleaned, "cleaned")
+EZMK_I18N_KEY(Running, "running")
+EZMK_I18N_KEY(CleanStale, "clean_stale")
+
+// ---- editor ----
+EZMK_I18N_KEY(NoEditor, "no_editor")
+EZMK_I18N_KEY(OpeningEditor, "opening_editor")
+EZMK_I18N_KEY(EditorError, "editor_error")
+
+// ---- version ----
+EZMK_I18N_KEY(VersionOutput, "version_output")
+
+// ---- utils / Lua ----
+EZMK_I18N_KEY(UtilsNotFound, "utils_not_found")
+EZMK_I18N_KEY(LuaInitFailed, "lua_init_failed")
+EZMK_I18N_KEY(LuaError, "lua_error")
+EZMK_I18N_KEY(LuaApiTypeError, "lua_api_type_error")
+EZMK_I18N_KEY(LuaApiArgCount, "lua_api_arg_count")
+
+// ---- watch (0.2.3+) ----
+EZMK_I18N_KEY(WatchStarted, "watch_started")
+EZMK_I18N_KEY(WatchSkipInitial, "watch_skip_initial")
+// 1.4.2 F-17: independent watching text — the "Build succeeded." wording was
+// printed even after a FAILED build, which read as a false success.
+EZMK_I18N_KEY(WatchWatching, "watch_watching")
+EZMK_I18N_KEY(WatchConfigChanged, "watch_config_changed")
+EZMK_I18N_KEY(WatchDetectedChange, "watch_detected_change")
+EZMK_I18N_KEY(WatchStopping, "watch_stopping")
+EZMK_I18N_KEY(WatchRunExitNonzero, "watch_run_exit_nonzero")       // 1.3.4: --run — program exited non-zero, watch continues
+EZMK_I18N_KEY(CliErrRunNeedsExecutable, "cli_err_run_needs_executable") // 1.3.4: --run requires an executable project
+
+// ---- test (1.1.0-dev.6) ----
+EZMK_I18N_KEY(TestSummary, "test_summary")
+EZMK_I18N_KEY(TestFailed, "test_failed")
+EZMK_I18N_KEY(TestFlagsDeprecated, "test_flags_deprecated")        // 1.2.0-dev.12
+EZMK_I18N_KEY(TestReportNotSupported, "test_report_not_supported")    // 1.3.2: EZMK framework only emits junit
+
+// ---- help body (0.2.6+) ----
+EZMK_I18N_KEY(HelpProjectNew, "help_project_new")
+EZMK_I18N_KEY(HelpProjectBuild, "help_project_build")
+EZMK_I18N_KEY(HelpProjectRun, "help_project_run")
+EZMK_I18N_KEY(HelpProjectClean, "help_project_clean")
+EZMK_I18N_KEY(HelpProjectInstall, "help_project_install")      // 1.1.0
+EZMK_I18N_KEY(HelpProjectWatch, "help_project_watch")
+EZMK_I18N_KEY(HelpProjectTest, "help_project_test")           // 1.1.0-dev.6
+EZMK_I18N_KEY(HelpProjectPack, "help_project_pack")           // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpProjectCc, "help_project_cc")             // 1.2.0
+EZMK_I18N_KEY(HelpProjectExport, "help_project_export")         // 1.2.0
+EZMK_I18N_KEY(HelpProjectImport, "help_project_import")         // 1.2.0
+EZMK_I18N_KEY(HelpSectionDaily, "help_section_daily")          // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpSectionInit, "help_section_init")           // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpSectionAdvanced, "help_section_advanced")       // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpSectionOther, "help_section_other")          // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpSectionOptions, "help_section_options")        // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpFullForm, "help_full_form")              // 1.1.0-pre.1
+EZMK_I18N_KEY(HelpPkgInstall, "help_pkg_install")
+EZMK_I18N_KEY(HelpPkgRemove, "help_pkg_remove")
+EZMK_I18N_KEY(HelpPkgSearch, "help_pkg_search")
+EZMK_I18N_KEY(HelpPkgInfo, "help_pkg_info")
+EZMK_I18N_KEY(HelpPkgList, "help_pkg_list")
+EZMK_I18N_KEY(HelpPkgUpdate, "help_pkg_update")
+EZMK_I18N_KEY(HelpRepoAdd, "help_repo_add")
+EZMK_I18N_KEY(HelpRepoRemove, "help_repo_remove")
+EZMK_I18N_KEY(HelpRepoUpdate, "help_repo_update")
+EZMK_I18N_KEY(HelpRepoList, "help_repo_list")
+EZMK_I18N_KEY(HelpRepoInfo, "help_repo_info")
+EZMK_I18N_KEY(HelpUtils, "help_utils")
+EZMK_I18N_KEY(HelpHelp, "help_help")
+EZMK_I18N_KEY(HelpVersion, "help_version")
+EZMK_I18N_KEY(HelpFlagDisableCache, "help_flag_disable_cache")
+EZMK_I18N_KEY(HelpFlagVerbose, "help_flag_verbose")
+EZMK_I18N_KEY(HelpFlagJobs, "help_flag_jobs")
+EZMK_I18N_KEY(HelpFlagProfile, "help_flag_profile")
+EZMK_I18N_KEY(HelpFlagAutoUpdate, "help_flag_auto_update")
+EZMK_I18N_KEY(HelpFlagSha256, "help_flag_sha256")
+EZMK_I18N_KEY(HelpFlagYes, "help_flag_yes")
+EZMK_I18N_KEY(HelpFlagColor, "help_flag_color")
+EZMK_I18N_KEY(HelpFlagConfig, "help_flag_config")           // 1.5.0-pre.1
+EZMK_I18N_KEY(HelpFlagNoConfig, "help_flag_no_config")
+EZMK_I18N_KEY(HelpFlagLang, "help_flag_lang")
+EZMK_I18N_KEY(HelpScopeProject, "help_scope_project")
+EZMK_I18N_KEY(HelpScopeUser, "help_scope_user")
+EZMK_I18N_KEY(HelpScopeGlobal, "help_scope_global")
+EZMK_I18N_KEY(HelpScopeCombined, "help_scope_combined")
+EZMK_I18N_KEY(HelpOptionSyntaxTitle, "help_option_syntax_title")
+EZMK_I18N_KEY(HelpOptionSyntaxLong, "help_option_syntax_long")
+EZMK_I18N_KEY(HelpOptionSyntaxShort, "help_option_syntax_short")
+EZMK_I18N_KEY(HelpOptionSyntaxDashdash, "help_option_syntax_dashdash")
+EZMK_I18N_KEY(HelpSeeAlsoMan, "help_see_also_man")   // 1.4.3: `ezmk help` 末尾 See also 行
+EZMK_I18N_KEY(HelpSectionCommon, "help_section_common")
+EZMK_I18N_KEY(HelpSectionGlobalCommands, "help_section_global_commands")
+EZMK_I18N_KEY(HelpSectionGlobalOptions, "help_section_global_options")
+EZMK_I18N_KEY(HelpSectionGroups, "help_section_groups")
+EZMK_I18N_KEY(HelpGroupHint, "help_group_hint")
+EZMK_I18N_KEY(HelpAllHint, "help_all_hint")
+EZMK_I18N_KEY(HelpGroupProject, "help_group_project")
+EZMK_I18N_KEY(HelpGroupPkg, "help_group_pkg")
+EZMK_I18N_KEY(HelpGroupRepo, "help_group_repo")
+EZMK_I18N_KEY(HelpGroupWorkspace, "help_group_workspace")
+EZMK_I18N_KEY(HelpGroupConfig, "help_group_config")
+EZMK_I18N_KEY(HelpProjectShortcuts, "help_project_shortcuts")
+EZMK_I18N_KEY(HelpSectionGroupOptions, "help_section_group_options")
+EZMK_I18N_KEY(HelpShortFlagConfig, "help_short_flag_config")
+EZMK_I18N_KEY(HelpShortFlagNoConfig, "help_short_flag_no_config")
+EZMK_I18N_KEY(HelpShortFlagLang, "help_short_flag_lang")
+EZMK_I18N_KEY(HelpShortFlagColor, "help_short_flag_color")
+EZMK_I18N_KEY(CliHelpInvalidArgs, "cli_help_invalid_args")
+EZMK_I18N_KEY(CliGroupRequiresSubcommand, "cli_group_requires_subcommand")
+
+// ---- toolchain ----
+EZMK_I18N_KEY(ToolchainMsvcDetected, "toolchain_msvc_detected")
+
+// ---- cache ----
+
+// ---- example (1.2.3) ----
+EZMK_I18N_KEY(ExampleListHeader, "example_list_header")
+EZMK_I18N_KEY(ExampleListItem, "example_list_item")
+EZMK_I18N_KEY(ExampleCreated, "example_created")
+EZMK_I18N_KEY(ExampleNotFound, "example_not_found")
+EZMK_I18N_KEY(ExampleExists, "example_exists")
+EZMK_I18N_KEY(ExampleGenerating, "example_generating")
+EZMK_I18N_KEY(HelpExample, "help_example")
+
+// ---- workspace (1.3.0-dev.1) ----
+EZMK_I18N_KEY(WorkspaceErrNoSection, "workspace_err_no_section")         // [workspace] section missing
+EZMK_I18N_KEY(WorkspaceErrMembersRequired, "workspace_err_members_required")   // members missing/empty
+EZMK_I18N_KEY(WorkspaceErrMembersType, "workspace_err_members_type")       // non-string member entry
+EZMK_I18N_KEY(WorkspaceErrUnknownKey, "workspace_err_unknown_key")        // unknown section/key
+EZMK_I18N_KEY(WorkspaceErrDefaultJobs, "workspace_err_default_jobs")       // default_jobs not int ≥ 0
+EZMK_I18N_KEY(WorkspaceErrStopOnError, "workspace_err_stop_on_error")      // stop_on_error not bool
+EZMK_I18N_KEY(WorkspaceErrMemberPath, "workspace_err_member_path")        // unsafe member path (abs/../..)
+EZMK_I18N_KEY(WorkspaceErrMemberEscape, "workspace_err_member_escape")      // symlink/canonical escape
+EZMK_I18N_KEY(WorkspaceErrMemberMissing, "workspace_err_member_missing")     // member dir does not exist
+EZMK_I18N_KEY(WorkspaceErrMemberNoConfig, "workspace_err_member_no_config")   // member has no ezmk.toml
+EZMK_I18N_KEY(WorkspaceErrMemberNested, "workspace_err_member_nested")      // member contains nested workspace
+EZMK_I18N_KEY(WorkspaceErrDepUnknown, "workspace_err_dep_unknown")        // unknown workspace dep ref
+EZMK_I18N_KEY(WorkspaceErrDepAmbiguous, "workspace_err_dep_ambiguous")      // basename matches multiple members
+EZMK_I18N_KEY(WorkspaceErrDepCycle, "workspace_err_dep_cycle")          // dependency cycle
+EZMK_I18N_KEY(WorkspaceErrDepNotStatic, "workspace_err_dep_not_static")     // dependency not type=static
+EZMK_I18N_KEY(WorkspaceErrDepInvalid, "workspace_err_dep_invalid")        // referencing an invalid member
+
+// ---- workspace commands (1.3.0-dev.2) ----
+EZMK_I18N_KEY(WorkspaceNotFound, "workspace_not_found")              // no workspace found upward
+EZMK_I18N_KEY(WorkspaceListHeader, "workspace_list_header")            // list: header with member count + root
+EZMK_I18N_KEY(WorkspaceListMember, "workspace_list_member")            // list: one valid member row
+EZMK_I18N_KEY(WorkspaceListDeps, "workspace_list_deps")              // list: member dependency line
+EZMK_I18N_KEY(WorkspaceListInvalid, "workspace_list_invalid")           // list: invalid member row with reason
+EZMK_I18N_KEY(WorkspaceBuildStart, "workspace_build_start")            // build: start line (count + jobs)
+EZMK_I18N_KEY(WorkspaceTestStart, "workspace_test_start")             // test: start line (count + jobs)
+EZMK_I18N_KEY(WorkspaceWatchStart, "workspace_watch_start")            // watch: start line (count + jobs) — 1.4.0-dev.5
+EZMK_I18N_KEY(WorkspaceCleanStart, "workspace_clean_start")            // clean: start line (count)
+EZMK_I18N_KEY(WorkspaceMemberStart, "workspace_member_start")           // per-member start (member + action)
+EZMK_I18N_KEY(WorkspaceMemberFail, "workspace_member_fail")            // per-member failure (member + exit code)
+EZMK_I18N_KEY(WorkspaceTestNoTests, "workspace_test_no_tests")          // member skipped: no tests configured
+EZMK_I18N_KEY(WorkspaceSummary, "workspace_summary")                // action summary (succeeded/failed/skipped)
+EZMK_I18N_KEY(WorkspaceCleanDone, "workspace_clean_done")             // clean completion (count)
+EZMK_I18N_KEY(WorkspaceErrUnknownMember, "workspace_err_unknown_member")     // --member name not found
+EZMK_I18N_KEY(WorkspaceErrMemberInvalid, "workspace_err_member_invalid")     // --member names an invalid member
+EZMK_I18N_KEY(WorkspaceErrPureContainer, "workspace_err_pure_container")     // container root without ezmk.toml
+EZMK_I18N_KEY(WorkspaceErrCleanStopOnError, "workspace_err_clean_stop_on_error")// clean does not support --stop-on-error
+EZMK_I18N_KEY(WorkspaceInjectMissing, "workspace_inject_missing")         // sibling artifact missing hint
+EZMK_I18N_KEY(WorkspaceInjectLoadFailed, "workspace_inject_load_failed")     // workspace load failed during injection
+
+// 1.4.0-dev.7: workspace scan
+EZMK_I18N_KEY(WorkspaceScanNone, "workspace_scan_none")             // no projects found in dir
+EZMK_I18N_KEY(WorkspaceScanWouldCreate, "workspace_scan_would_create")     // dry-run: would create file
+EZMK_I18N_KEY(WorkspaceScanWouldUpdate, "workspace_scan_would_update")     // dry-run: would add members
+EZMK_I18N_KEY(WorkspaceScanCreated, "workspace_scan_created")          // created file
+EZMK_I18N_KEY(WorkspaceScanUpdated, "workspace_scan_updated")          // updated file (+added)
+EZMK_I18N_KEY(WorkspaceScanNoChange, "workspace_scan_no_change")        // file up to date
+EZMK_I18N_KEY(WorkspaceScanConfirmUpdate, "workspace_scan_confirm_update")   // merge confirmation prompt
+EZMK_I18N_KEY(WorkspaceScanAborted, "workspace_scan_aborted")          // merge cancelled
+EZMK_I18N_KEY(WorkspaceScanSkip, "workspace_scan_skip")             // one skipped entry
+EZMK_I18N_KEY(WorkspaceScanSkipNested, "workspace_scan_skip_nested")      // skip reason: nested workspace
+EZMK_I18N_KEY(WorkspaceScanSkipEscape, "workspace_scan_skip_escape")      // skip reason: symlink escape
+EZMK_I18N_KEY(WorkspaceScanSkipLoop, "workspace_scan_skip_loop")        // 1.4.2 F-34: symlink loop / already visited
+EZMK_I18N_KEY(WorkspaceErrScanDir, "workspace_err_scan_dir")          // scan directory invalid
+
+// ---- help: workspace (1.3.0-dev.2) ----
+EZMK_I18N_KEY(HelpSectionWorkspace, "help_section_workspace")
+EZMK_I18N_KEY(HelpWorkspaceList, "help_workspace_list")
+EZMK_I18N_KEY(HelpWorkspaceBuild, "help_workspace_build")
+EZMK_I18N_KEY(HelpWorkspaceTest, "help_workspace_test")
+EZMK_I18N_KEY(HelpWorkspaceWatch, "help_workspace_watch")             // 1.4.0-dev.5
+EZMK_I18N_KEY(HelpWorkspaceClean, "help_workspace_clean")
+EZMK_I18N_KEY(HelpWorkspaceScan, "help_workspace_scan")              // 1.4.0-dev.7
+EZMK_I18N_KEY(HelpWorkspaceRedirect, "help_workspace_redirect")          // 1.4.0-pre.1 (i18n 收口：原硬编码英文)
+EZMK_I18N_KEY(HelpFlagWorkspace, "help_flag_workspace")
+EZMK_I18N_KEY(HelpFlagStopOnError, "help_flag_stop_on_error")
+EZMK_I18N_KEY(HelpFlagMember, "help_flag_member")
+EZMK_I18N_KEY(CliFlagNeedsWorkspace, "cli_flag_needs_workspace")        // flag requires -w/--workspace
+
+// ---- general ----
+EZMK_I18N_KEY(FatalPrefix, "fatal_prefix")
+EZMK_I18N_KEY(ErrorPrefix, "error_prefix")
+EZMK_I18N_KEY(WarnPrefix, "warn_prefix")
+EZMK_I18N_KEY(InfoPrefix, "info_prefix")
+
+// ---- 1.4.11 fail-fast messages (i18n 收口) ----
+EZMK_I18N_KEY(ConfigErrBoolFieldType, "config_err_bool_field_type")      // known boolean key with wrong type
+EZMK_I18N_KEY(ConfigErrLinkCycle, "config_err_link_cycle")           // @link: chain cycle
+EZMK_I18N_KEY(ConfigErrLinkNotFound, "config_err_link_not_found")       // @link: name missing
+EZMK_I18N_KEY(ConfigErrLinkDepth, "config_err_link_depth")           // @link: depth exceeded
+EZMK_I18N_KEY(WorkspaceErrNameType, "workspace_err_name_type")         // [workspace].name not a string
+EZMK_I18N_KEY(WorkspaceErrOptionsType, "workspace_err_options_type")      // [workspace].options not a table
+EZMK_I18N_KEY(WorkspaceErrReportAbsolute, "workspace_err_report_absolute")   // workspace test --report absolute path
+EZMK_I18N_KEY(ProjectErrInvalidName, "project_err_invalid_name")        // project new invalid name
+EZMK_I18N_KEY(ProjectErrWriteFailed, "project_err_write_failed")        // project scaffold write failed
+EZMK_I18N_KEY(ExampleErrWriteFailed, "example_err_write_failed")        // example scaffold write failed
+EZMK_I18N_KEY(ExportErrWriteFailed, "export_err_write_failed")         // export write failed
+EZMK_I18N_KEY(CliErrConflictingGlob, "cli_err_conflicting_glob")        // --glob vs --no-glob
+
+EZMK_I18N_KEY(CliOptionRequiresValue, "cli_option_requires_value")
+EZMK_I18N_KEY(ToolchainSettingNotExecutable, "toolchain_setting_not_executable")
+EZMK_I18N_KEY(ToolchainMsvcNotFound, "toolchain_msvc_not_found")
+EZMK_I18N_KEY(ToolchainMsvcWindowsOnly, "toolchain_msvc_windows_only")
+EZMK_I18N_KEY(ToolchainForcedMissing, "toolchain_forced_missing")
+EZMK_I18N_KEY(ProjectDirExists, "project_dir_exists")
+EZMK_I18N_KEY(TestCatch2Missing, "test_catch2_missing")
+EZMK_I18N_KEY(TestNoSources, "test_no_sources")
+EZMK_I18N_KEY(PackPrecompiledRequiresStatic, "pack_precompiled_requires_static")
+EZMK_I18N_KEY(PackInvalidFormat, "pack_invalid_format")
+EZMK_I18N_KEY(PackInvalidName, "pack_invalid_name")
+EZMK_I18N_KEY(LuaPermissionsUndeclared, "lua_permissions_undeclared")
+EZMK_I18N_KEY(LinkSystemTargetDeprecated, "link_system_target_deprecated")
+EZMK_I18N_KEY(CiPromptDenied, "ci_prompt_denied")
+EZMK_I18N_KEY(RepoInfoTrust, "repo_info_trust")
+EZMK_I18N_KEY(PkgTrustConfirm, "pkg_trust_confirm")
+EZMK_I18N_KEY(PkgTrustDeniedCi, "pkg_trust_denied_ci")
+EZMK_I18N_KEY(CliConfigScopeConflict, "cli_config_scope_conflict")              // 1.5.5: ezmk config --user --global
+EZMK_I18N_KEY(CliConfigNoFileOverride, "cli_config_no_file_override")            // 1.5.5: ezmk config with --config/--no-config
+EZMK_I18N_KEY(HelpSectionConfig, "help_section_config")                    // 1.5.5: help section
+EZMK_I18N_KEY(HelpConfigShow, "help_config_show")                       // 1.5.5
+EZMK_I18N_KEY(HelpConfigEdit, "help_config_edit")                       // 1.5.5
+EZMK_I18N_KEY(HelpConfigReset, "help_config_reset")                      // 1.5.5
+EZMK_I18N_KEY(ConfigTemplateCreated, "config_template_created")                // 1.5.5: config edit/reset created template
+EZMK_I18N_KEY(ConfigEditCiSkip, "config_edit_ci_skip")                    // 1.5.5: config edit no-op in CI mode
+EZMK_I18N_KEY(ConfigEditorInvalid, "config_editor_invalid")                  // 1.5.5: --editor empty/with arguments
+EZMK_I18N_KEY(ConfigEditorNotFound, "config_editor_not_found")                // 1.5.5: no usable editor
+EZMK_I18N_KEY(ConfigEditorLaunchFailed, "config_editor_launch_failed")            // 1.5.5: editor process could not start
+EZMK_I18N_KEY(ConfigEditorFailed, "config_editor_failed")                   // 1.5.5: editor exited non-zero
+EZMK_I18N_KEY(ConfigEditCreateFailed, "config_edit_create_failed")              // 1.5.5: template creation failed
+EZMK_I18N_KEY(ConfigResetBackedUp, "config_reset_backed_up")                 // 1.5.5: backup written
+EZMK_I18N_KEY(ConfigResetGlobalRemoved, "config_reset_global_removed")            // 1.5.5: global config removed (not recreated)
+EZMK_I18N_KEY(ConfigResetRecreated, "config_reset_recreated")                 // 1.5.5: user config reset to template
+EZMK_I18N_KEY(ConfigResetNothing, "config_reset_nothing")                   // 1.5.5: nothing to reset
+EZMK_I18N_KEY(ConfigResetBackupFailed, "config_reset_backup_failed")             // 1.5.5: backup failed (source kept)
+EZMK_I18N_KEY(ConfigResetRemoveFailed, "config_reset_remove_failed")             // 1.5.5: remove failed
+EZMK_I18N_KEY(ConfigResetRecreateFailed, "config_reset_recreate_failed")           // 1.5.5: user template recreate failed
+EZMK_I18N_KEY(ConfigAccessFailed, "config_access_failed")                   // 1.5.5: config path access error

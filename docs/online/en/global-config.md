@@ -1,6 +1,6 @@
 # Global-level config `config.toml`
 
-> Project-level config lives in [project_config.md](project_config.md); the user level is documented in [user_config.md](user_config.md).
+> Project-level config lives in [project-config.md](project-config.md); the user level is documented in [user-config.md](user-config.md).
 
 The global file applies to every user on the machine and has the lowest precedence. It is normally maintained by an administrator; users can override its `[settings]` keys in their user-level file. EazyMake never auto-creates this global file; the first-run template is written to the user level only.
 
@@ -34,7 +34,7 @@ The global `[settings]` provides machine-wide defaults; the user level overrides
 
 ## Structure
 
-The global and user levels share the **same schema**: `[base_dir]` + `[settings]`. The complete key/type/default table and project override list live in [user_config.md](user_config.md#settings); only the global-specific semantics are repeated here:
+The global and user levels share the **same schema**: `[base_dir]` + `[settings]`. The complete key/type/default table and project override list live in [user-config.md](user-config.md#settings); only the global-specific semantics are repeated here:
 
 | Key | Global meaning |
 |-----|----------------|

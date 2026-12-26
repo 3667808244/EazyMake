@@ -39,16 +39,16 @@ static fs::path make_config_backup(const fs::path& file) {
         std::error_code ec;
         if (fs::exists(candidate, ec)) continue;
         if (ec)
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_backup_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetBackupFailed,
                               {{"path", candidate}, {"error", ec.message()}});
         ec.clear();
         if (fs::copy_file(file, candidate, fs::copy_options::none, ec))
             return fs::path(candidate);
         if (ec)
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_backup_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetBackupFailed,
                               {{"path", candidate}, {"error", ec.message()}});
     }
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_backup_failed,
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetBackupFailed,
                       {{"path", base}, {"error", "too many existing backup files"}});
 }
 
@@ -60,19 +60,19 @@ int ezmk::config::cmd_edit(ezmk::common::cli::CliArgs& args) {
 
     // CI: no editor lookup, no template write, no child process.
     if (ezmk::config::runtime_config().settings.ci_mode != ezmk::config::CiMode::Off) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_edit_ci_skip,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigEditCiSkip,
                          {{"path", file.string()}});
         return 0;
     }
 
     if (opts.editor_explicit && opts.editor.empty())
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_editor_invalid,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigEditorInvalid,
                           {{"editor", opts.editor}});
 
     std::error_code ec;
     if (!fs::exists(file, ec)) {
         if (ec)
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_access_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigAccessFailed,
                               {{"path", file.string()}, {"error", ec.message()}});
         std::string err;
         const bool created = global
@@ -80,20 +80,20 @@ int ezmk::config::cmd_edit(ezmk::common::cli::CliArgs& args) {
             : ezmk::config::generate_default_user_config(&err);
         if (!created) {
             if (err.empty()) err = "could not write the default template";
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_edit_create_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigEditCreateFailed,
                               {{"path", file.string()}, {"error", err}});
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_template_created,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigTemplateCreated,
                          {{"path", file.string()}});
     } else if (ec) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_access_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigAccessFailed,
                           {{"path", file.string()}, {"error", ec.message()}});
     }
 
     const std::string explicit_editor = opts.editor_explicit ? opts.editor : std::string();
     const auto lookup = ezmk::common::find_config_editor(explicit_editor);
     if (lookup.rejected_whitespace)
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_editor_invalid,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigEditorInvalid,
                           {{"editor", explicit_editor}});
     if (lookup.command.empty()) {
         std::string tried;
@@ -101,7 +101,7 @@ int ezmk::config::cmd_edit(ezmk::common::cli::CliArgs& args) {
             if (i) tried += ", ";
             tried += lookup.tried[i];
         }
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_editor_not_found,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigEditorNotFound,
                           {{"tried", tried}});
     }
 
@@ -109,10 +109,10 @@ int ezmk::config::cmd_edit(ezmk::common::cli::CliArgs& args) {
     const int rc = ezmk::common::run_config_editor(lookup.command, file, &err);
     if (rc != 0) {
         if (!err.empty())
-            ezmk::common::error(ezmk::common::i18n::I18nKey::config_editor_launch_failed,
+            ezmk::common::error(ezmk::common::i18n::I18nKey::ConfigEditorLaunchFailed,
                               {{"editor", lookup.command}, {"error", err}});
         else
-            ezmk::common::error(ezmk::common::i18n::I18nKey::config_editor_failed,
+            ezmk::common::error(ezmk::common::i18n::I18nKey::ConfigEditorFailed,
                               {{"editor", lookup.command}, {"code", std::to_string(rc)}});
         return rc;
     }
@@ -127,57 +127,57 @@ int ezmk::config::cmd_reset(ezmk::common::cli::CliArgs& args) {
     std::error_code ec;
     const bool existed = fs::exists(file, ec);
     if (ec)
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_access_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigAccessFailed,
                           {{"path", file.string()}, {"error", ec.message()}});
 
     if (!existed) {
         if (global) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::config_reset_nothing,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigResetNothing,
                              {{"path", file.string()}});
             return 0;
         }
         std::string err;
         if (!ezmk::config::generate_default_user_config(&err)) {
             if (err.empty()) err = "could not write the default template";
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_recreate_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetRecreateFailed,
                               {{"path", file.string()}, {"error", err}});
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_template_created,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigTemplateCreated,
                          {{"path", file.string()}});
         return 0;
     }
 
     if (!opts.no_backup) {
         const fs::path backup = make_config_backup(file);
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_reset_backed_up,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigResetBackedUp,
                          {{"path", backup.string()}});
     }
 
     ec.clear();
     const bool removed = fs::remove(file, ec);
     if (ec)
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_remove_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetRemoveFailed,
                           {{"path", file.string()}, {"error", ec.message()}});
     if (!removed) {
         // Missing between exists() and remove(): same as the missing-file case.
         if (global) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::config_reset_nothing,
+            ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigResetNothing,
                              {{"path", file.string()}});
             return 0;
         }
         std::string err;
         if (!ezmk::config::generate_default_user_config(&err)) {
             if (err.empty()) err = "could not write the default template";
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_recreate_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetRecreateFailed,
                               {{"path", file.string()}, {"error", err}});
         }
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_template_created,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigTemplateCreated,
                          {{"path", file.string()}});
         return 0;
     }
 
     if (global) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::config_reset_global_removed,
+        ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigResetGlobalRemoved,
                          {{"path", file.string()}});
         return 0;
     }
@@ -185,10 +185,10 @@ int ezmk::config::cmd_reset(ezmk::common::cli::CliArgs& args) {
     std::string err;
     if (!ezmk::config::generate_default_user_config(&err)) {
         if (err.empty()) err = "could not write the default template";
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::config_reset_recreate_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ConfigResetRecreateFailed,
                           {{"path", file.string()}, {"error", err}});
     }
-    ezmk::common::info(ezmk::common::i18n::I18nKey::config_reset_recreated,
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ConfigResetRecreated,
                      {{"path", file.string()}});
     return 0;
 }

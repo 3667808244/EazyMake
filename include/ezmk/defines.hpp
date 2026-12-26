@@ -10,9 +10,9 @@
 namespace ezmk::defines {
 
 // Fatal error — thrown instead of exit(1) so destructors run and temp files get cleaned.
-class fatal_error : public std::runtime_error {
+class FatalError : public std::runtime_error {
 public:
-    explicit fatal_error(std::string_view msg) : std::runtime_error(std::string(msg)) {}
+    explicit FatalError(std::string_view msg) : std::runtime_error(std::string(msg)) {}
 };
 
 // 0.9.6+ — Version constraint for dependency entries

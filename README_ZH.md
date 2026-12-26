@@ -155,7 +155,7 @@ lib = ["fmt", "zlib"]           # 硬性依赖
 want = ["sqlite3"]              # 可选依赖
 ```
 
-完整参考：[`docs/online/zh/project_config.md`](docs/online/zh/project_config.md)
+完整参考：[`docs/online/zh/project-config.md`](docs/online/zh/project-config.md)
 
 项目配置之外，还可以用用户级 / 全局级 `config.toml` 提供个人或整机默认值，不必改项目文件：
 
@@ -171,7 +171,7 @@ pack_format = "zip"
 logs = "~/ezmk/logs"
 ```
 
-合并顺序：**内置 < 全局 < 用户 < 项目 < CLI/env**。用 `--config <file>` 替换用户级、`--no-config` 跳过两级、`--lang <tag>` 覆盖界面语言。完整 schema 见 [用户级配置](docs/online/zh/user_config.md) 与 [全局级配置](docs/online/zh/global_config.md)。
+合并顺序：**内置 < 全局 < 用户 < 项目 < CLI/env**。用 `--config <file>` 替换用户级、`--no-config` 跳过两级、`--lang <tag>` 覆盖界面语言。完整 schema 见 [用户级配置](docs/online/zh/user-config.md) 与 [全局级配置](docs/online/zh/global-config.md)。
 
 1.5.0 还增加了更多 `[settings]` 默认值（保持既有行为不变）：`compiler_output` / `linker_output`、`gen_agent_skills`、`cxx` / `cc` / `linker`、`use_cache`、`network_timeout` / `retries` / `proxy`、`install_prefix`。无任何配置的首次运行还会生成一份全注释模板（`EZMK_NO_AUTO_CONFIG=1` 可关闭）。
 
@@ -230,9 +230,9 @@ ezmk workspace scan [<dir>]     # 采纳现有项目：创建/更新 ezmk-worksp
 
 | 特性                        | 一句话                                                                                                                                                 | 链接                                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| 语义化版本约束              | `[depends]` 中用 `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` 精确控制依赖版本                                                                              | [`docs/online/zh/project_config.md`](docs/online/zh/project_config.md) · 教程 [包 02](docs/tutorial/zh/packages/02-version-lockfile.md)                    |
-| `ezmk.lock.json` 确定性构建 | 锁定依赖版本与内容哈希，`--locked` 下 CI 可复现构建                                                                                                    | [`docs/online/zh/project_config.md`](docs/online/zh/project_config.md) · 教程 [包 02](docs/tutorial/zh/packages/02-version-lockfile.md)                    |
-| 多平台多工具链预编译共包    | 同一包携带 `win-x64-msvc143` / `linux-x64-gcc13-abi11` 等多份产物，按当前工具链自动选择                                                                | [`docs/online/zh/package_authoring.md`](docs/online/zh/package_authoring.md) · 教程 [互操作 02](docs/tutorial/zh/interop/02-precompiled-packages.md) |
+| 语义化版本约束              | `[depends]` 中用 `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` 精确控制依赖版本                                                                              | [`docs/online/zh/project-config.md`](docs/online/zh/project-config.md) · 教程 [包 02](docs/tutorial/zh/packages/02-version-lockfile.md)                    |
+| `ezmk.lock.json` 确定性构建 | 锁定依赖版本与内容哈希，`--locked` 下 CI 可复现构建                                                                                                    | [`docs/online/zh/project-config.md`](docs/online/zh/project-config.md) · 教程 [包 02](docs/tutorial/zh/packages/02-version-lockfile.md)                    |
+| 多平台多工具链预编译共包    | 同一包携带 `win-x64-msvc143` / `linux-x64-gcc13-abi11` 等多份产物，按当前工具链自动选择                                                                | [`docs/online/zh/package-authoring.md`](docs/online/zh/package-authoring.md) · 教程 [互操作 02](docs/tutorial/zh/interop/02-precompiled-packages.md) |
 | 第三方 / 私有仓库           | `ezmk repo add <url>` 接入 git 仓库形式的第三方源                                                                                                      | [`docs/online/zh/repo.md`](docs/online/zh/repo.md) · 教程 [包 03](docs/tutorial/zh/packages/03-third-party-repos.md)                                 |
 | CMake 互操作                | `project export cmake` 导出 / `project import --from cmake` 导入（实验性）                                                                             | [`docs/online/zh/cli.md`](docs/online/zh/cli.md) · 教程 [互操作 01](docs/tutorial/zh/interop/01-import-cmake.md)                                     |
 | compile_commands            | `project cc` 为 clangd/IDE 生成 compile_commands.json                                                                                                  | [`docs/online/zh/cli.md`](docs/online/zh/cli.md) · 教程 [开发 02](docs/tutorial/zh/dev/02-utils.md)                                                  |
@@ -244,9 +244,9 @@ ezmk workspace scan [<dir>]     # 采纳现有项目：创建/更新 ezmk-worksp
 | -------------------------------------- | -------------------------- |
 | [教程](docs/tutorial/zh/)                   | 手把手上手教程             |
 | [CLI 参考](docs/online/zh/cli.md)             | 命令行与环境变量完整参考   |
-| [项目配置](docs/online/zh/project_config.md)     | `ezmk.toml` 完整格式说明   |
-| [用户级配置](docs/online/zh/user_config.md)   | 用户级 `config.toml`      |
-| [全局级配置](docs/online/zh/global_config.md) | 全局级 `config.toml`      |
+| [项目配置](docs/online/zh/project-config.md)     | `ezmk.toml` 完整格式说明   |
+| [用户级配置](docs/online/zh/user-config.md)   | 用户级 `config.toml`      |
+| [全局级配置](docs/online/zh/global-config.md) | 全局级 `config.toml`      |
 | [包管理](docs/online/zh/pkg.md)               | 包格式与生命周期           |
 | [仓库系统](docs/online/zh/repo.md)            | 基于 git 的仓库系统        |
 | [Lua 插件](docs/online/zh/utils.md)           | 插件系统与 API 参考        |

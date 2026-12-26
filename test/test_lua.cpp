@@ -58,15 +58,15 @@ TEST_CASE("lua: init creates valid state", "[lua][lifecycle]") {
     // If this is the first call, it creates the state.
     // We can call init() multiple times safely (it's a no-op after first call).
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     // Verify basic Lua operation
-    int rc = luaL_dostring(L, "return 42");
+    int rc = luaL_dostring(lua_state, "return 42");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isinteger(L, -1));
-    REQUIRE(lua_tointeger(L, -1) == 42);
-    lua_pop(L, 1);
+    REQUIRE(lua_isinteger(lua_state, -1));
+    REQUIRE(lua_tointeger(lua_state, -1) == 42);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: double init is idempotent", "[lua][lifecycle]") {
@@ -91,37 +91,37 @@ TEST_CASE("lua: state returns nullptr before init", "[lua][lifecycle]") {
 // ===================================================================
 
 TEST_CASE("lua: io library is not available", "[lua][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
-    int rc = luaL_dostring(L, "return io");
+    int rc = luaL_dostring(lua_state, "return io");
     REQUIRE(rc == 0);
     // io should be nil (removed from loadedlibs in linit.c)
-    REQUIRE(lua_isnil(L, -1));
-    lua_pop(L, 1);
+    REQUIRE(lua_isnil(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: os library is not available", "[lua][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
-    int rc = luaL_dostring(L, "return os");
+    int rc = luaL_dostring(lua_state, "return os");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isnil(L, -1));
-    lua_pop(L, 1);
+    REQUIRE(lua_isnil(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: basic builtins still work", "[lua][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     // string, table, math still available (coroutine is blocked by D-01)
-    int rc = luaL_dostring(L, "return type(string.upper), type(table.insert), type(math.abs)");
+    int rc = luaL_dostring(lua_state, "return type(string.upper), type(table.insert), type(math.abs)");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -3)) == "function");
-    REQUIRE(std::string(lua_tostring(L, -2)) == "function");
-    REQUIRE(std::string(lua_tostring(L, -1)) == "function");
-    lua_pop(L, 3);
+    REQUIRE(std::string(lua_tostring(lua_state, -3)) == "function");
+    REQUIRE(std::string(lua_tostring(lua_state, -2)) == "function");
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "function");
+    lua_pop(lua_state, 3);
 }
 
 // ===================================================================
@@ -129,21 +129,21 @@ TEST_CASE("lua: basic builtins still work", "[lua][sandbox]") {
 // ===================================================================
 
 TEST_CASE("lua: register_api creates 'ezmk' global table", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
-    register_api(L, fs::current_path());
+    register_api(lua_state, fs::current_path());
 
-    lua_getglobal(L, "ezmk");
-    REQUIRE(lua_istable(L, -1));
-    lua_pop(L, 1);
+    lua_getglobal(lua_state, "ezmk");
+    REQUIRE(lua_istable(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk table has all API functions", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
-    register_api(L, fs::current_path());
+    register_api(lua_state, fs::current_path());
 
     // Check each function is present
     const char* funcs[] = {
@@ -157,29 +157,29 @@ TEST_CASE("lua: ezmk table has all API functions", "[lua][api]") {
         nullptr
     };
 
-    lua_getglobal(L, "ezmk");
+    lua_getglobal(lua_state, "ezmk");
     for (int i = 0; funcs[i]; ++i) {
         INFO("Checking ezmk." << funcs[i]);
-        lua_getfield(L, -1, funcs[i]);
-        REQUIRE(lua_isfunction(L, -1));
-        lua_pop(L, 1);
+        lua_getfield(lua_state, -1, funcs[i]);
+        REQUIRE(lua_isfunction(lua_state, -1));
+        lua_pop(lua_state, 1);
     }
-    lua_pop(L, 1); // ezmk
+    lua_pop(lua_state, 1); // ezmk
 }
 
 // 0.9.4+ — api_version field
 TEST_CASE("lua: ezmk.api_version is an integer >= 1", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    lua_getglobal(L, "ezmk");
-    REQUIRE(lua_istable(L, -1));
-    lua_getfield(L, -1, "api_version");
-    REQUIRE(lua_isinteger(L, -1));
-    int ver = static_cast<int>(lua_tointeger(L, -1));
+    lua_getglobal(lua_state, "ezmk");
+    REQUIRE(lua_istable(lua_state, -1));
+    lua_getfield(lua_state, -1, "api_version");
+    REQUIRE(lua_isinteger(lua_state, -1));
+    int ver = static_cast<int>(lua_tointeger(lua_state, -1));
     REQUIRE(ver >= 1);
-    lua_pop(L, 2); // api_version, ezmk
+    lua_pop(lua_state, 2); // api_version, ezmk
 }
 
 // ===================================================================
@@ -187,77 +187,77 @@ TEST_CASE("lua: ezmk.api_version is an integer >= 1", "[lua][api]") {
 // ===================================================================
 
 TEST_CASE("lua: ezmk.project_root returns a string", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.project_root()");
+    int rc = luaL_dostring(lua_state, "return ezmk.project_root()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string root(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string root(lua_tostring(lua_state, -1));
     REQUIRE(!root.empty());
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.project_config returns path ending with ezmk.toml", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "return ezmk.project_config()");
+    int rc = luaL_dostring(lua_state, "return ezmk.project_config()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string config_path(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string config_path(lua_tostring(lua_state, -1));
     auto filename = fs::path(config_path).filename();
     REQUIRE(filename == "ezmk.toml");
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.project_name returns name from config", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "return ezmk.project_name()");
+    int rc = luaL_dostring(lua_state, "return ezmk.project_name()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    REQUIRE(std::string(lua_tostring(L, -1)) == "testproj");
-    lua_pop(L, 1);
+    REQUIRE(lua_isstring(lua_state, -1));
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "testproj");
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.project_type returns type from config", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "return ezmk.project_type()");
+    int rc = luaL_dostring(lua_state, "return ezmk.project_type()");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -1)) == "executable");
-    lua_pop(L, 1);
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "executable");
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.build_dir returns path ending with build", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.build_dir()");
+    int rc = luaL_dostring(lua_state, "return ezmk.build_dir()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string build_dir(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string build_dir(lua_tostring(lua_state, -1));
     // Should end with "build" or "/build" or "\\build"
     auto p = fs::path(build_dir);
     REQUIRE(p.filename() == "build");
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -265,62 +265,62 @@ TEST_CASE("lua: ezmk.build_dir returns path ending with build", "[lua][api]") {
 // ===================================================================
 
 TEST_CASE("lua: ezmk.compile_flags returns table", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local f = ezmk.compile_flags(); return #f, f[1], f[2]");
+    int rc = luaL_dostring(lua_state, "local f = ezmk.compile_flags(); return #f, f[1], f[2]");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -3) >= 1);
-    lua_pop(L, 3);
+    REQUIRE(lua_tointeger(lua_state, -3) >= 1);
+    lua_pop(lua_state, 3);
 }
 
 TEST_CASE("lua: ezmk.include_dirs returns table with include path", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local d = ezmk.include_dirs(); return #d, d[1]");
+    int rc = luaL_dostring(lua_state, "local d = ezmk.include_dirs(); return #d, d[1]");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -2) >= 1);
-    REQUIRE(lua_isstring(L, -1));
-    std::string inc_dir(lua_tostring(L, -1));
+    REQUIRE(lua_tointeger(lua_state, -2) >= 1);
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string inc_dir(lua_tostring(lua_state, -1));
     REQUIRE(inc_dir.find("include") != std::string::npos);
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.link_flags returns table", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "return type(ezmk.link_flags())");
+    int rc = luaL_dostring(lua_state, "return type(ezmk.link_flags())");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -1)) == "table");
-    lua_pop(L, 1);
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "table");
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.link_dirs returns table", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "return type(ezmk.link_dirs())");
+    int rc = luaL_dostring(lua_state, "return type(ezmk.link_dirs())");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -1)) == "table");
-    lua_pop(L, 1);
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "table");
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -328,82 +328,82 @@ TEST_CASE("lua: ezmk.link_dirs returns table", "[lua][api]") {
 // ===================================================================
 
 TEST_CASE("lua: ezmk.file_exists returns true for existing file", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     std::string code = "return ezmk.file_exists('" + (tmp.path / "ezmk.toml").generic_string() + "')";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(lua_toboolean(L, -1));
-    lua_pop(L, 1);
+    REQUIRE(lua_toboolean(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.file_exists returns false for nonexistent file", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     std::string code = "return ezmk.file_exists('" + (tmp.path / "nonexistent.xyz").generic_string() + "')";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(!lua_toboolean(L, -1));
-    lua_pop(L, 1);
+    REQUIRE(!lua_toboolean(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.file_read returns content", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     std::string code = "return ezmk.file_read('" + (tmp.path / "ezmk.toml").generic_string() + "')";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string content(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string content(lua_tostring(lua_state, -1));
     REQUIRE(content.find("[project]") != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.file_read returns nil for nonexistent file", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     std::string code = "local content, err = ezmk.file_read('" + (tmp.path / "no_such_file.txt").generic_string() + "'); return content, err";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(lua_isnil(L, -2));  // content is nil
-    REQUIRE(lua_isstring(L, -1));  // err is a string
-    lua_pop(L, 2);
+    REQUIRE(lua_isnil(lua_state, -2));  // content is nil
+    REQUIRE(lua_isstring(lua_state, -1));  // err is a string
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.file_write succeeds inside project root", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     fs::path test_file = tmp.path / "test_write.txt";
 
     std::string code = "local ok, err = ezmk.file_write('" + test_file.generic_string() +
                        "', 'hello world'); return ok, err";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(lua_toboolean(L, -2));  // ok == true
-    lua_pop(L, 2);
+    REQUIRE(lua_toboolean(lua_state, -2));  // ok == true
+    lua_pop(lua_state, 2);
 
     // Verify file was actually written
     REQUIRE(fs::exists(test_file));
@@ -416,80 +416,80 @@ TEST_CASE("lua: ezmk.file_write succeeds inside project root", "[lua][api][fs]")
 TEST_CASE("lua: file_write/read preserve embedded NUL bytes",
           "[lua][api][fs][1.5.0-pre.1]") {
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     fs::path target = tmp.path / "binary.dat";
     std::string code =
         "local ok = ezmk.file_write('" + target.generic_string() + "', 'A\\0B')\n"
         "local d = ezmk.file_read('" + target.generic_string() + "')\n"
         "return ok, d and #d or -1, d and string.byte(d, 2) or -1";
-    REQUIRE(luaL_dostring(L, code.c_str()) == 0);
-    REQUIRE(lua_toboolean(L, -3));
-    REQUIRE(lua_tointeger(L, -2) == 3);
-    REQUIRE(lua_tointeger(L, -1) == 0);
-    lua_pop(L, 3);
+    REQUIRE(luaL_dostring(lua_state, code.c_str()) == 0);
+    REQUIRE(lua_toboolean(lua_state, -3));
+    REQUIRE(lua_tointeger(lua_state, -2) == 3);
+    REQUIRE(lua_tointeger(lua_state, -1) == 0);
+    lua_pop(lua_state, 3);
 }
 
 TEST_CASE("lua: json_encode/decode preserve embedded NUL bytes",
           "[lua][api][json][1.5.0-pre.1]") {
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
     TempDir tmp;
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     const char* code =
         "local j = ezmk.json_encode({s='a\\0b'})\n"
         "local d = ezmk.json_decode(j).s\n"
         "return #d, string.byte(d, 2)";
-    REQUIRE(luaL_dostring(L, code) == 0);
-    REQUIRE(lua_tointeger(L, -2) == 3);
-    REQUIRE(lua_tointeger(L, -1) == 0);
-    lua_pop(L, 2);
+    REQUIRE(luaL_dostring(lua_state, code) == 0);
+    REQUIRE(lua_tointeger(lua_state, -2) == 3);
+    REQUIRE(lua_tointeger(lua_state, -1) == 0);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.file_write denies write outside project root", "[lua][api][fs][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     // Try writing to an absolute path outside project root
     fs::path outside = fs::temp_directory_path() / "ezmk_should_not_exist.txt";
 
     std::string code = "local ok, err = ezmk.file_write('" + outside.generic_string() +
                        "', 'bad'); return ok, err";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(!lua_toboolean(L, -2));  // ok == false
-    REQUIRE(lua_isstring(L, -1));    // err message
-    std::string err(lua_tostring(L, -1));
+    REQUIRE(!lua_toboolean(lua_state, -2));  // ok == false
+    REQUIRE(lua_isstring(lua_state, -1));    // err message
+    std::string err(lua_tostring(lua_state, -1));
     REQUIRE(err.find("access denied") != std::string::npos);
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.file_write rejects traversal / prefix-boundary escapes", "[lua][api][fs][sandbox][1.1.2]") {
     init();  // idempotent — safe to call even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
     std::string root = tmp.path.generic_string();
 
     auto run_write = [&](const std::string& path) -> std::pair<bool, std::string> {
         std::string code = "local ok, err = ezmk.file_write('" + path + "', 'bad'); return ok, err";
-        int rc = luaL_dostring(L, code.c_str());
+        int rc = luaL_dostring(lua_state, code.c_str());
         REQUIRE(rc == 0);
-        bool ok = lua_toboolean(L, -2);
-        std::string err = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
-        lua_pop(L, 2);
+        bool ok = lua_toboolean(lua_state, -2);
+        std::string err = lua_isstring(lua_state, -1) ? lua_tostring(lua_state, -1) : "";
+        lua_pop(lua_state, 2);
         return {ok, err};
     };
 
@@ -523,12 +523,12 @@ TEST_CASE("lua: ezmk.file_write rejects traversal / prefix-boundary escapes", "[
 // before the path_within check.
 TEST_CASE("lua: ezmk.file_write through symlink cannot escape project root", "[lua][api][fs][sandbox][1.2.0-dev.11]") {
     init();  // idempotent — safe to call even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir proj;      // project root
     TempDir outside;   // target OUTSIDE the project root
-    register_api(L, proj.path);
+    register_api(lua_state, proj.path);
 
     fs::path link = proj.path / "link_out";
     std::error_code ec;
@@ -540,51 +540,51 @@ TEST_CASE("lua: ezmk.file_write through symlink cannot escape project root", "[l
     std::string code = "local ok, err = ezmk.file_write('" +
                        (link / "evil.txt").generic_string() +
                        "', 'bad'); return ok, err";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(!lua_toboolean(L, -2));  // ok == false → denied
-    REQUIRE(lua_isstring(L, -1));
+    REQUIRE(!lua_toboolean(lua_state, -2));  // ok == false → denied
+    REQUIRE(lua_isstring(lua_state, -1));
     REQUIRE_FALSE(fs::exists(outside.path / "evil.txt"));
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.file_write creates parent directories", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
     fs::path nested = tmp.path / "nested" / "dir" / "test.txt";
 
     std::string code = "local ok, err = ezmk.file_write('" + nested.generic_string() +
                        "', 'nested content'); return ok, err";
-    int rc = luaL_dostring(L, code.c_str());
+    int rc = luaL_dostring(lua_state, code.c_str());
     REQUIRE(rc == 0);
-    REQUIRE(lua_toboolean(L, -2));
-    lua_pop(L, 2);
+    REQUIRE(lua_toboolean(lua_state, -2));
+    lua_pop(lua_state, 2);
 
     REQUIRE(fs::exists(nested));
 }
 
 TEST_CASE("lua: ezmk.list_sources returns array of source paths", "[lua][api][fs]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;
     fs::create_directories(tmp.path / "src");
     // Create a dummy source file
     std::ofstream(tmp.path / "src" / "main.cpp") << "int main() { return 0; }\n";
     write_minimal_config(tmp.path);
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local s = ezmk.list_sources(); return #s, s[1]");
+    int rc = luaL_dostring(lua_state, "local s = ezmk.list_sources(); return #s, s[1]");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -2) >= 1);   // at least one source
-    REQUIRE(lua_isstring(L, -1));          // source path is a string
-    std::string src(lua_tostring(L, -1));
+    REQUIRE(lua_tointeger(lua_state, -2) >= 1);   // at least one source
+    REQUIRE(lua_isstring(lua_state, -1));          // source path is a string
+    std::string src(lua_tostring(lua_state, -1));
     REQUIRE(src.find("main.cpp") != std::string::npos);
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
 }
 
 // ===================================================================
@@ -592,43 +592,43 @@ TEST_CASE("lua: ezmk.list_sources returns array of source paths", "[lua][api][fs
 // ===================================================================
 
 TEST_CASE("lua: ezmk.run returns table with exit_code, stdout, stderr", "[lua][api][proc]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "local r = ezmk.run('echo hello'); return r.exit_code, r.stdout");
+    int rc = luaL_dostring(lua_state, "local r = ezmk.run('echo hello'); return r.exit_code, r.stdout");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -2) == 0);  // exit_code == 0
-    REQUIRE(lua_isstring(L, -1));
-    std::string out(lua_tostring(L, -1));
+    REQUIRE(lua_tointeger(lua_state, -2) == 0);  // exit_code == 0
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string out(lua_tostring(lua_state, -1));
     // "echo hello" should produce "hello" somewhere in output
     REQUIRE((out.find("hello") != std::string::npos));
-    lua_pop(L, 2);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: ezmk.run_capture returns stdout on success", "[lua][api][proc]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.run_capture('echo captured')");
+    int rc = luaL_dostring(lua_state, "return ezmk.run_capture('echo captured')");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string out(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string out(lua_tostring(lua_state, -1));
     REQUIRE(out.find("captured") != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.run_capture errors on non-zero exit", "[lua][api][proc]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // A command that returns non-zero exit code
-    int rc = luaL_dostring(L, "return ezmk.run_capture('exit 1')");
+    int rc = luaL_dostring(lua_state, "return ezmk.run_capture('exit 1')");
     // Should error (non-zero return from luaL_dostring means Lua error)
     REQUIRE(rc != 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -636,29 +636,29 @@ TEST_CASE("lua: ezmk.run_capture errors on non-zero exit", "[lua][api][proc]") {
 // ===================================================================
 
 TEST_CASE("lua: ezmk.info returns nothing", "[lua][api][log]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "ezmk.info('test message'); return 0");
+    int rc = luaL_dostring(lua_state, "ezmk.info('test message'); return 0");
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("lua: ezmk.warn returns nothing", "[lua][api][log]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "ezmk.warn('warning message'); return 0");
+    int rc = luaL_dostring(lua_state, "ezmk.warn('warning message'); return 0");
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("lua: ezmk.error returns nothing", "[lua][api][log]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "ezmk.error('error message'); return 0");
+    int rc = luaL_dostring(lua_state, "ezmk.error('error message'); return 0");
     REQUIRE(rc == 0);
 }
 
@@ -667,40 +667,40 @@ TEST_CASE("lua: ezmk.error returns nothing", "[lua][api][log]") {
 // ===================================================================
 
 TEST_CASE("lua: ezmk.temp_dir returns path ending with .ezmk/temp", "[lua][api][path]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.temp_dir()");
+    int rc = luaL_dostring(lua_state, "return ezmk.temp_dir()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string s(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string s(lua_tostring(lua_state, -1));
     REQUIRE((s.find(".ezmk") != std::string::npos || s.find("ezmk") != std::string::npos));
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.cache_dir returns path ending with .ezmk/cache", "[lua][api][path]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.cache_dir()");
+    int rc = luaL_dostring(lua_state, "return ezmk.cache_dir()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string s(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string s(lua_tostring(lua_state, -1));
     REQUIRE((s.find(".ezmk") != std::string::npos || s.find("ezmk") != std::string::npos));
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.pkg_dir returns path", "[lua][api][path]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.pkg_dir()");
+    int rc = luaL_dostring(lua_state, "return ezmk.pkg_dir()");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    lua_pop(L, 1);
+    REQUIRE(lua_isstring(lua_state, -1));
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -708,158 +708,158 @@ TEST_CASE("lua: ezmk.pkg_dir returns path", "[lua][api][path]") {
 // ===================================================================
 
 TEST_CASE("lua: json_encode simple array", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.json_encode({1, 2, 3})");
+    int rc = luaL_dostring(lua_state, "return ezmk.json_encode({1, 2, 3})");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string json(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string json(lua_tostring(lua_state, -1));
     REQUIRE(json == "[1,2,3]");
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: json_encode simple object", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.json_encode({a=1, b='two'})");
+    int rc = luaL_dostring(lua_state, "return ezmk.json_encode({a=1, b='two'})");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string json(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string json(lua_tostring(lua_state, -1));
     // Object keys may be in any order
     REQUIRE(json.find("\"a\"") != std::string::npos);
     REQUIRE(json.find("1") != std::string::npos);
     REQUIRE(json.find("\"b\"") != std::string::npos);
     REQUIRE(json.find("\"two\"") != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: json_encode empty table → empty object", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.json_encode({})");
+    int rc = luaL_dostring(lua_state, "return ezmk.json_encode({})");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -1)) == "{}");
-    lua_pop(L, 1);
+    REQUIRE(std::string(lua_tostring(lua_state, -1)) == "{}");
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: json_decode array", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "local t = ezmk.json_decode('[10, 20, 30]'); return #t, t[1], t[2]");
+    int rc = luaL_dostring(lua_state, "local t = ezmk.json_decode('[10, 20, 30]'); return #t, t[1], t[2]");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -3) == 3);
-    REQUIRE(lua_tointeger(L, -2) == 10);
-    REQUIRE(lua_tointeger(L, -1) == 20);
-    lua_pop(L, 3);
+    REQUIRE(lua_tointeger(lua_state, -3) == 3);
+    REQUIRE(lua_tointeger(lua_state, -2) == 10);
+    REQUIRE(lua_tointeger(lua_state, -1) == 20);
+    lua_pop(lua_state, 3);
 }
 
 TEST_CASE("lua: json_decode object", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "local t = ezmk.json_decode('{\"x\": 1, \"y\": 2}'); return t.x, t.y");
+    int rc = luaL_dostring(lua_state, "local t = ezmk.json_decode('{\"x\": 1, \"y\": 2}'); return t.x, t.y");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -2) == 1);
-    REQUIRE(lua_tointeger(L, -1) == 2);
-    lua_pop(L, 2);
+    REQUIRE(lua_tointeger(lua_state, -2) == 1);
+    REQUIRE(lua_tointeger(lua_state, -1) == 2);
+    lua_pop(lua_state, 2);
 }
 
 TEST_CASE("lua: json_encode → json_decode round-trip", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // Encode then decode: should produce equivalent data
-    int rc = luaL_dostring(L,
+    int rc = luaL_dostring(lua_state,
         "local original = {name='test', values={1, 2, 3}, nested={a=1}} "
         "local json_str = ezmk.json_encode(original) "
         "local decoded = ezmk.json_decode(json_str) "
         "return decoded.name, decoded.values[1], decoded.values[3], decoded.nested.a");
     REQUIRE(rc == 0);
-    REQUIRE(std::string(lua_tostring(L, -4)) == "test");
-    REQUIRE(lua_tointeger(L, -3) == 1);
-    REQUIRE(lua_tointeger(L, -2) == 3);
-    REQUIRE(lua_tointeger(L, -1) == 1);
-    lua_pop(L, 4);
+    REQUIRE(std::string(lua_tostring(lua_state, -4)) == "test");
+    REQUIRE(lua_tointeger(lua_state, -3) == 1);
+    REQUIRE(lua_tointeger(lua_state, -2) == 3);
+    REQUIRE(lua_tointeger(lua_state, -1) == 1);
+    lua_pop(lua_state, 4);
 }
 
 TEST_CASE("lua: json_decode invalid JSON errors", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.json_decode('not json')");
+    int rc = luaL_dostring(lua_state, "return ezmk.json_decode('not json')");
     REQUIRE(rc != 0);  // should error
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // 1.4.11 Q4-22: deeply nested JSON must raise a clean Lua error instead of
 // overflowing the C++ stack in json_to_lua.
 TEST_CASE("lua: json_decode deep nesting errors cleanly", "[lua][api][json][1.4.11]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L,
+    int rc = luaL_dostring(lua_state,
         "local s = string.rep('[', 1000) .. string.rep(']', 1000) "
         "local ok = pcall(function() return ezmk.json_decode(s) end) "
         "return ok and 1 or 0");
     REQUIRE(rc == 0);
-    REQUIRE(lua_tointeger(L, -1) == 0);  // pcall caught the depth error
-    lua_pop(L, 1);
+    REQUIRE(lua_tointeger(lua_state, -1) == 0);  // pcall caught the depth error
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: json_encode rejects circular tables", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // 自引用表（t.self = t）：真循环必须报错，而不是无限递归打崩 C 栈
-    int rc = luaL_dostring(L, "local t = {}; t.self = t; return ezmk.json_encode(t)");
+    int rc = luaL_dostring(lua_state, "local t = {}; t.self = t; return ezmk.json_encode(t)");
     REQUIRE(rc != 0);  // should error (circular reference)
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 
     // 数组自引用（t[1] = t）同理
-    rc = luaL_dostring(L, "local t = {}; t[1] = t; return ezmk.json_encode(t)");
+    rc = luaL_dostring(lua_state, "local t = {}; t[1] = t; return ezmk.json_encode(t)");
     REQUIRE(rc != 0);  // should error (circular reference)
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: json_encode allows shared (non-cyclic) subtables", "[lua][api][json]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // 同一子表挂在两个 key 下 → 共享引用，允许重复序列化（不是循环）
-    int rc = luaL_dostring(L,
+    int rc = luaL_dostring(lua_state,
         "local s = {1}; local t = {a=s, b=s}; return ezmk.json_encode(t)");
     REQUIRE(rc == 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string json(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string json(lua_tostring(lua_state, -1));
     // s 被序列化两次：{"a":[1],"b":[1]}（key 顺序不定，只检查出现两次 "[1]"）
     size_t first = json.find("[1]");
     REQUIRE(first != std::string::npos);
     REQUIRE(json.find("[1]", first + 1) != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 
     // 空表共享同样允许（空表分支在 return 前也必须 erase，否则第二个 key
     // 会被误判为循环）
-    rc = luaL_dostring(L,
+    rc = luaL_dostring(lua_state,
         "local e = {}; local t = {a=e, b=e}; return ezmk.json_encode(t)");
     REQUIRE(rc == 0);
-    std::string json2(lua_tostring(L, -1));
+    std::string json2(lua_tostring(lua_state, -1));
     REQUIRE(json2.find("\"a\":{}") != std::string::npos);
     REQUIRE(json2.find("\"b\":{}") != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -867,9 +867,9 @@ TEST_CASE("lua: json_encode allows shared (non-cyclic) subtables", "[lua][api][j
 // ===================================================================
 
 TEST_CASE("run_script: successful execution returns 0", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_success", R"(
@@ -878,14 +878,14 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("run_script: run() return value becomes exit code", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_rc", R"(
@@ -894,14 +894,14 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 42);
 }
 
 TEST_CASE("run_script: Lua error returns exit code 1", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_error", R"(
@@ -910,14 +910,14 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 1);
 }
 
 TEST_CASE("run_script: -h triggers help function", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_help", R"(
@@ -930,14 +930,14 @@ end
 )");
 
     // With -h flag, run() should not be called — exit 0 from help
-    int rc = run_script(L, script, {"-h"});
+    int rc = run_script(lua_state, script, {"-h"});
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("run_script: --help triggers help function", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_help2", R"(
@@ -949,14 +949,14 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {"--help"});
+    int rc = run_script(lua_state, script, {"--help"});
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("run_script: missing run() function returns error", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_no_run", R"(
@@ -965,14 +965,14 @@ function help()
 end
 )");
 
-    int rc = run_script(L, script, {"arg1", "arg2"});
+    int rc = run_script(lua_state, script, {"arg1", "arg2"});
     REQUIRE(rc == 1);
 }
 
 TEST_CASE("run_script: script compile error returns 1", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "test_syntax", R"(
@@ -981,17 +981,17 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 1);
 }
 
 TEST_CASE("run_script: nonexistent file returns 1", "[lua][script]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     fs::path nonexistent = fs::temp_directory_path() / "does_not_exist_xyz.lua";
-    int rc = run_script(L, nonexistent, {});
+    int rc = run_script(lua_state, nonexistent, {});
     REQUIRE(rc == 1);
 }
 
@@ -1000,9 +1000,9 @@ TEST_CASE("run_script: nonexistent file returns 1", "[lua][script]") {
 // ===================================================================
 
 TEST_CASE("run_script: sandbox isolates global variables between scripts", "[lua][script][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
 
@@ -1028,17 +1028,17 @@ function run(args)
 end
 )");
 
-    int rc_a = run_script(L, script_a, {});
+    int rc_a = run_script(lua_state, script_a, {});
     REQUIRE(rc_a == 0);
 
-    int rc_b = run_script(L, script_b, {});
+    int rc_b = run_script(lua_state, script_b, {});
     REQUIRE(rc_b == 0);
 }
 
 TEST_CASE("run_script: io.write not available in sandbox", "[lua][script][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "no_io", R"(
@@ -1050,14 +1050,14 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("run_script: os.execute not available in sandbox", "[lua][script][sandbox]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "no_os", R"(
@@ -1069,15 +1069,15 @@ function run(args)
 end
 )");
 
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 0);
 }
 
 TEST_CASE("run_script: sandbox blocks file-loading / introspection escapes", "[lua][script][sandbox][1.1.2]") {
     init();  // idempotent — safe to call even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
 
@@ -1100,7 +1100,7 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 0);
+    REQUIRE(run_script(lua_state, script, {}) == 0);
 
     // Attempting to CALL an escape vector must fail (dofile is nil → error → exit 1).
     auto evil = write_lua_script(tmp.path, "sandbox_evil", R"(
@@ -1109,7 +1109,7 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, evil, {}) == 1);
+    REQUIRE(run_script(lua_state, evil, {}) == 1);
 }
 
 // ===================================================================
@@ -1144,44 +1144,44 @@ TEST_CASE("find_utils_script: finds script in project dev pkg dir", "[lua][utils
 // ===================================================================
 
 TEST_CASE("lua: ezmk.file_write requires 2 arguments", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // Call with wrong number of args — should produce a Lua error
-    int rc = luaL_dostring(L, "return ezmk.file_write('only_one_arg')");
+    int rc = luaL_dostring(lua_state, "return ezmk.file_write('only_one_arg')");
     REQUIRE(rc != 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.file_read requires 1 argument", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.file_read()");
+    int rc = luaL_dostring(lua_state, "return ezmk.file_read()");
     REQUIRE(rc != 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.run requires 1 argument", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.run()");
+    int rc = luaL_dostring(lua_state, "return ezmk.run()");
     REQUIRE(rc != 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: ezmk.json_encode requires a table", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
-    int rc = luaL_dostring(L, "return ezmk.json_encode('not a table')");
+    int rc = luaL_dostring(lua_state, "return ezmk.json_encode('not a table')");
     REQUIRE(rc != 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -1189,18 +1189,18 @@ TEST_CASE("lua: ezmk.json_encode requires a table", "[lua][api]") {
 // ===================================================================
 
 TEST_CASE("lua: register_api can be called multiple times", "[lua][api]") {
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
-    register_api(L, fs::current_path());
-    register_api(L, fs::current_path());  // second call
+    register_api(lua_state, fs::current_path());
+    register_api(lua_state, fs::current_path());  // second call
 
     // ezmk table should still work
-    lua_getglobal(L, "ezmk");
-    REQUIRE(lua_istable(L, -1));
-    lua_getfield(L, -1, "project_root");
-    REQUIRE(lua_isfunction(L, -1));
-    lua_pop(L, 2);
+    lua_getglobal(lua_state, "ezmk");
+    REQUIRE(lua_istable(lua_state, -1));
+    lua_getfield(lua_state, -1, "project_root");
+    REQUIRE(lua_isfunction(lua_state, -1));
+    lua_pop(lua_state, 2);
 }
 
 // ===================================================================
@@ -1250,16 +1250,16 @@ TEST_CASE("lua: list_sources respects src_dirs config", "[lua][api][0.2.3]") {
     std::ofstream(tmp.path / "src" / "main.cpp") << "int main() { return 0; }\n";
     std::ofstream(tmp.path / "lib" / "helper.cpp") << "void helper() {}\n";
 
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, tmp.path);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local sources = ezmk.list_sources(); return #sources");
+    int rc = luaL_dostring(lua_state, "local sources = ezmk.list_sources(); return #sources");
     REQUIRE(rc == 0);
     // Should find files from both src/ and lib/
-    int count = static_cast<int>(lua_tointeger(L, -1));
+    int count = static_cast<int>(lua_tointeger(lua_state, -1));
     REQUIRE(count == 2);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // 1.4.10: src_dirs "src/**" discovers nested sources.
@@ -1277,14 +1277,14 @@ TEST_CASE("lua: list_sources honors /** recursive src_dirs", "[lua][api][1.4.10]
     std::ofstream(tmp.path / "src" / "main.cpp") << "int main() { return 0; }\n";
     std::ofstream(tmp.path / "src" / "core" / "nested.cpp") << "void n() {}\n";
 
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, tmp.path);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local s = ezmk.list_sources(); return #s");
+    int rc = luaL_dostring(lua_state, "local s = ezmk.list_sources(); return #s");
     REQUIRE(rc == 0);
-    REQUIRE(static_cast<int>(lua_tointeger(L, -1)) == 2);
-    lua_pop(L, 1);
+    REQUIRE(static_cast<int>(lua_tointeger(lua_state, -1)) == 2);
+    lua_pop(lua_state, 1);
 }
 
 TEST_CASE("lua: list_sources default to src only", "[lua][api][0.2.3]") {
@@ -1298,16 +1298,16 @@ TEST_CASE("lua: list_sources default to src only", "[lua][api][0.2.3]") {
     fs::create_directories(tmp.path / "lib");
     std::ofstream(tmp.path / "lib" / "helper.cpp") << "void helper() {}\n";
 
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, tmp.path);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, tmp.path);
 
-    int rc = luaL_dostring(L, "local sources = ezmk.list_sources(); return #sources");
+    int rc = luaL_dostring(lua_state, "local sources = ezmk.list_sources(); return #sources");
     REQUIRE(rc == 0);
     // Should only find files from src/ (the default)
-    int count = static_cast<int>(lua_tointeger(L, -1));
+    int count = static_cast<int>(lua_tointeger(lua_state, -1));
     REQUIRE(count == 2); // main.cpp + util.cpp, NOT helper.cpp
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -1691,9 +1691,9 @@ struct CwdRestore {
 // error(42) → number. Each previously crashed ezmk with SIGSEGV.
 TEST_CASE("run_script: error() nil error object does not crash (F-01)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "err_nil", R"(
@@ -1702,14 +1702,14 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 TEST_CASE("run_script: error({...}) table error object does not crash (F-01)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "err_table", R"(
@@ -1718,14 +1718,14 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 TEST_CASE("run_script: assert(false, {}) does not crash (F-01)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "assert_table", R"(
@@ -1734,14 +1734,14 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 TEST_CASE("run_script: error(42) number error object reports, no crash (F-01)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "err_number", R"(
@@ -1750,16 +1750,16 @@ function run(args)
     return 0
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 // F-19: the instruction-count hook must abort a runaway loop instead of
 // hanging ezmk, and must never leak into a later script.
 TEST_CASE("run_script: infinite loop aborted by instruction budget (F-19)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "infinite_loop", R"(
@@ -1770,7 +1770,7 @@ function run(args)
 end
 )");
     // Pre-1.4.2 this hung forever; now the count hook raises a Lua error.
-    int rc = run_script(L, script, {});
+    int rc = run_script(lua_state, script, {});
     REQUIRE(rc == 1);
 }
 
@@ -1780,9 +1780,9 @@ end
 TEST_CASE("run_script: pcall cannot escape the instruction budget (1.5.4)",
           "[lua][script][1.5.4]") {
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "pcall_budget_escape", R"(
@@ -1795,15 +1795,15 @@ function run(args)
     while true do end
 end
 )");
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 TEST_CASE("run_script: coroutine creation cannot reset the instruction budget",
           "[lua][script][1.5.0-pre.1]") {
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "coroutine_budget", R"(
@@ -1815,7 +1815,7 @@ function run(args)
 end
 )");
     // Pre-fix each new coroutine received a fresh 1e8-instruction budget.
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 }
 
 
@@ -1824,9 +1824,9 @@ end
 TEST_CASE("run_script: oversized Lua allocation stopped by memory budget",
           "[lua][script][1.5.0-dev.12]") {
     init();
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto script = write_lua_script(tmp.path, "memory_bomb", R"(
@@ -1836,7 +1836,7 @@ function run(args)
 end
 )");
     // LUA_ERRMEM from the bounded allocator instead of a 600 MiB allocation.
-    REQUIRE(run_script(L, script, {}) == 1);
+    REQUIRE(run_script(lua_state, script, {}) == 1);
 
     // The ceiling is per-script — the next script allocates normally.
     auto ok = write_lua_script(tmp.path, "after_mem_bomb", R"(
@@ -1845,14 +1845,14 @@ function run(args)
     return #s > 0 and 0 or 1
 end
 )");
-    REQUIRE(run_script(L, ok, {}) == 0);
+    REQUIRE(run_script(lua_state, ok, {}) == 0);
 }
 
 TEST_CASE("run_script: budget hook does not leak into the next script (F-19)", "[lua][script][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     TempDir tmp;
     auto loop_script = write_lua_script(tmp.path, "infinite_2", R"(
@@ -1860,7 +1860,7 @@ function run(args)
     while true do end
 end
 )");
-    REQUIRE(run_script(L, loop_script, {}) == 1);  // aborted by the budget
+    REQUIRE(run_script(lua_state, loop_script, {}) == 1);  // aborted by the budget
 
     // A plain finite script on the same state must run to completion.
     auto ok_script = write_lua_script(tmp.path, "finite_after", R"(
@@ -1870,43 +1870,43 @@ function run(args)
     return s > 0 and 0 or 1
 end
 )");
-    REQUIRE(run_script(L, ok_script, {}) == 0);
+    REQUIRE(run_script(lua_state, ok_script, {}) == 0);
 }
 
 // F-19: json_encode must reject acyclic-but-over-deep nesting instead of
 // recursing until the C stack blows up.
 TEST_CASE("lua: json_encode rejects over-deep nesting (F-19)", "[lua][api][json][1.4.2]") {
     init();  // idempotent — safe even in a filtered run
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
-    register_api(L, fs::current_path());
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
+    register_api(lua_state, fs::current_path());
 
     // 300 nested tables — far beyond the 200-level cap.
-    int rc = luaL_dostring(L,
+    int rc = luaL_dostring(lua_state,
         "local t = {}; local cur = t; "
         "for i = 1, 300 do cur[1] = {}; cur = cur[1] end "
         "return ezmk.json_encode(t)");
     REQUIRE(rc != 0);
-    REQUIRE(lua_isstring(L, -1));
-    std::string err(lua_tostring(L, -1));
+    REQUIRE(lua_isstring(lua_state, -1));
+    std::string err(lua_tostring(lua_state, -1));
     REQUIRE(err.find("depth") != std::string::npos);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 
     // A depth just under the cap still encodes fine.
-    rc = luaL_dostring(L,
+    rc = luaL_dostring(lua_state,
         "local t = {}; local cur = t; "
         "for i = 1, 150 do cur[1] = {}; cur = cur[1] end "
         "return ezmk.json_encode(t)");
     REQUIRE(rc == 0);
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
 }
 
 // F-18: file_exists / list_sources honour [utils.permissions] when a package
 // declares read permissions — a denied path answers false / is filtered out.
 TEST_CASE("run_script: file_exists/list_sources respect read_deny (F-18)", "[lua][utils][perms][1.4.2]") {
     init();  // idempotent
-    lua_State* L = state();
-    REQUIRE(L != nullptr);
+    lua_State* lua_state = state();
+    REQUIRE(lua_state != nullptr);
 
     TempDir tmp;  // doubles as project root and utils-package root
     {
@@ -1940,10 +1940,10 @@ function run(args)
 end
 )");
 
-    register_api(L, tmp.path);
+    register_api(lua_state, tmp.path);
     CwdRestore cwd_guard;
     fs::current_path(tmp.path);
-    int rc = run_script(L, script,
+    int rc = run_script(lua_state, script,
                         {(tmp.path / ".env").generic_string(),
                          (tmp.path / "src" / "secret.cpp").generic_string(),
                          (tmp.path / "src" / "main.cpp").generic_string()});

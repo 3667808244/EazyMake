@@ -156,7 +156,7 @@ lib = ["fmt", "zlib"]           # hard dependencies
 want = ["sqlite3"]              # optional dependencies
 ```
 
-Full reference: [`docs/online/en/project_config.md`](docs/online/en/project_config.md)
+Full reference: [`docs/online/en/project-config.md`](docs/online/en/project-config.md)
 
 Besides the project file, a user-level and a global `config.toml` can supply personal or machine-wide defaults without touching the project:
 
@@ -172,7 +172,7 @@ pack_format = "zip"
 logs = "~/ezmk/logs"
 ```
 
-Merge order is **built-in < global < user < project < CLI/env**. Use `--config <file>` to replace the user layer, `--no-config` to skip both layers, and `--lang <tag>` to override the UI language. Full schemas: [User config](docs/online/en/user_config.md) and [Global config](docs/online/en/global_config.md).
+Merge order is **built-in < global < user < project < CLI/env**. Use `--config <file>` to replace the user layer, `--no-config` to skip both layers, and `--lang <tag>` to override the UI language. Full schemas: [User config](docs/online/en/user-config.md) and [Global config](docs/online/en/global-config.md).
 
 1.5.0 adds more `[settings]` defaults while keeping existing behavior: `compiler_output` / `linker_output`, `gen_agent_skills`, `cxx` / `cc` / `linker`, `use_cache`, `network_timeout` / `retries` / `proxy`, and `install_prefix`. The first run without any config also generates a fully commented template (`EZMK_NO_AUTO_CONFIG=1` disables it).
 
@@ -231,9 +231,9 @@ Full reference: [`docs/online/en/cli.md`](docs/online/en/cli.md)
 
 | Feature | One-liner | Links |
 |---------|-----------|-------|
-| Semantic version constraints | `[depends]` entries like `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` pin dependency versions precisely | [`docs/online/en/project_config.md`](docs/online/en/project_config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
-| `ezmk.lock.json` deterministic builds | Lock dependency versions and content hashes; `--locked` gives reproducible CI builds | [`docs/online/en/project_config.md`](docs/online/en/project_config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
-| Multi-platform / multi-toolchain precompiled packages | One package ships `win-x64-msvc143` / `linux-x64-gcc13-abi11` artifacts, auto-selected for the current toolchain | [`docs/online/en/package_authoring.md`](docs/online/en/package_authoring.md) · Tutorial [Interop 02](docs/tutorial/en/interop/02-precompiled-packages.md) |
+| Semantic version constraints | `[depends]` entries like `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` pin dependency versions precisely | [`docs/online/en/project-config.md`](docs/online/en/project-config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
+| `ezmk.lock.json` deterministic builds | Lock dependency versions and content hashes; `--locked` gives reproducible CI builds | [`docs/online/en/project-config.md`](docs/online/en/project-config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
+| Multi-platform / multi-toolchain precompiled packages | One package ships `win-x64-msvc143` / `linux-x64-gcc13-abi11` artifacts, auto-selected for the current toolchain | [`docs/online/en/package-authoring.md`](docs/online/en/package-authoring.md) · Tutorial [Interop 02](docs/tutorial/en/interop/02-precompiled-packages.md) |
 | Third-party / private repos | `ezmk repo add <url>` wires in git-repo third-party sources | [`docs/online/en/repo.md`](docs/online/en/repo.md) · Tutorial [Pkg 03](docs/tutorial/en/packages/03-third-party-repos.md) |
 | CMake interop | `project export cmake` to export / `project import --from cmake` to import (experimental) | [`docs/online/en/cli.md`](docs/online/en/cli.md) · Tutorial [Interop 01](docs/tutorial/en/interop/01-import-cmake.md) |
 | compile_commands | `project cc` generates compile_commands.json for clangd/IDEs | [`docs/online/en/cli.md`](docs/online/en/cli.md) · Tutorial [Dev 02](docs/tutorial/en/dev/02-utils.md) |
@@ -245,9 +245,9 @@ Full reference: [`docs/online/en/cli.md`](docs/online/en/cli.md)
 |----------|-------|
 | [Tutorial](docs/tutorial/en/) | Hands-on, zero-to-productive guide |
 | [CLI Reference](docs/online/en/cli.md) | Full command & environment variable reference |
-| [Project Config](docs/online/en/project_config.md) | Complete `ezmk.toml` specification |
-| [User Config](docs/online/en/user_config.md) | User-level `config.toml` |
-| [Global Config](docs/online/en/global_config.md) | Global-level `config.toml` |
+| [Project Config](docs/online/en/project-config.md) | Complete `ezmk.toml` specification |
+| [User Config](docs/online/en/user-config.md) | User-level `config.toml` |
+| [Global Config](docs/online/en/global-config.md) | Global-level `config.toml` |
 | [Package Management](docs/online/en/pkg.md) | Package format and lifecycle |
 | [Repository System](docs/online/en/repo.md) | Git-based repo system |
 | [Lua Plugins](docs/online/en/utils.md) | Plugin tool system and API reference |

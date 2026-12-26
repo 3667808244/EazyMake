@@ -31,8 +31,8 @@ namespace {
 // [workspace] / [workspace.options] allowlists for unknown-key rejection.
 // Unknown sections/keys in a workspace file are a config mistake — fail fast
 // with the file path and field name (1.3.0-dev.1, §3.2).
-const char* const kWorkspaceKeys[] = {"name", "members", "options"};
-const char* const kOptionsKeys[]   = {"default_jobs", "stop_on_error", "scan_skip"};
+const char* const WORKSPACE_KEYS[] = {"name", "members", "options"};
+const char* const OPTIONS_KEYS[]   = {"default_jobs", "stop_on_error", "scan_skip"};
 
 bool contains_key(const char* const* keys, size_t n, std::string_view key) {
     for (size_t i = 0; i < n; ++i) {
@@ -65,20 +65,20 @@ bool is_within(const fs::path& child, const fs::path& parent) {
 // resolution). Returns the error message on failure, empty when safe.
 std::string path_safety_error(const Workspace& ws, const std::string& name) {
     if (name.empty()) {
-        return ezmk::common::i18n::fmt(I18nKey::workspace_err_member_path,
+        return ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberPath,
                          {{"member", name}});
     }
     fs::path p(name);
     // Reject absolute paths, drive-relative paths (Windows "C:foo"), UNC
     // roots and root directories — members must be relative to the root.
     if (p.is_absolute() || p.has_root_name() || p.has_root_directory()) {
-        return ezmk::common::i18n::fmt(I18nKey::workspace_err_member_path,
+        return ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberPath,
                          {{"member", name}});
     }
     // Reject any ".." component — no escaping upward from the root.
     for (const auto& comp : p) {
         if (comp == "..") {
-            return ezmk::common::i18n::fmt(I18nKey::workspace_err_member_path,
+            return ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberPath,
                              {{"member", name}});
         }
     }
@@ -87,7 +87,7 @@ std::string path_safety_error(const Workspace& ws, const std::string& name) {
     auto member_canon = canonicalize(ws.root / name);
     auto root_canon = canonicalize(ws.root);
     if (!is_within(member_canon, root_canon)) {
-        return ezmk::common::i18n::fmt(I18nKey::workspace_err_member_escape,
+        return ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberEscape,
                          {{"member", name}, {"root", root_canon.string()}});
     }
     return {};
@@ -119,11 +119,11 @@ size_t resolve_dep_ref(const Workspace& ws, size_t member_idx,
     }
     if (count > 1) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_ambiguous,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepAmbiguous,
                       {{"member", m.name}, {"dep", ref}}));
     }
     throw std::runtime_error(
-        ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_unknown,
+        ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepUnknown,
                   {{"member", m.name}, {"dep", ref}}));
 }
 
@@ -199,7 +199,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
         std::string key_name(key.str());
         if (key_name != "workspace") {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(I18nKey::workspace_err_unknown_key,
+                ezmk::common::i18n::fmt(I18nKey::WorkspaceErrUnknownKey,
                           {{"key", key_name},
                            {"section", "(root)"},
                            {"file", file.string()}}));
@@ -211,14 +211,14 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
     auto ws_table = table["workspace"].as_table();
     if (!ws_table) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_no_section,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrNoSection,
                       {{"file", file.string()}}));
     }
     for (const auto& [key, val] : *ws_table) {
         std::string key_name(key.str());
-        if (!contains_key(kWorkspaceKeys, 3, key_name)) {
+        if (!contains_key(WORKSPACE_KEYS, 3, key_name)) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(I18nKey::workspace_err_unknown_key,
+                ezmk::common::i18n::fmt(I18nKey::WorkspaceErrUnknownKey,
                           {{"key", key_name},
                            {"section", "[workspace]"},
                            {"file", file.string()}}));
@@ -231,7 +231,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
     auto name_node = (*ws_table)["name"];
     if (name_node && !name_node.is_string()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_name_type,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrNameType,
                       {{"file", file.string()}}));
     }
     if (auto name = name_node.value<std::string>()) {
@@ -242,7 +242,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
     auto members_node = (*ws_table)["members"];
     if (!members_node.is_array() || members_node.as_array()->empty()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_members_required,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMembersRequired,
                       {{"file", file.string()}}));
     }
     auto& arr = *members_node.as_array();
@@ -250,7 +250,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
         auto val = arr[i].value<std::string>();
         if (!val) {
             throw std::runtime_error(
-                ezmk::common::i18n::fmt(I18nKey::workspace_err_members_type,
+                ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMembersType,
                           {{"index", std::to_string(i)},
                            {"file", file.string()}}));
         }
@@ -281,7 +281,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
     auto options_node = (*ws_table)["options"];
     if (options_node && !options_node.is_table()) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_options_type,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrOptionsType,
                       {{"file", file.string()}}));
     }
     if (auto opts = options_node.as_table()) {
@@ -289,11 +289,11 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
             std::string key_name(key.str());
             // 1.5.0: kOptionsKeys gained `scan_skip` (dev.5) but this
             // count stayed at 2, so any workspace using it failed to load.
-            if (!contains_key(kOptionsKeys,
-                              sizeof(kOptionsKeys) / sizeof(kOptionsKeys[0]),
+            if (!contains_key(OPTIONS_KEYS,
+                              sizeof(OPTIONS_KEYS) / sizeof(OPTIONS_KEYS[0]),
                               key_name)) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_unknown_key,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrUnknownKey,
                               {{"key", key_name},
                                {"section", "[workspace.options]"},
                                {"file", file.string()}}));
@@ -306,13 +306,13 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
             // threads.
             if (!jobs.is_integer()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_default_jobs,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDefaultJobs,
                               {{"file", file.string()}}));
             }
             auto j = jobs.as_integer()->get();
             if (j < 0 || j > 1024) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_default_jobs,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDefaultJobs,
                               {{"file", file.string()}}));
             }
             ws.options.default_jobs = static_cast<int>(j);
@@ -320,7 +320,7 @@ std::optional<Workspace> load_from(const fs::path& start_dir) {
         if (auto stop = (*opts)["stop_on_error"]) {
             if (!stop.is_boolean()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_stop_on_error,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrStopOnError,
                               {{"file", file.string()}}));
             }
             ws.options.stop_on_error = stop.as_boolean()->get();
@@ -369,12 +369,12 @@ void validate_member(const Workspace& ws, Member& m) {
     // Existence — marks invalid (execution skips, does not block).
     std::error_code ec;
     if (!fs::is_directory(m.path, ec)) {
-        m.error = ezmk::common::i18n::fmt(I18nKey::workspace_err_member_missing,
+        m.error = ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberMissing,
                             {{"member", m.name}});
         return;
     }
     if (!ezmk::common::file_exists(m.path / "ezmk.toml")) {
-        m.error = ezmk::common::i18n::fmt(I18nKey::workspace_err_member_no_config,
+        m.error = ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberNoConfig,
                             {{"member", m.name}});
         return;
     }
@@ -382,7 +382,7 @@ void validate_member(const Workspace& ws, Member& m) {
     // Nesting — a member may not contain its own workspace file. The root
     // itself as a member is exempt (its ezmk-workspace.toml is this file).
     if (m.path != ws.root && ezmk::common::file_exists(m.path / "ezmk-workspace.toml")) {
-        m.error = ezmk::common::i18n::fmt(I18nKey::workspace_err_member_nested,
+        m.error = ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberNested,
                             {{"member", m.name}});
         return;
     }
@@ -419,7 +419,7 @@ void validate_ws_deps(Workspace& ws) {
                 if (!ws.members[dep].valid) {
                     m.valid = false;
                     m.error =
-                        ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_invalid,
+                        ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepInvalid,
                                   {{"member", m.name},
                                    {"dep", ws.members[dep].name},
                                    {"reason", ws.members[dep].error}});
@@ -440,7 +440,7 @@ void validate_ws_deps(Workspace& ws) {
             auto cycle = find_cycle(ws, edges, color, stack, i);
             if (!cycle.empty()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_cycle,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepCycle,
                               {{"cycle", cycle}}));
             }
         }
@@ -454,7 +454,7 @@ void validate_ws_deps(Workspace& ws) {
             const auto& d = ws.members[dep];
             if (d.type != "static") {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_not_static,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepNotStatic,
                               {{"member", m.name},
                                {"dep", d.name},
                                {"type", d.type.empty() ? "(none)" : d.type}}));
@@ -513,9 +513,9 @@ std::vector<std::vector<size_t>> topo_layers(const Workspace& ws) {
                     dep ? ws.members[*dep].name : std::string("<unresolved>");
                 const std::string reason =
                     dep ? ws.members[*dep].error
-                        : ezmk::common::i18n::get(I18nKey::workspace_err_dep_unknown);
+                        : ezmk::common::i18n::get(I18nKey::WorkspaceErrDepUnknown);
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_dep_invalid,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrDepInvalid,
                               {{"member", m.name},
                                {"dep", dep_name},
                                {"reason", reason}}));
@@ -750,7 +750,7 @@ std::string replace_members_in_text(const std::string& text,
     }
     if (ws_header < 0) {
         throw std::runtime_error(
-            ezmk::common::i18n::fmt(I18nKey::workspace_err_no_section,
+            ezmk::common::i18n::fmt(I18nKey::WorkspaceErrNoSection,
                       {{"file", file_str}}));
     }
     // No members key yet — insert right after the [workspace] header.
@@ -794,20 +794,20 @@ void scan_dir(const fs::path& root, const fs::path& rel, const fs::path& dir,
         // (validate_member would reject the dir as a member anyway).
         if (ezmk::common::file_exists(sub / "ezmk-workspace.toml")) {
             result.skipped.emplace_back(
-                rel_str, ezmk::common::i18n::get(I18nKey::workspace_scan_skip_nested));
+                rel_str, ezmk::common::i18n::get(I18nKey::WorkspaceScanSkipNested));
             continue;
         }
         // Symlink escape — canonical path leaves the root.
         std::string canon = canonicalize(sub).generic_string();
         if (!is_within(canon, canonicalize(root))) {
             result.skipped.emplace_back(
-                rel_str, ezmk::common::i18n::get(I18nKey::workspace_scan_skip_escape));
+                rel_str, ezmk::common::i18n::get(I18nKey::WorkspaceScanSkipEscape));
             continue;
         }
         // 1.4.2 F-34: already visited (symlink loop / repeated path) → skip.
         if (!visited.insert(canon).second) {
             result.skipped.emplace_back(
-                rel_str, ezmk::common::i18n::get(I18nKey::workspace_scan_skip_loop));
+                rel_str, ezmk::common::i18n::get(I18nKey::WorkspaceScanSkipLoop));
             continue;
         }
         // Candidate member.

@@ -18,7 +18,7 @@
 // 1.2.0: `ezmk utils cc` is deprecated — emits a warning, then redirects to
 // the shared project-cc entry. The tool stays functional until 2.0.0.
 static int run_builtin_cc(const std::vector<std::string>& utils_args) {
-    ezmk::common::warn(ezmk::common::i18n::I18nKey::utils_cc_deprecated);
+    ezmk::common::warn(ezmk::common::i18n::I18nKey::UtilsCcDeprecated);
 
     std::string output_path;
     std::string profile;
@@ -50,7 +50,7 @@ static int run_builtin_cc(const std::vector<std::string>& utils_args) {
     }
 
     if (show_help) {
-        std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::cc_help) << "\n";
+        std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::CcHelp) << "\n";
         return 0;
     }
 
@@ -71,7 +71,7 @@ int ezmk::cmd_help(const ezmk::common::cli::CliArgs& args) {
                         std::cout << ezmk::EZMK_LOGO << "\n";
                     }
                     // Show version below logo
-                    std::cout << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::version_output,
+                    std::cout << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::VersionOutput,
                                                  {{"version", EZMK_VERSION}}) << "\n\n";
                 }
                 ezmk::common::cli::print_usage();
@@ -85,7 +85,7 @@ int ezmk::cmd_help(const ezmk::common::cli::CliArgs& args) {
 
 int ezmk::cmd_version(const ezmk::common::cli::CliArgs& args) {
     (void)args;
-            std::cout << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::version_output,
+            std::cout << ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::VersionOutput,
                                          {{"version", EZMK_VERSION}}) << std::endl;
             return 0;
 
@@ -102,7 +102,7 @@ int ezmk::cmd_utils(const ezmk::common::cli::CliArgs& args) {
             // Search for the Lua script across project/user/global scopes
             auto script_path = ezmk::common::find_utils_script(args.utils_name);
             if (script_path.empty()) {
-                ezmk::common::fatal(ezmk::common::i18n::I18nKey::utils_not_found,
+                ezmk::common::fatal(ezmk::common::i18n::I18nKey::UtilsNotFound,
                                   {{"name", args.utils_name}});
             }
             int rc = ezmk::lua_rt::run_script(ezmk::lua_rt::state(), script_path,

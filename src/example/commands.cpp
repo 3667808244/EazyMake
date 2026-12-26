@@ -19,7 +19,7 @@ int ezmk::example::cmd_example(ezmk::common::cli::CliArgs& args) {
             // 1.4.2 F-16: `ezmk example --help` / `-h` prints usage + the
             // available examples instead of being treated as an example name.
             if (opts.help) {
-                std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::help_example) << "\n";
+                std::cout << ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::HelpExample) << "\n";
                 ezmk::example::list_examples();
             } else if (opts.list) {
                 ezmk::example::list_examples();

@@ -19,7 +19,7 @@
 
 - 本地单元构建：**1145 用例 / 1141 通过 / 4 跳过；7906 条断言通过**。全量离线 test-all（Windows，UTF-8 控制台）：**1282 用例 / 1274 通过 / 8 跳过 / 0 失败；8807 条断言全部通过**（基线 1.5.5：1277 / 8489，8 跳过）。
 - CI run `50936841855`、`50938924691`：Ubuntu（g++）test-all、Windows（MSYS2 g++）test、man pages、zsh completions 四个 job 全部 success。
-- `check_i18n.py`（472 键）、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 均通过。
+- `check-i18n.py`（472 键）、`check-man-sync.py`、`check-config-docs.py`、`check-docs-sync.sh` 均通过。
 
 ### 已知限制
 

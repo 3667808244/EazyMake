@@ -49,12 +49,12 @@ std::string canonical_key(const OptionSpec& s) {
 }
 
 [[noreturn]] void err_unknown(std::string_view opt, std::string_view cmd) {
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::cli_unknown_option,
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::CliUnknownOption,
                 {{"opt", std::string(opt)}, {"cmd", std::string(cmd)}});
 }
 
 [[noreturn]] void err_missing(std::string_view opt, std::string_view cmd) {
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::cli_missing_value,
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::CliMissingValue,
                 {{"opt", std::string(opt)}, {"cmd", std::string(cmd)}});
 }
 
@@ -115,7 +115,7 @@ ParsedOptions parse_options(int argc, char** argv, int begin,
             } else {
                 if (inline_val) {
                     // A switch was given a value (--flag=x): reject explicitly.
-                    ezmk::common::fatal(ezmk::common::i18n::I18nKey::cli_unknown_option,
+                    ezmk::common::fatal(ezmk::common::i18n::I18nKey::CliUnknownOption,
                                 {{"opt", "--" + name + "="},
                                  {"cmd", std::string(cmd_name)}});
                 }

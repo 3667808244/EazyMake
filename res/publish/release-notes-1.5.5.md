@@ -19,7 +19,7 @@
 
 - 本地全量离线 test-all（`EZMK_TEST_OFFLINE=1`）：**1277 用例 / 1269 通过 / 8 跳过 / 0 失败；8489 条断言全部通过**（基线 1.5.4：1264 / 8087）。
 - CI run `50630019535` 与最终回填提交的 CI run `50631222041`：Ubuntu（g++）test-all、Windows（MSYS2 g++）test、man pages、zsh completions 四个 job 全部 success。
-- `check_i18n.py`（453 键）、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 均通过。
+- `check-i18n.py`（453 键）、`check-man-sync.py`、`check-config-docs.py`、`check-docs-sync.sh` 均通过。
 
 ### 已知限制
 

@@ -67,51 +67,51 @@ void sha256_transform(uint32_t state[8], const uint8_t block[64]) {
 // ===================================================================
 
 Sha256Stream::Sha256Stream()
-    : buf_len_(0), total_bits_(0) {
-    state_[0] = 0x6a09e667; state_[1] = 0xbb67ae85;
-    state_[2] = 0x3c6ef372; state_[3] = 0xa54ff53a;
-    state_[4] = 0x510e527f; state_[5] = 0x9b05688c;
-    state_[6] = 0x1f83d9ab; state_[7] = 0x5be0cd19;
+    : _buf_len(0), _total_bits(0) {
+    _state[0] = 0x6a09e667; _state[1] = 0xbb67ae85;
+    _state[2] = 0x3c6ef372; _state[3] = 0xa54ff53a;
+    _state[4] = 0x510e527f; _state[5] = 0x9b05688c;
+    _state[6] = 0x1f83d9ab; _state[7] = 0x5be0cd19;
 }
 
 void Sha256Stream::update(const void* data, size_t len) {
     const auto* bytes = static_cast<const uint8_t*>(data);
-    total_bits_ += static_cast<uint64_t>(len) * 8;
+    _total_bits += static_cast<uint64_t>(len) * 8;
 
     // If there's buffered data, fill the buffer first
-    if (buf_len_ > 0) {
-        size_t to_fill = 64 - buf_len_;
+    if (_buf_len > 0) {
+        size_t to_fill = 64 - _buf_len;
         if (len < to_fill) {
-            std::memcpy(buf_ + buf_len_, bytes, len);
-            buf_len_ += len;
+            std::memcpy(_buf + _buf_len, bytes, len);
+            _buf_len += len;
             return;
         }
-        std::memcpy(buf_ + buf_len_, bytes, to_fill);
-        sha256_transform(state_, buf_);
+        std::memcpy(_buf + _buf_len, bytes, to_fill);
+        sha256_transform(_state, _buf);
         bytes += to_fill;
         len -= to_fill;
-        buf_len_ = 0;
+        _buf_len = 0;
     }
 
     // Process full 64-byte blocks
     while (len >= 64) {
-        sha256_transform(state_, bytes);
+        sha256_transform(_state, bytes);
         bytes += 64;
         len -= 64;
     }
 
     // Buffer remaining
     if (len > 0) {
-        std::memcpy(buf_, bytes, len);
-        buf_len_ = len;
+        std::memcpy(_buf, bytes, len);
+        _buf_len = len;
     }
 }
 
 void Sha256Stream::finalize_raw(uint8_t out[32]) {
     // Padding
     uint8_t last[128];
-    size_t remaining = buf_len_;
-    std::memcpy(last, buf_, remaining);
+    size_t remaining = _buf_len;
+    std::memcpy(last, _buf, remaining);
     last[remaining] = 0x80;
     remaining++;
 
@@ -119,18 +119,18 @@ void Sha256Stream::finalize_raw(uint8_t out[32]) {
         std::memset(last + remaining, 0, 64 - remaining);
     } else {
         std::memset(last + remaining, 0, 128 - remaining);
-        sha256_transform(state_, last);
+        sha256_transform(_state, last);
         std::memset(last, 0, 64);
     }
 
     // Append bit length as 64-bit big-endian
     for (int j = 0; j < 8; ++j) {
-        last[56 + j] = static_cast<uint8_t>(total_bits_ >> (56 - j * 8));
+        last[56 + j] = static_cast<uint8_t>(_total_bits >> (56 - j * 8));
     }
-    sha256_transform(state_, last);
+    sha256_transform(_state, last);
 
     for (int i = 0; i < 8; ++i) {
-        uint32_t s = state_[i];
+        uint32_t s = _state[i];
         out[i * 4]     = static_cast<uint8_t>(s >> 24);
         out[i * 4 + 1] = static_cast<uint8_t>(s >> 16);
         out[i * 4 + 2] = static_cast<uint8_t>(s >> 8);

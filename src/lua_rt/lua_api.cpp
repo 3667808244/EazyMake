@@ -44,7 +44,7 @@ namespace ezmk::lua_rt {
 // protect these with a mutex.
 // ===================================================================
 
-static lua_State* g_L = nullptr;
+static lua_State* g_lua_state = nullptr;
 static fs::path   g_project_root; // set by register_api
 static fs::path   g_current_script_pkg_root; // set by run_script: root of the pkg owning the current script
 
@@ -73,10 +73,10 @@ static std::set<std::string> g_ask_deny;   // session cache: "cat:target" → de
 // in place; no metamethod runs, nothing is pushed), so error(42) keeps its
 // message. Everything else (nil, boolean, table, …) degrades to a stable
 // placeholder. Stack shape is unchanged — callers keep their pop counts.
-static std::string error_message(lua_State* L, int idx) {
-    if (lua_isstring(L, idx) || lua_isnumber(L, idx)) {
+static std::string error_message(lua_State* lua_state, int idx) {
+    if (lua_isstring(lua_state, idx) || lua_isnumber(lua_state, idx)) {
         size_t len = 0;
-        const char* s = lua_tolstring(L, idx, &len);
+        const char* s = lua_tolstring(lua_state, idx, &len);
         if (s) return std::string(s, len);
     }
     return "unknown Lua error";
@@ -86,21 +86,21 @@ static std::string error_message(lua_State* L, int idx) {
 // hooks) previously had no lua_sethook, so a runaway loop (`while true do end`)
 // hung ezmk forever. The count hook below fires every kInstructionBudget VM
 // instructions and aborts the script with a Lua error.
-static constexpr int kInstructionBudget = 100000000;   // ~1e8 instructions per SCRIPT
+static constexpr int INSTRUCTION_BUDGET = 100000000;   // ~1e8 instructions per SCRIPT
 // 1.5.0-pre.1 (D-01): the hook must account for ALL coroutines. A per-thread
 // hook let a script create a new coroutine before each budget hit (each one
 // inherited the hook but restarted its count), so total CPU was unbounded.
 // A shared counter is decremented per hook tick; coroutines therefore draw
 // from the same 1e8-instruction pool.
-static constexpr int kInstructionHookInterval = 1000000;
+static constexpr int INSTRUCTION_HOOK_INTERVAL = 1000000;
 static uint64_t g_instruction_budget_remaining = 0;
 static bool g_instruction_budget_active = false;
-static constexpr int kRunCommandTimeoutSec = 300;      // per-command timeout for ezmk.run / run_capture
-static constexpr int kJsonMaxDepth = 200;              // json_encode nesting cap
+static constexpr int RUN_COMMAND_TIMEOUT_SEC = 300;      // per-command timeout for ezmk.run / run_capture
+static constexpr int JSON_MAX_DEPTH = 200;              // json_encode nesting cap
 // Initial Lua-stack slots reserved at init() (see init() for why): must stay
 // comfortably above kJsonMaxDepth * (slots per level + margin) so the json
 // converters never force a mid-recursion stack reallocation.
-static constexpr int kLuaStackSlots = 4096;
+static constexpr int LUA_STACK_SLOTS = 4096;
 
 // 1.5.0-dev.12 (A-01): per-script resource budgets beyond the instruction
 // count. The instruction hook cannot see a single huge C-level allocation
@@ -108,8 +108,8 @@ static constexpr int kLuaStackSlots = 4096;
 // child process. The allocator enforces a memory ceiling (Lua turns a NULL
 // return into LUA_ERRMEM) and the hook checks an absolute deadline; ezmk.run /
 // run_capture additionally shrink their own timeout to the remaining budget.
-static constexpr size_t kLuaMemoryBudgetBytes = size_t(512) * 1024 * 1024; // 512 MiB
-static constexpr int kScriptWallClockBudgetSec = 900;  // 15 minutes per script
+static constexpr size_t LUA_MEMORY_BUDGET_BYTES = size_t(512) * 1024 * 1024; // 512 MiB
+static constexpr int SCRIPT_WALL_CLOCK_BUDGET_SEC = 900;  // 15 minutes per script
 static size_t g_lua_mem_used = 0;      // bytes currently held by Lua
 static size_t g_lua_mem_limit = 0;     // 0 = unlimited (outside a sandboxed script)
 static bool g_lua_mem_limit_hit = false;
@@ -144,7 +144,7 @@ static void* lua_bounded_alloc(void* /*ud*/, void* ptr, size_t osize,
     return np;
 }
 
-static void instruction_budget_hook(lua_State* L, lua_Debug*) {
+static void instruction_budget_hook(lua_State* lua_state, lua_Debug*) {
     if (!g_instruction_budget_active) return;
     // 1.5.0-dev.12 (A-01): a failed allocation normally raises LUA_ERRMEM by
     // itself; if a C function ignored the failure, fail on the next tick.
@@ -156,20 +156,20 @@ static void instruction_budget_hook(lua_State* L, lua_Debug*) {
     // script's error reaches run_script's lua_pcall and the guard is destroyed.
     if (g_lua_mem_limit_hit) {
         g_instruction_budget_remaining = 0;
-        luaL_error(L, "script exceeded the memory budget (%d MiB)",
-                   static_cast<int>(kLuaMemoryBudgetBytes >> 20));
+        luaL_error(lua_state, "script exceeded the memory budget (%d MiB)",
+                   static_cast<int>(LUA_MEMORY_BUDGET_BYTES >> 20));
     }
     if (g_wall_clock_active &&
         std::chrono::steady_clock::now() >= g_script_deadline) {
         g_instruction_budget_remaining = 0;
-        luaL_error(L, "script exceeded the wall-clock budget (%d s)",
-                   kScriptWallClockBudgetSec);
+        luaL_error(lua_state, "script exceeded the wall-clock budget (%d s)",
+                   SCRIPT_WALL_CLOCK_BUDGET_SEC);
     }
-    if (g_instruction_budget_remaining <= kInstructionHookInterval) {
+    if (g_instruction_budget_remaining <= INSTRUCTION_HOOK_INTERVAL) {
         g_instruction_budget_remaining = 0;
-        luaL_error(L, "script exceeded the instruction budget (%d)", kInstructionBudget);
+        luaL_error(lua_state, "script exceeded the instruction budget (%d)", INSTRUCTION_BUDGET);
     }
-    g_instruction_budget_remaining -= kInstructionHookInterval;
+    g_instruction_budget_remaining -= INSTRUCTION_HOOK_INTERVAL;
 }
 
 // 1.5.0-dev.12 (A-01): seconds left for a child process, capped by the
@@ -188,17 +188,17 @@ static int script_remaining_seconds(int cap_seconds) {
 // exit (success, Lua error, or early return) so the budget can never leak into
 // a later script running on the same state.
 struct InstructionBudgetGuard {
-    lua_State* L;
-    explicit InstructionBudgetGuard(lua_State* s) : L(s) {
-        g_instruction_budget_remaining = kInstructionBudget;
+    lua_State* lua_state;
+    explicit InstructionBudgetGuard(lua_State* s) : lua_state(s) {
+        g_instruction_budget_remaining = INSTRUCTION_BUDGET;
         g_instruction_budget_active = true;
         g_wall_clock_active = true;
         g_script_deadline = std::chrono::steady_clock::now() +
-                            std::chrono::seconds(kScriptWallClockBudgetSec);
-        g_lua_mem_limit = kLuaMemoryBudgetBytes;
+                            std::chrono::seconds(SCRIPT_WALL_CLOCK_BUDGET_SEC);
+        g_lua_mem_limit = LUA_MEMORY_BUDGET_BYTES;
         g_lua_mem_limit_hit = false;
-        if (L) lua_sethook(L, instruction_budget_hook, LUA_MASKCOUNT,
-                           kInstructionHookInterval);
+        if (lua_state) lua_sethook(lua_state, instruction_budget_hook, LUA_MASKCOUNT,
+                           INSTRUCTION_HOOK_INTERVAL);
     }
     ~InstructionBudgetGuard() {
         g_instruction_budget_active = false;
@@ -206,7 +206,7 @@ struct InstructionBudgetGuard {
         g_wall_clock_active = false;
         g_lua_mem_limit = 0;
         g_lua_mem_limit_hit = false;
-        if (L) lua_sethook(L, nullptr, 0, 0);
+        if (lua_state) lua_sethook(lua_state, nullptr, 0, 0);
     }
 };
 
@@ -411,8 +411,8 @@ PermResult check_run_permission(std::string_view cmd,
     // of ["git"] must not pass "git ; rm -rf ~". Refuse shell constructs that
     // cannot be audited (expansion / redirection / subshell), and require EVERY
     // command segment's first token to be permitted (deny > ask > allow).
-    static const char* kDangerous = "$><(){}";
-    if (cmd.find_first_of(kDangerous) != std::string_view::npos ||
+    static const char* k_dangerous = "$><(){}";
+    if (cmd.find_first_of(k_dangerous) != std::string_view::npos ||
         cmd.find('\x60') != std::string_view::npos ||
         cmd.find('\n') != std::string_view::npos ||
         cmd.find('\r') != std::string_view::npos) {
@@ -509,11 +509,11 @@ bool resolve_ask(PermCategory cat, std::string_view target) {
 }
 
 void init() {
-    if (g_L) return;
+    if (g_lua_state) return;
 
-    g_L = luaL_newstate();
-    if (!g_L) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::lua_init_failed);
+    g_lua_state = luaL_newstate();
+    if (!g_lua_state) {
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::LuaInitFailed);
     }
     // 1.5.0-dev.12 (A-01): route every subsequent Lua allocation through the
     // tracking/bounded allocator. The state itself was created by the default
@@ -521,7 +521,7 @@ void init() {
     g_lua_mem_used = 0;
     g_lua_mem_limit = 0;
     g_lua_mem_limit_hit = false;
-    lua_setallocf(g_L, lua_bounded_alloc, nullptr);
+    lua_setallocf(g_lua_state, lua_bounded_alloc, nullptr);
 
     // 1.4.2 F-19: pre-grow the Lua stack. The json <-> Lua converters
     // (lua_to_json / json_to_lua) recurse in C++ while pushing one or two
@@ -532,43 +532,43 @@ void init() {
     // capped at kJsonMaxDepth below) makes the conversion never trigger a
     // stack reallocation, so deep nesting degrades to a clean Lua error
     // instead of heap corruption.
-    lua_checkstack(g_L, kLuaStackSlots);
+    lua_checkstack(g_lua_state, LUA_STACK_SLOTS);
 
     // Open the safe subset of standard libraries.
     // linit.c has been modified to exclude io and os for security.
-    luaL_openlibs(g_L);
+    luaL_openlibs(g_lua_state);
 
     // Verify Lua is working
-    if (luaL_dostring(g_L, "return 50407")) {
-        std::string err = error_message(g_L, -1);
-        lua_pop(g_L, 1);
+    if (luaL_dostring(g_lua_state, "return 50407")) {
+        std::string err = error_message(g_lua_state, -1);
+        lua_pop(g_lua_state, 1);
         ezmk::common::fatal("lua init failed: " + err);
     }
-    lua_pop(g_L, 1);
+    lua_pop(g_lua_state, 1);
 
     // Register the ezmk API with current directory as default project root
-    register_api(g_L, fs::current_path());
+    register_api(g_lua_state, fs::current_path());
 }
 
 void shutdown() {
-    if (g_L) {
-        lua_close(g_L);
-        g_L = nullptr;
+    if (g_lua_state) {
+        lua_close(g_lua_state);
+        g_lua_state = nullptr;
     }
 }
 
 lua_State* state() {
-    return g_L;
+    return g_lua_state;
 }
 
 // ===================================================================
 // Helper: type-check a Lua argument and produce a descriptive error
 // ===================================================================
 
-static void check_arg_count(lua_State* L, int expected) {
-    int n = lua_gettop(L);
+static void check_arg_count(lua_State* lua_state, int expected) {
+    int n = lua_gettop(lua_state);
     if (n != expected) {
-        luaL_error(L, "expected %d argument(s), got %d", expected, n);
+        luaL_error(lua_state, "expected %d argument(s), got %d", expected, n);
     }
 }
 
@@ -602,19 +602,19 @@ static config::EzConfig* get_config() {
 // Helper: push a std::vector<std::string> as a Lua array (1-indexed)
 // ===================================================================
 
-static void push_string_array(lua_State* L, const std::vector<std::string>& v) {
-    lua_createtable(L, (int)v.size(), 0);
+static void push_string_array(lua_State* lua_state, const std::vector<std::string>& v) {
+    lua_createtable(lua_state, (int)v.size(), 0);
     for (size_t i = 0; i < v.size(); ++i) {
-        lua_pushstring(L, v[i].c_str());
-        lua_rawseti(L, -2, (int)i + 1);
+        lua_pushstring(lua_state, v[i].c_str());
+        lua_rawseti(lua_state, -2, (int)i + 1);
     }
 }
 
-static void push_path_array(lua_State* L, const std::vector<fs::path>& v) {
-    lua_createtable(L, (int)v.size(), 0);
+static void push_path_array(lua_State* lua_state, const std::vector<fs::path>& v) {
+    lua_createtable(lua_state, (int)v.size(), 0);
     for (size_t i = 0; i < v.size(); ++i) {
-        lua_pushstring(L, v[i].generic_string().c_str());
-        lua_rawseti(L, -2, (int)i + 1);
+        lua_pushstring(lua_state, v[i].generic_string().c_str());
+        lua_rawseti(lua_state, -2, (int)i + 1);
     }
 }
 
@@ -622,43 +622,43 @@ static void push_path_array(lua_State* L, const std::vector<fs::path>& v) {
 // 3.1 Project info (read-only)
 // ===================================================================
 
-static int ezmk_project_root(lua_State* L) {
-    check_arg_count(L, 0);
-    lua_pushstring(L, g_project_root.generic_string().c_str());
+static int ezmk_project_root(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
+    lua_pushstring(lua_state, g_project_root.generic_string().c_str());
     return 1;
 }
 
-static int ezmk_project_name(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_project_name(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) lua_pushnil(L);
-    else      lua_pushstring(L, cfg->project.name.c_str());
+    if (!cfg) lua_pushnil(lua_state);
+    else      lua_pushstring(lua_state, cfg->project.name.c_str());
     return 1;
 }
 
-static int ezmk_project_type(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_project_type(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) lua_pushnil(L);
-    else      lua_pushstring(L, cfg->project.type.c_str());
+    if (!cfg) lua_pushnil(lua_state);
+    else      lua_pushstring(lua_state, cfg->project.type.c_str());
     return 1;
 }
 
-static int ezmk_project_config(lua_State* L) {
-    check_arg_count(L, 0);
-    lua_pushstring(L, (g_project_root / "ezmk.toml").generic_string().c_str());
+static int ezmk_project_config(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
+    lua_pushstring(lua_state, (g_project_root / "ezmk.toml").generic_string().c_str());
     return 1;
 }
 
-static int ezmk_build_dir(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_build_dir(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     fs::path dir;
     if (auto* cfg = get_config()) {
         dir = config::effective_build_dir(*cfg, g_project_root);
     } else {
         dir = config::effective_build_dir_for(g_project_root);
     }
-    lua_pushstring(L, dir.generic_string().c_str());
+    lua_pushstring(lua_state, dir.generic_string().c_str());
     return 1;
 }
 
@@ -666,47 +666,47 @@ static int ezmk_build_dir(lua_State* L) {
 // 3.2 Compile options (read-only)
 // ===================================================================
 
-static int ezmk_compile_flags(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_compile_flags(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) { lua_newtable(L); return 1; }
-    push_string_array(L, cfg->compile.flags);
+    if (!cfg) { lua_newtable(lua_state); return 1; }
+    push_string_array(lua_state, cfg->compile.flags);
     return 1;
 }
 
-static int ezmk_include_dirs(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_include_dirs(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) { lua_newtable(L); return 1; }
+    if (!cfg) { lua_newtable(lua_state); return 1; }
     std::vector<std::string> abs_dirs;
     for (auto& d : cfg->compile.include_dirs) {
         fs::path p = d;
         if (p.is_absolute()) abs_dirs.push_back(p.generic_string());
         else                 abs_dirs.push_back((g_project_root / p).generic_string());
     }
-    push_string_array(L, abs_dirs);
+    push_string_array(lua_state, abs_dirs);
     return 1;
 }
 
-static int ezmk_link_flags(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_link_flags(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) { lua_newtable(L); return 1; }
-    push_string_array(L, cfg->link.flags);
+    if (!cfg) { lua_newtable(lua_state); return 1; }
+    push_string_array(lua_state, cfg->link.flags);
     return 1;
 }
 
-static int ezmk_link_dirs(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_link_dirs(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     auto* cfg = get_config();
-    if (!cfg) { lua_newtable(L); return 1; }
+    if (!cfg) { lua_newtable(lua_state); return 1; }
     std::vector<std::string> abs_dirs;
     for (auto& d : cfg->link.link_dirs) {
         fs::path p = d;
         if (p.is_absolute()) abs_dirs.push_back(p.generic_string());
         else                 abs_dirs.push_back((g_project_root / p).generic_string());
     }
-    push_string_array(L, abs_dirs);
+    push_string_array(lua_state, abs_dirs);
     return 1;
 }
 
@@ -714,8 +714,8 @@ static int ezmk_link_dirs(lua_State* L) {
 // 3.3 Filesystem
 // ===================================================================
 
-static int ezmk_list_sources(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_list_sources(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
 
     // 0.2.3+: Read src_dirs from ezmk.toml instead of hardcoding "src/"
     // 1.4.10: honor the per-entry "/**" recursion flag (index-aligned).
@@ -765,7 +765,7 @@ static int ezmk_list_sources(lua_State* L) {
             result.push_back(abs);
         }
     }
-    push_path_array(L, result);
+    push_path_array(lua_state, result);
     return 1;
 }
 
@@ -780,7 +780,7 @@ static fs::path resolve_path(const fs::path& p) {
 static void warn_perms_undeclared() {
     if (g_perms_warned) return;
     g_perms_warned = true;
-    ezmk::common::warn(ezmk::common::i18n::I18nKey::lua_permissions_undeclared);
+    ezmk::common::warn(ezmk::common::i18n::I18nKey::LuaPermissionsUndeclared);
 }
 
 // Resolve a PermResult to a final allow/deny decision, prompting on Ask.
@@ -794,9 +794,9 @@ static bool permit(PermResult r, PermCategory cat, const std::string& target) {
     return false;
 }
 
-static int ezmk_file_exists(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* path = luaL_checkstring(L, 1);
+static int ezmk_file_exists(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* path = luaL_checkstring(lua_state, 1);
     fs::path resolved = resolve_path(path);
 
     // 1.4.2 F-18: an existence probe must honour the same read policy as
@@ -808,18 +808,18 @@ static int ezmk_file_exists(lua_State* L) {
         fs::path abs(norm_path(resolved));
         if (check_read_permission(abs, g_current_perms, g_project_root,
                                   g_current_script_pkg_root) == PermResult::Deny) {
-            lua_pushboolean(L, 0);
+            lua_pushboolean(lua_state, 0);
             return 1;
         }
     }
 
-    lua_pushboolean(L, ezmk::common::file_exists(resolved) ? 1 : 0);
+    lua_pushboolean(lua_state, ezmk::common::file_exists(resolved) ? 1 : 0);
     return 1;
 }
 
-static int ezmk_file_read(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* path = luaL_checkstring(L, 1);
+static int ezmk_file_read(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* path = luaL_checkstring(lua_state, 1);
     auto resolved = resolve_path(path);
 
     // 0.2.5+ permission check.
@@ -834,8 +834,8 @@ static int ezmk_file_read(lua_State* L) {
                                                  g_project_root,
                                                  g_current_script_pkg_root);
             if (!permit(r, PermCategory::Read, abs.generic_string())) {
-                lua_pushnil(L);
-                lua_pushstring(L, (std::string("permission denied: read access to ") +
+                lua_pushnil(lua_state);
+                lua_pushstring(lua_state, (std::string("permission denied: read access to ") +
                                    abs.generic_string()).c_str());
                 return 2;
             }
@@ -843,23 +843,23 @@ static int ezmk_file_read(lua_State* L) {
     }
 
     if (!ezmk::common::file_exists(resolved)) {
-        lua_pushnil(L);
-        lua_pushstring(L, "file not found");
+        lua_pushnil(lua_state);
+        lua_pushstring(lua_state, "file not found");
         return 2;
     }
     std::string content = ezmk::common::file_read(resolved);
     // 1.4.11 Q4-21: pushlstring preserves embedded NUL bytes; pushstring
     // truncates at the first NUL.
-    lua_pushlstring(L, content.data(), content.size());
+    lua_pushlstring(lua_state, content.data(), content.size());
     return 1;
 }
 
-static int ezmk_file_write(lua_State* L) {
-    check_arg_count(L, 2);
-    const char* path    = luaL_checkstring(L, 1);
+static int ezmk_file_write(lua_State* lua_state) {
+    check_arg_count(lua_state, 2);
+    const char* path    = luaL_checkstring(lua_state, 1);
     size_t content_len  = 0;
     // 1.5.0-pre.1 (D-04): preserve embedded NUL bytes (file_read already does).
-    const char* content = luaL_checklstring(L, 2, &content_len);
+    const char* content = luaL_checklstring(lua_state, 2, &content_len);
 
     fs::path resolved = resolve_path(path);
 
@@ -878,8 +878,8 @@ static int ezmk_file_write(lua_State* L) {
     bool inside_cache   = path_within(abs_dest, abs_cache);
 
     if (!inside_project && !inside_temp && !inside_cache) {
-        lua_pushboolean(L, 0);
-        lua_pushstring(L, "access denied: write outside project root");
+        lua_pushboolean(lua_state, 0);
+        lua_pushstring(lua_state, "access denied: write outside project root");
         return 2;
     }
 
@@ -892,8 +892,8 @@ static int ezmk_file_write(lua_State* L) {
             fs::path abs(norm_path(resolved));
             PermResult r = check_write_permission(abs, g_current_perms, g_project_root);
             if (!permit(r, PermCategory::Write, abs.generic_string())) {
-                lua_pushboolean(L, 0);
-                lua_pushstring(L, (std::string("permission denied: write access to ") +
+                lua_pushboolean(lua_state, 0);
+                lua_pushstring(lua_state, (std::string("permission denied: write access to ") +
                                    abs.generic_string()).c_str());
                 return 2;
             }
@@ -905,9 +905,9 @@ static int ezmk_file_write(lua_State* L) {
 
     bool ok = ezmk::common::file_write(resolved,
                                std::string_view(content, content_len));
-    lua_pushboolean(L, ok ? 1 : 0);
-    if (!ok) lua_pushstring(L, "write failed");
-    else     lua_pushnil(L);
+    lua_pushboolean(lua_state, ok ? 1 : 0);
+    if (!ok) lua_pushstring(lua_state, "write failed");
+    else     lua_pushnil(lua_state);
     return 2;
 }
 
@@ -915,9 +915,9 @@ static int ezmk_file_write(lua_State* L) {
 // 3.4 Process execution
 // ===================================================================
 
-static int ezmk_run(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* cmd = luaL_checkstring(L, 1);
+static int ezmk_run(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* cmd = luaL_checkstring(lua_state, 1);
 
     // 0.2.5+ permission check.
     if (g_in_script_context) {
@@ -931,13 +931,13 @@ static int ezmk_run(lua_State* L) {
             // "always allow" for `git status` also covered
             // `git ...; curl http://x | sh`.
             if (!permit(r, PermCategory::Run, std::string(cmd))) {
-                lua_createtable(L, 0, 3);
-                lua_pushinteger(L, -1);
-                lua_setfield(L, -2, "exit_code");
-                lua_pushstring(L, "");
-                lua_setfield(L, -2, "stdout");
-                lua_pushstring(L, (std::string("permission denied: '") + tok + "'").c_str());
-                lua_setfield(L, -2, "stderr");
+                lua_createtable(lua_state, 0, 3);
+                lua_pushinteger(lua_state, -1);
+                lua_setfield(lua_state, -2, "exit_code");
+                lua_pushstring(lua_state, "");
+                lua_setfield(lua_state, -2, "stdout");
+                lua_pushstring(lua_state, (std::string("permission denied: '") + tok + "'").c_str());
+                lua_setfield(lua_state, -2, "stderr");
                 return 1;
             }
         }
@@ -947,32 +947,32 @@ static int ezmk_run(lua_State* L) {
     // child (or a script that keeps spawning work) cannot hang ezmk forever.
     // 1.5.0-dev.12 (A-01): the timeout can never exceed the script's remaining
     // wall-clock budget.
-    const int timeout = script_remaining_seconds(kRunCommandTimeoutSec);
+    const int timeout = script_remaining_seconds(RUN_COMMAND_TIMEOUT_SEC);
     if (timeout <= 0) {
-        lua_createtable(L, 0, 3);
-        lua_pushinteger(L, -1);
-        lua_setfield(L, -2, "exit_code");
-        lua_pushstring(L, "");
-        lua_setfield(L, -2, "stdout");
-        lua_pushstring(L, "script wall-clock budget exhausted");
-        lua_setfield(L, -2, "stderr");
+        lua_createtable(lua_state, 0, 3);
+        lua_pushinteger(lua_state, -1);
+        lua_setfield(lua_state, -2, "exit_code");
+        lua_pushstring(lua_state, "");
+        lua_setfield(lua_state, -2, "stdout");
+        lua_pushstring(lua_state, "script wall-clock budget exhausted");
+        lua_setfield(lua_state, -2, "stderr");
         return 1;
     }
     auto res = ezmk::common::run_command(cmd, timeout);
 
-    lua_createtable(L, 0, 3);
-    lua_pushinteger(L, res.exit_code);
-    lua_setfield(L, -2, "exit_code");
-    lua_pushlstring(L, res.out.data(), res.out.size());
-    lua_setfield(L, -2, "stdout");
-    lua_pushlstring(L, res.err.data(), res.err.size());
-    lua_setfield(L, -2, "stderr");
+    lua_createtable(lua_state, 0, 3);
+    lua_pushinteger(lua_state, res.exit_code);
+    lua_setfield(lua_state, -2, "exit_code");
+    lua_pushlstring(lua_state, res.out.data(), res.out.size());
+    lua_setfield(lua_state, -2, "stdout");
+    lua_pushlstring(lua_state, res.err.data(), res.err.size());
+    lua_setfield(lua_state, -2, "stderr");
     return 1;
 }
 
-static int ezmk_run_capture(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* cmd = luaL_checkstring(L, 1);
+static int ezmk_run_capture(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* cmd = luaL_checkstring(lua_state, 1);
 
     // 0.2.5+ permission check.
     if (g_in_script_context) {
@@ -986,7 +986,7 @@ static int ezmk_run_capture(lua_State* L) {
             // "always allow" for `git status` also covered
             // `git ...; curl http://x | sh`.
             if (!permit(r, PermCategory::Run, std::string(cmd))) {
-                luaL_error(L, "permission denied: '%s'", tok.c_str());
+                luaL_error(lua_state, "permission denied: '%s'", tok.c_str());
             }
         }
     }
@@ -996,20 +996,20 @@ static int ezmk_run_capture(lua_State* L) {
     // the error message BEFORE raising it. luaL_error/lua_error is a longjmp —
     // any C++ object still alive (here: the captured stdout/stderr strings,
     // potentially large) would skip its destructor.
-    const int timeout = script_remaining_seconds(kRunCommandTimeoutSec);
+    const int timeout = script_remaining_seconds(RUN_COMMAND_TIMEOUT_SEC);
     if (timeout <= 0) {
-        lua_pushliteral(L, "script wall-clock budget exhausted");
-        return lua_error(L);
+        lua_pushliteral(lua_state, "script wall-clock budget exhausted");
+        return lua_error(lua_state);
     }
     auto res = ezmk::common::run_command(cmd, timeout);
     if (res.exit_code != 0) {
-        lua_pushfstring(L, "command failed (exit %d): %s", res.exit_code,
+        lua_pushfstring(lua_state, "command failed (exit %d): %s", res.exit_code,
                         res.err.c_str());
         std::string().swap(res.out);
         std::string().swap(res.err);
-        return lua_error(L);
+        return lua_error(lua_state);
     }
-    lua_pushlstring(L, res.out.data(), res.out.size());
+    lua_pushlstring(lua_state, res.out.data(), res.out.size());
     return 1;
 }
 
@@ -1017,23 +1017,23 @@ static int ezmk_run_capture(lua_State* L) {
 // 3.5 Logging
 // ===================================================================
 
-static int ezmk_info(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* msg = luaL_checkstring(L, 1);
+static int ezmk_info(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* msg = luaL_checkstring(lua_state, 1);
     ezmk::common::info(msg);
     return 0;
 }
 
-static int ezmk_warn(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* msg = luaL_checkstring(L, 1);
+static int ezmk_warn(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* msg = luaL_checkstring(lua_state, 1);
     ezmk::common::warn(msg);
     return 0;
 }
 
-static int ezmk_error(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* msg = luaL_checkstring(L, 1);
+static int ezmk_error(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* msg = luaL_checkstring(lua_state, 1);
     ezmk::common::error(msg);
     return 0;
 }
@@ -1042,28 +1042,28 @@ static int ezmk_error(lua_State* L) {
 // 3.6 Path tools
 // ===================================================================
 
-static int ezmk_pkg_dir(lua_State* L) {
-    check_arg_count(L, 0);
+static int ezmk_pkg_dir(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
     // Return the root directory of the package that contains the currently
     // executing Lua script. Falls back to the project .ezmk/pkg root when
     // no script context is active (e.g. API used outside of utils script).
     if (!g_current_script_pkg_root.empty()) {
-        lua_pushstring(L, g_current_script_pkg_root.generic_string().c_str());
+        lua_pushstring(lua_state, g_current_script_pkg_root.generic_string().c_str());
     } else {
-        lua_pushstring(L, (g_project_root / ".ezmk/pkg").generic_string().c_str());
+        lua_pushstring(lua_state, (g_project_root / ".ezmk/pkg").generic_string().c_str());
     }
     return 1;
 }
 
-static int ezmk_temp_dir(lua_State* L) {
-    check_arg_count(L, 0);
-    lua_pushstring(L, (g_project_root / ".ezmk/temp").generic_string().c_str());
+static int ezmk_temp_dir(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
+    lua_pushstring(lua_state, (g_project_root / ".ezmk/temp").generic_string().c_str());
     return 1;
 }
 
-static int ezmk_cache_dir(lua_State* L) {
-    check_arg_count(L, 0);
-    lua_pushstring(L, (g_project_root / ".ezmk/cache").generic_string().c_str());
+static int ezmk_cache_dir(lua_State* lua_state) {
+    check_arg_count(lua_state, 0);
+    lua_pushstring(lua_state, (g_project_root / ".ezmk/cache").generic_string().c_str());
     return 1;
 }
 
@@ -1075,51 +1075,51 @@ static int ezmk_cache_dir(lua_State* L) {
 // 1.5.0-dev.12 (A-02): returns false on the depth cap instead of calling
 // luaL_error — the caller still owns the parsed json tree, and a longjmp here
 // would skip its destructor (and leave partially built Lua tables behind).
-static bool json_to_lua(lua_State* L, const nlohmann::json& j, int depth = 0) {
+static bool json_to_lua(lua_State* lua_state, const nlohmann::json& j, int depth = 0) {
     // 1.4.11 Q4-22: symmetric with lua_to_json's kJsonMaxDepth cap — without it
     // a deeply nested JSON document overflows the C++ stack during conversion.
-    if (depth > kJsonMaxDepth) {
+    if (depth > JSON_MAX_DEPTH) {
         return false;
     }
     switch (j.type()) {
     case nlohmann::json::value_t::null:
-        lua_pushnil(L);
+        lua_pushnil(lua_state);
         break;
     case nlohmann::json::value_t::boolean:
-        lua_pushboolean(L, j.get<bool>() ? 1 : 0);
+        lua_pushboolean(lua_state, j.get<bool>() ? 1 : 0);
         break;
     case nlohmann::json::value_t::number_integer:
     case nlohmann::json::value_t::number_unsigned:
-        lua_pushinteger(L, j.get<lua_Integer>());
+        lua_pushinteger(lua_state, j.get<lua_Integer>());
         break;
     case nlohmann::json::value_t::number_float:
-        lua_pushnumber(L, j.get<lua_Number>());
+        lua_pushnumber(lua_state, j.get<lua_Number>());
         break;
     case nlohmann::json::value_t::string: {
         std::string sv = j.get<std::string>();
-        lua_pushlstring(L, sv.data(), sv.size());
+        lua_pushlstring(lua_state, sv.data(), sv.size());
         break;
     }
     case nlohmann::json::value_t::array: {
-        lua_createtable(L, (int)j.size(), 0);
+        lua_createtable(lua_state, (int)j.size(), 0);
         int idx = 1;
         for (auto& el : j) {
-            if (!json_to_lua(L, el, depth + 1)) return false;
-            lua_rawseti(L, -2, idx++);
+            if (!json_to_lua(lua_state, el, depth + 1)) return false;
+            lua_rawseti(lua_state, -2, idx++);
         }
         break;
     }
     case nlohmann::json::value_t::object: {
-        lua_createtable(L, 0, (int)j.size());
+        lua_createtable(lua_state, 0, (int)j.size());
         for (auto& [k, v] : j.items()) {
-            lua_pushlstring(L, k.data(), k.size());
-            if (!json_to_lua(L, v, depth + 1)) return false;
-            lua_settable(L, -3);
+            lua_pushlstring(lua_state, k.data(), k.size());
+            if (!json_to_lua(lua_state, v, depth + 1)) return false;
+            lua_settable(lua_state, -3);
         }
         break;
     }
     default:
-        lua_pushnil(L);
+        lua_pushnil(lua_state);
         break;
     }
     return true;
@@ -1129,37 +1129,37 @@ static bool json_to_lua(lua_State* L, const nlohmann::json& j, int depth = 0) {
 // NOTE: uses lua_absindex so the index stays valid across stack pushes/pops.
 // seen 记录当前引用链上已展开的表（lua_topointer 指针）；真循环（自引用）抛错，
 // 共享引用（同一子表挂在多个 key 下）靠 return 前的 erase 放行，允许重复序列化。
-static nlohmann::json lua_to_json(lua_State* L, int idx, std::set<const void*>& seen,
+static nlohmann::json lua_to_json(lua_State* lua_state, int idx, std::set<const void*>& seen,
                                   int depth) {
-    idx = lua_absindex(L, idx);  // stabilize against stack changes
-    int t = lua_type(L, idx);
+    idx = lua_absindex(lua_state, idx);  // stabilize against stack changes
+    int t = lua_type(lua_state, idx);
     switch (t) {
     case LUA_TNIL:
         return nullptr;
     case LUA_TBOOLEAN:
-        return (bool)lua_toboolean(L, idx);
+        return (bool)lua_toboolean(lua_state, idx);
     case LUA_TNUMBER:
-        if (lua_isinteger(L, idx))
-            return lua_tointeger(L, idx);
+        if (lua_isinteger(lua_state, idx))
+            return lua_tointeger(lua_state, idx);
         else
-            return lua_tonumber(L, idx);
+            return lua_tonumber(lua_state, idx);
     case LUA_TSTRING: {
         size_t len = 0;
-        const char* s = lua_tolstring(L, idx, &len);
+        const char* s = lua_tolstring(lua_state, idx, &len);
         return std::string(s ? s : "", len);
     }
     case LUA_TTABLE: {
         // 1.4.2 F-19: nesting cap — an acyclic but arbitrarily deep chain of
         // tables would otherwise recurse until the C stack blows up (the seen
         // set only catches cycles). Error out past the cap instead.
-        if (depth > kJsonMaxDepth) {
+        if (depth > JSON_MAX_DEPTH) {
             throw std::runtime_error("json encode: table nesting exceeds depth limit (" +
-                                     std::to_string(kJsonMaxDepth) + ")");
+                                     std::to_string(JSON_MAX_DEPTH) + ")");
         }
         // 1.4.0-pre.1: 循环表检测 —— 同一张表沿引用链再次出现（t[1]=t、t.self=t）
         // 即自引用，直接抛错，避免无限递归打崩 C 栈。共享引用靠下方各 return 前
         // 的 seen.erase(ptr) 放行：兄弟分支重新 insert，允许重复序列化。
-        const void* ptr = lua_topointer(L, idx);
+        const void* ptr = lua_topointer(lua_state, idx);
         if (!seen.insert(ptr).second)
             throw std::runtime_error("circular reference in table");
         // Determine if this is an array or object.
@@ -1170,11 +1170,11 @@ static nlohmann::json lua_to_json(lua_State* L, int idx, std::set<const void*>& 
         lua_Integer int_key_count = 0;
         bool has_any = false;
 
-        lua_pushnil(L);
-        while (lua_next(L, idx) != 0) {
+        lua_pushnil(lua_state);
+        while (lua_next(lua_state, idx) != 0) {
             has_any = true;
-            if (lua_type(L, -2) == LUA_TNUMBER && lua_isinteger(L, -2)) {
-                lua_Integer k = lua_tointeger(L, -2);
+            if (lua_type(lua_state, -2) == LUA_TNUMBER && lua_isinteger(lua_state, -2)) {
+                lua_Integer k = lua_tointeger(lua_state, -2);
                 if (k >= 1) {
                     if (k > max_int_key) max_int_key = k;
                     ++int_key_count;
@@ -1184,7 +1184,7 @@ static nlohmann::json lua_to_json(lua_State* L, int idx, std::set<const void*>& 
             } else {
                 is_array_candidate = false;
             }
-            lua_pop(L, 1);
+            lua_pop(lua_state, 1);
         }
 
         if (!has_any) {
@@ -1196,30 +1196,30 @@ static nlohmann::json lua_to_json(lua_State* L, int idx, std::set<const void*>& 
             // Consecutive 1..N integer keys → JSON array
             nlohmann::json arr = nlohmann::json::array();
             for (lua_Integer i = 1; i <= max_int_key; ++i) {
-                lua_rawgeti(L, idx, (int)i);
-                arr.push_back(lua_to_json(L, -1, seen, depth + 1));
-                lua_pop(L, 1);
+                lua_rawgeti(lua_state, idx, (int)i);
+                arr.push_back(lua_to_json(lua_state, -1, seen, depth + 1));
+                lua_pop(lua_state, 1);
             }
             seen.erase(ptr);
             return arr;
         } else {
             // Everything else → JSON object
             nlohmann::json obj = nlohmann::json::object();
-            lua_pushnil(L);
-            while (lua_next(L, idx) != 0) {
+            lua_pushnil(lua_state);
+            while (lua_next(lua_state, idx) != 0) {
                 std::string key;
-                if (lua_type(L, -2) == LUA_TSTRING) {
+                if (lua_type(lua_state, -2) == LUA_TSTRING) {
                     size_t klen = 0;
-                    const char* ks = lua_tolstring(L, -2, &klen);
+                    const char* ks = lua_tolstring(lua_state, -2, &klen);
                     key.assign(ks ? ks : "", klen);
-                } else if (lua_type(L, -2) == LUA_TNUMBER && lua_isinteger(L, -2)) {
-                    key = std::to_string(lua_tointeger(L, -2));
+                } else if (lua_type(lua_state, -2) == LUA_TNUMBER && lua_isinteger(lua_state, -2)) {
+                    key = std::to_string(lua_tointeger(lua_state, -2));
                 } else {
-                    lua_pop(L, 1);
+                    lua_pop(lua_state, 1);
                     continue;
                 }
-                obj[key] = lua_to_json(L, -1, seen, depth + 1);
-                lua_pop(L, 1);
+                obj[key] = lua_to_json(lua_state, -1, seen, depth + 1);
+                lua_pop(lua_state, 1);
             }
             seen.erase(ptr);
             return obj;
@@ -1230,9 +1230,9 @@ static nlohmann::json lua_to_json(lua_State* L, int idx, std::set<const void*>& 
     }
 }
 
-static int ezmk_json_encode(lua_State* L) {
-    check_arg_count(L, 1);
-    luaL_checktype(L, 1, LUA_TTABLE);
+static int ezmk_json_encode(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    luaL_checktype(lua_state, 1, LUA_TTABLE);
 
     // 1.5.0-dev.12 (A-02): collect the error, leave the catch scope (the
     // exception and the JSON tree are destroyed), then raise. Raising from
@@ -1242,24 +1242,24 @@ static int ezmk_json_encode(lua_State* L) {
     std::string encoded;
     try {
         std::set<const void*> seen;  // 1.4.0-pre.1: 循环表检测（入口建一次，贯穿递归）
-        nlohmann::json j = lua_to_json(L, 1, seen, 0);
+        nlohmann::json j = lua_to_json(lua_state, 1, seen, 0);
         encoded = j.dump();
     } catch (const std::exception& e) {
         err = e.what();
     }
     if (!err.empty()) {
-        lua_pushfstring(L, "json encode error: %s", err.c_str());
+        lua_pushfstring(lua_state, "json encode error: %s", err.c_str());
         std::string().swap(err);
         std::string().swap(encoded);
-        return lua_error(L);
+        return lua_error(lua_state);
     }
-    lua_pushlstring(L, encoded.data(), encoded.size());
+    lua_pushlstring(lua_state, encoded.data(), encoded.size());
     return 1;
 }
 
-static int ezmk_json_decode(lua_State* L) {
-    check_arg_count(L, 1);
-    const char* s = luaL_checkstring(L, 1);
+static int ezmk_json_decode(lua_State* lua_state) {
+    check_arg_count(lua_state, 1);
+    const char* s = luaL_checkstring(lua_state, 1);
 
     bool ok = false;
     std::string err;
@@ -1268,20 +1268,20 @@ static int ezmk_json_decode(lua_State* L) {
         // destroyed before the error is raised below.
         {
             nlohmann::json j = nlohmann::json::parse(s);
-            ok = json_to_lua(L, j);
+            ok = json_to_lua(lua_state, j);
         }
     } catch (const std::exception& e) {
         err = e.what();
     }
     if (!err.empty()) {
-        lua_pushfstring(L, "json decode error: %s", err.c_str());
+        lua_pushfstring(lua_state, "json decode error: %s", err.c_str());
         std::string().swap(err);
-        return lua_error(L);
+        return lua_error(lua_state);
     }
     if (!ok) {
-        lua_pushfstring(L, "json decode: nesting exceeds depth limit (%d)",
-                        kJsonMaxDepth);
-        return lua_error(L);
+        lua_pushfstring(lua_state, "json decode: nesting exceeds depth limit (%d)",
+                        JSON_MAX_DEPTH);
+        return lua_error(lua_state);
     }
     return 1;
 }
@@ -1297,7 +1297,7 @@ static int ezmk_json_decode(lua_State* L) {
 // argument/nesting error into a useless "internal error". Lua errors are
 // therefore raised directly; functions that can throw catch the C++ exception
 // first, destroy their C++ objects, and only then call lua_error.
-static const luaL_Reg ezmk_api[] = {
+static const luaL_Reg EZMK_LUA_API[] = {
     // 3.1 Project info
     {"project_root",   ezmk_project_root},
     {"project_name",   ezmk_project_name},
@@ -1342,33 +1342,33 @@ static const luaL_Reg ezmk_api[] = {
 // register_api — called once after luaL_newstate()
 // ===================================================================
 
-void register_api(lua_State* L, const fs::path& project_root) {
+void register_api(lua_State* lua_state, const fs::path& project_root) {
     g_project_root = fs::absolute(project_root);
 
     // Create the global "ezmk" table
-    lua_newtable(L);
-    luaL_setfuncs(L, ezmk_api, 0);
+    lua_newtable(lua_state);
+    luaL_setfuncs(lua_state, EZMK_LUA_API, 0);
 
     // 0.9.4+: expose API version for script compatibility checks
-    lua_pushinteger(L, EZMK_LUA_API_VERSION);
-    lua_setfield(L, -2, "api_version");
+    lua_pushinteger(lua_state, EZMK_LUA_API_VERSION);
+    lua_setfield(lua_state, -2, "api_version");
 
-    lua_setglobal(L, "ezmk");
+    lua_setglobal(lua_state, "ezmk");
 
     // Invalidate cached config so next access re-reads
     g_cached_config.reset();
     g_config_loaded = false;
 }
 
-void open_io_os_libs(lua_State* L) {
-    if (!L) return;
+void open_io_os_libs(lua_State* lua_state) {
+    if (!lua_state) return;
     // io/os were removed from linit.c for the sandbox. The unrestricted
     // standalone runtime (ezmk-lua) re-opens them into the global table so its
     // environment is a strict superset of the sandbox.
-    luaL_requiref(L, LUA_IOLIBNAME, luaopen_io, 1);
-    lua_pop(L, 1);
-    luaL_requiref(L, LUA_OSLIBNAME, luaopen_os, 1);
-    lua_pop(L, 1);
+    luaL_requiref(lua_state, LUA_IOLIBNAME, luaopen_io, 1);
+    lua_pop(lua_state, 1);
+    luaL_requiref(lua_state, LUA_OSLIBNAME, luaopen_os, 1);
+    lua_pop(lua_state, 1);
 }
 
 // ===================================================================
@@ -1380,14 +1380,14 @@ void open_io_os_libs(lua_State* L) {
 // target for script sandboxes so lookups fall through to it while writes land
 // in the sandbox itself. All stack indices are RELATIVE — callers may have
 // residue on the stack. On return the restricted table is on top of the stack.
-static void push_restricted_globals(lua_State* L) {
-    lua_newtable(L);                        // [restricted]
-    lua_getglobal(L, "_G");                 // [restricted][_G]
-    lua_pushnil(L);                         // first key
-    while (lua_next(L, -2) != 0) {
+static void push_restricted_globals(lua_State* lua_state) {
+    lua_newtable(lua_state);                        // [restricted]
+    lua_getglobal(lua_state, "_G");                 // [restricted][_G]
+    lua_pushnil(lua_state);                         // first key
+    while (lua_next(lua_state, -2) != 0) {
         // stack: [restricted][_G][key][value]
-        lua_pushvalue(L, -2);               // key copy
-        const char* key = lua_tostring(L, -1);
+        lua_pushvalue(lua_state, -2);               // key copy
+        const char* key = lua_tostring(lua_state, -1);
         bool blocked = key && (strcmp(key, "dofile") == 0 ||
                                strcmp(key, "loadfile") == 0 ||
                                strcmp(key, "load") == 0 ||
@@ -1407,20 +1407,20 @@ static void push_restricted_globals(lua_State* L) {
                                // carry them into sandboxes.
                                strcmp(key, "io") == 0 ||
                                strcmp(key, "os") == 0);
-        lua_pop(L, 1);                      // pop key copy
+        lua_pop(lua_state, 1);                      // pop key copy
         if (!blocked) {
-            lua_pushvalue(L, -2);           // key
-            lua_pushvalue(L, -2);           // value
-            lua_rawset(L, -6);              // restricted[key] = value
+            lua_pushvalue(lua_state, -2);           // key
+            lua_pushvalue(lua_state, -2);           // value
+            lua_rawset(lua_state, -6);              // restricted[key] = value
         }
-        lua_pop(L, 1);                      // pop value
+        lua_pop(lua_state, 1);                      // pop value
     }
-    lua_pop(L, 1);                          // pop _G
+    lua_pop(lua_state, 1);                          // pop _G
 }
 
-int run_script(lua_State* L, const fs::path& script_path,
+int run_script(lua_State* lua_state, const fs::path& script_path,
                const std::vector<std::string>& args) {
-    if (!L) return 1;
+    if (!lua_state) return 1;
 
     // Derive package root from script path.
     // Script path: <pkg_root>/utils/<name>.lua  →  pkg root = parent of utils/
@@ -1460,35 +1460,35 @@ int run_script(lua_State* L, const fs::path& script_path,
     // located root falls back to the CWD, so nothing changes there.
     auto located = ezmk::common::locate_project_root(fs::current_path());
     fs::path abs_root = fs::absolute(located ? *located : fs::current_path());
-    lua_getglobal(L, "ezmk");
-    bool needs_reg = lua_isnil(L, -1) || g_project_root != abs_root;
-    lua_pop(L, 1);
+    lua_getglobal(lua_state, "ezmk");
+    bool needs_reg = lua_isnil(lua_state, -1) || g_project_root != abs_root;
+    lua_pop(lua_state, 1);
     if (needs_reg) {
-        register_api(L, abs_root);
+        register_api(lua_state, abs_root);
     }
 
     // ---- Build sandbox environment ----
     // Create a fresh sandbox table with _G as read-only fallback (via __index)
 
     // [1] sandbox env table
-    lua_newtable(L);
+    lua_newtable(lua_state);
 
     // [2] sandbox metatable
-    lua_newtable(L);
+    lua_newtable(lua_state);
 
     // 1.1.2 S4: __index 指向受限全局表，而非裸 _G。
     // 裸 _G 暴露 dofile/loadfile/load/require/debug/package 等文件加载与内省函数，
     // utils 脚本可读盘上任意文件、执行磁盘上 Lua，完全绕过 [utils.permissions]。
     // 受限表从 _G 拷贝除逃逸面外的全部键；沙箱读回退到它，写仍落在沙箱自身。
-    push_restricted_globals(L);                 // [restricted]
-    lua_setfield(L, -2, "__index");             // meta.__index = restricted; pop restricted
+    push_restricted_globals(lua_state);                 // [restricted]
+    lua_setfield(lua_state, -2, "__index");             // meta.__index = restricted; pop restricted
 
     // metatable.__newindex = function() error("read-only global") end
     // Actually, we want to allow writing to sandbox globals but not pollute _G.
     // So __newindex writes to sandbox itself (which is the default behavior).
     // No __newindex needed — writes go to sandbox, reads fall through to _G.
 
-    lua_setmetatable(L, -2);
+    lua_setmetatable(lua_state, -2);
     // Stack: sandbox
 
     // Make _G resolve to the sandbox itself, so `_G.dofile` cannot reach the real
@@ -1496,42 +1496,42 @@ int run_script(lua_State* L, const fs::path& script_path,
     // `_G` as usual — lookups fall through sandbox → restricted globals.
     // NOTE: use RELATIVE indices (the stack may carry residue from a prior API
     // call); sandbox is now at -1.
-    lua_pushvalue(L, -1);
-    lua_setfield(L, -2, "_G");
+    lua_pushvalue(lua_state, -1);
+    lua_setfield(lua_state, -2, "_G");
 
     // Inject ezmk table into sandbox
-    lua_getglobal(L, "ezmk");
-    lua_setfield(L, -2, "ezmk");
+    lua_getglobal(lua_state, "ezmk");
+    lua_setfield(lua_state, -2, "ezmk");
 
-    int sandbox_idx = lua_gettop(L);
+    int sandbox_idx = lua_gettop(lua_state);
 
     // ---- Load the script file ----
-    if (luaL_loadfile(L, script_path.string().c_str())) {
+    if (luaL_loadfile(lua_state, script_path.string().c_str())) {
         // Compile error
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // pop error + sandbox
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // pop error + sandbox
         return 1;
     }
 
     // Set the chunk's _ENV upvalue to the sandbox
     // Lua 5.4: the first upvalue of a loaded chunk is _ENV
-    lua_pushvalue(L, sandbox_idx);
-    if (lua_setupvalue(L, -2, 1) == nullptr) {
+    lua_pushvalue(lua_state, sandbox_idx);
+    if (lua_setupvalue(lua_state, -2, 1) == nullptr) {
         // Lua 5.1 or no _ENV upvalue — set globals instead
         // This shouldn't happen with Lua 5.4, but handle gracefully
-        lua_pop(L, 1); // pop the sandbox copy that failed
+        lua_pop(lua_state, 1); // pop the sandbox copy that failed
     }
 
     // ---- Execute the script chunk (define help/run functions) ----
     // 1.4.2 F-19: arm the instruction budget now — it covers the chunk AND the
     // help()/run() protected calls below; the guard disarms on every exit path.
-    InstructionBudgetGuard budget_guard(L);
-    if (lua_pcall(L, 0, 0, 0)) {
+    InstructionBudgetGuard budget_guard(lua_state);
+    if (lua_pcall(lua_state, 0, 0, 0)) {
         // Runtime error in script body
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // pop error + sandbox
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // pop error + sandbox
         return 1;
     }
 
@@ -1546,64 +1546,64 @@ int run_script(lua_State* L, const fs::path& script_path,
 
     if (show_help) {
         // Get help function from sandbox
-        lua_getfield(L, sandbox_idx, "help");
-        if (lua_isfunction(L, -1)) {
-            if (lua_pcall(L, 0, 1, 0) == 0) {
+        lua_getfield(lua_state, sandbox_idx, "help");
+        if (lua_isfunction(lua_state, -1)) {
+            if (lua_pcall(lua_state, 0, 1, 0) == 0) {
                 // help() returns a string
-                if (lua_isstring(L, -1)) {
-                    std::cout << lua_tostring(L, -1) << std::endl;
+                if (lua_isstring(lua_state, -1)) {
+                    std::cout << lua_tostring(lua_state, -1) << std::endl;
                 }
-                lua_pop(L, 1);
+                lua_pop(lua_state, 1);
             } else {
-                std::string err = error_message(L, -1);
-                ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-                lua_pop(L, 2); // error + sandbox
+                std::string err = error_message(lua_state, -1);
+                ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+                lua_pop(lua_state, 2); // error + sandbox
                 return 1;
             }
         } else {
-            lua_pop(L, 1); // nil or non-function
+            lua_pop(lua_state, 1); // nil or non-function
         }
-        lua_pop(L, 1); // sandbox
+        lua_pop(lua_state, 1); // sandbox
         return 0;
     }
 
     // ---- Call run(args) ----
-    lua_getfield(L, sandbox_idx, "run");
-    if (!lua_isfunction(L, -1)) {
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error,
+    lua_getfield(lua_state, sandbox_idx, "run");
+    if (!lua_isfunction(lua_state, -1)) {
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError,
                     {{"msg", "script does not define a run() function"}});
-        lua_pop(L, 2); // nil + sandbox
+        lua_pop(lua_state, 2); // nil + sandbox
         return 1;
     }
 
     // Build args table (Lua array, 1-indexed)
-    lua_createtable(L, (int)args.size(), 0);
+    lua_createtable(lua_state, (int)args.size(), 0);
     for (size_t i = 0; i < args.size(); ++i) {
-        lua_pushstring(L, args[i].c_str());
-        lua_rawseti(L, -2, (int)i + 1);
+        lua_pushstring(lua_state, args[i].c_str());
+        lua_rawseti(lua_state, -2, (int)i + 1);
     }
 
     // Call run(args_table)
-    if (lua_pcall(L, 1, 1, 0)) {
+    if (lua_pcall(lua_state, 1, 1, 0)) {
         // Lua error in run()
         // After pcall failure: function + args are popped, error msg is pushed
         // Stack: [sandbox, error_msg]
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // error_msg + sandbox
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // error_msg + sandbox
         return 1;
     }
 
     // Get return value (exit code)
     int exit_code = 0;
-    if (lua_isinteger(L, -1)) {
-        exit_code = (int)lua_tointeger(L, -1);
-    } else if (lua_isnumber(L, -1)) {
-        exit_code = (int)lua_tonumber(L, -1);
+    if (lua_isinteger(lua_state, -1)) {
+        exit_code = (int)lua_tointeger(lua_state, -1);
+    } else if (lua_isnumber(lua_state, -1)) {
+        exit_code = (int)lua_tonumber(lua_state, -1);
     }
     // non-number return → exit code 0
 
-    lua_pop(L, 2); // return value + sandbox
+    lua_pop(lua_state, 2); // return value + sandbox
     return exit_code;
 }
 
@@ -1619,17 +1619,17 @@ int run_script(lua_State* L, const fs::path& script_path,
 
 // Callback type: builds the ctx table on the Lua stack.
 // The ctx table itself is at the top of the stack on entry.
-using BuildCtxFn = std::function<void(lua_State* L)>;
+using BuildCtxFn = std::function<void(lua_State* lua_state)>;
 
-static int run_lua_script_with_ctx(lua_State* L,
+static int run_lua_script_with_ctx(lua_State* lua_state,
                                     const fs::path& script_path,
                                     const fs::path& api_project_root,
                                     BuildCtxFn build_ctx,
                                     bool enforce_utils_permissions = false) {
-    if (!L) return 1;
+    if (!lua_state) return 1;
 
     // 0.9.10: stack position assertion — register_api must not leak/pop
-    int top_before = lua_gettop(L);
+    int top_before = lua_gettop(lua_state);
 
     // 1.2.0-dev.11: install hooks (package code) enter the same script context
     // as utils scripts — load the package's [utils.permissions] so
@@ -1668,97 +1668,97 @@ static int run_lua_script_with_ctx(lua_State* L,
     // (register_api also invalidates the config cache, so a hook after a config
     // change re-reads ezmk.toml correctly).
     fs::path abs_root = fs::absolute(api_project_root);
-    lua_getglobal(L, "ezmk");
-    bool needs_reg = lua_isnil(L, -1) || g_project_root != abs_root;
-    lua_pop(L, 1);
+    lua_getglobal(lua_state, "ezmk");
+    bool needs_reg = lua_isnil(lua_state, -1) || g_project_root != abs_root;
+    lua_pop(lua_state, 1);
     if (needs_reg) {
-        register_api(L, api_project_root);
+        register_api(lua_state, api_project_root);
     }
 
-    assert(lua_gettop(L) == top_before && "register_api must not change stack size");
+    assert(lua_gettop(lua_state) == top_before && "register_api must not change stack size");
 
     // Build sandbox environment
-    lua_newtable(L);                          // sandbox
-    lua_newtable(L);                          // sandbox mt
+    lua_newtable(lua_state);                          // sandbox
+    lua_newtable(lua_state);                          // sandbox mt
     // 1.1.3 S1a: __index 指向受限全局表（与 run_script 一致），而非裸 _G。
     // 裸 _G 暴露 dofile/loadfile/load/require/debug/package 等文件加载与内省函数，
     // 构建/安装钩子脚本可借此读盘上任意文件或执行磁盘上 Lua。
-    push_restricted_globals(L);               // restricted
-    lua_setfield(L, -2, "__index");           // meta.__index = restricted; pop restricted
-    lua_setmetatable(L, -2);
-    int sandbox_idx = lua_gettop(L);
+    push_restricted_globals(lua_state);               // restricted
+    lua_setfield(lua_state, -2, "__index");           // meta.__index = restricted; pop restricted
+    lua_setmetatable(lua_state, -2);
+    int sandbox_idx = lua_gettop(lua_state);
 
     // _G resolves to the sandbox itself so `_G.dofile` cannot reach the real
     // global table (which still contains the escape vectors).
-    lua_pushvalue(L, sandbox_idx);
-    lua_setfield(L, sandbox_idx, "_G");
+    lua_pushvalue(lua_state, sandbox_idx);
+    lua_setfield(lua_state, sandbox_idx, "_G");
 
     // Inject ezmk table into sandbox
-    lua_getglobal(L, "ezmk");
-    lua_setfield(L, sandbox_idx, "ezmk");
+    lua_getglobal(lua_state, "ezmk");
+    lua_setfield(lua_state, sandbox_idx, "ezmk");
 
     // Load the script file
-    if (luaL_loadfile(L, script_path.string().c_str())) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // error + sandbox
+    if (luaL_loadfile(lua_state, script_path.string().c_str())) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // error + sandbox
         return 1;
     }
 
     // Set _ENV upvalue to sandbox
-    lua_pushvalue(L, sandbox_idx);
+    lua_pushvalue(lua_state, sandbox_idx);
     // 1.4.11 Q4-24: on failure lua_setupvalue leaves the pushed value on the
     // stack — pop it so later relative indices stay balanced.
-    if (lua_setupvalue(L, -2, 1) == nullptr) {
-        lua_pop(L, 1);
+    if (lua_setupvalue(lua_state, -2, 1) == nullptr) {
+        lua_pop(lua_state, 1);
     }
 
     // Execute the script chunk (define run function)
     // 1.4.2 F-19: arm the instruction budget — covers the chunk and run(ctx);
     // the guard disarms on every exit path.
-    InstructionBudgetGuard budget_guard(L);
-    if (lua_pcall(L, 0, 0, 0)) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // error + sandbox
+    InstructionBudgetGuard budget_guard(lua_state);
+    if (lua_pcall(lua_state, 0, 0, 0)) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // error + sandbox
         return 1;
     }
 
     // Get run function from sandbox
-    lua_getfield(L, sandbox_idx, "run");
-    if (!lua_isfunction(L, -1)) {
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error,
+    lua_getfield(lua_state, sandbox_idx, "run");
+    if (!lua_isfunction(lua_state, -1)) {
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError,
                     {{"msg", "script does not define a run() function"}});
-        lua_pop(L, 2); // nil + sandbox
+        lua_pop(lua_state, 2); // nil + sandbox
         return 1;
     }
 
     // Build ctx table (via callback)
-    build_ctx(L);
+    build_ctx(lua_state);
     // Stack: sandbox, run_func, ctx_table
 
     // Call run(ctx)
-    if (lua_pcall(L, 1, 1, 0)) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 2); // error + sandbox
+    if (lua_pcall(lua_state, 1, 1, 0)) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 2); // error + sandbox
         return 1;
     }
 
     // Extract exit code
     int exit_code = 0;
-    if (lua_isinteger(L, -1)) {
-        exit_code = (int)lua_tointeger(L, -1);
-    } else if (lua_isnumber(L, -1)) {
-        exit_code = (int)lua_tonumber(L, -1);
+    if (lua_isinteger(lua_state, -1)) {
+        exit_code = (int)lua_tointeger(lua_state, -1);
+    } else if (lua_isnumber(lua_state, -1)) {
+        exit_code = (int)lua_tonumber(lua_state, -1);
     }
 
-    lua_pop(L, 2); // return value + sandbox
+    lua_pop(lua_state, 2); // return value + sandbox
     return exit_code;
 }
 
 // 0.2.3+
-int run_hook_script(lua_State* L, const fs::path& script_path,
+int run_hook_script(lua_State* lua_state, const fs::path& script_path,
                     const fs::path& output,
                     const fs::path& project_root,
                     const std::string& profile) {
@@ -1774,19 +1774,19 @@ int run_hook_script(lua_State* L, const fs::path& script_path,
     // 1.4.2: the lambda parameter is `Lctx` — naming it `L` shadowed the
     // enclosing lua_State* parameter (both are the same state, but -Wshadow
     // made the indirection easy to misread).
-    return run_lua_script_with_ctx(L, script_path, project_root, [&](lua_State* Lctx) {
-        lua_createtable(Lctx, 0, 3);
-        lua_pushstring(Lctx, output.string().c_str());
-        lua_setfield(Lctx, -2, "output");
-        lua_pushstring(Lctx, project_root.string().c_str());
-        lua_setfield(Lctx, -2, "project_root");
-        lua_pushstring(Lctx, profile.c_str());
-        lua_setfield(Lctx, -2, "profile");
+    return run_lua_script_with_ctx(lua_state, script_path, project_root, [&](lua_State* lua_ctx) {
+        lua_createtable(lua_ctx, 0, 3);
+        lua_pushstring(lua_ctx, output.string().c_str());
+        lua_setfield(lua_ctx, -2, "output");
+        lua_pushstring(lua_ctx, project_root.string().c_str());
+        lua_setfield(lua_ctx, -2, "project_root");
+        lua_pushstring(lua_ctx, profile.c_str());
+        lua_setfield(lua_ctx, -2, "profile");
     });  // build hooks: project's own code — legacy (unrestricted) model
 }
 
 // 0.9.9
-int run_install_hook_script(lua_State* L, const fs::path& script_path,
+int run_install_hook_script(lua_State* lua_state, const fs::path& script_path,
                              const std::string& pkg_name,
                              const fs::path& pkg_root,
                              const fs::path& install_path,
@@ -1810,20 +1810,20 @@ int run_install_hook_script(lua_State* L, const fs::path& script_path,
     }
 
     // 1.4.2: `Lctx` — see the note in run_build_hook_script.
-    return run_lua_script_with_ctx(L, script_path, pkg_root, [&](lua_State* Lctx) {
-        lua_createtable(Lctx, 0, 6);
-        lua_pushstring(Lctx, pkg_name.c_str());
-        lua_setfield(Lctx, -2, "pkg_name");
-        lua_pushstring(Lctx, pkg_root.string().c_str());
-        lua_setfield(Lctx, -2, "pkg_root");
-        lua_pushstring(Lctx, install_path.string().c_str());
-        lua_setfield(Lctx, -2, "install_path");
-        lua_pushstring(Lctx, scope.c_str());
-        lua_setfield(Lctx, -2, "scope");
-        lua_pushstring(Lctx, pkg_version.c_str());
-        lua_setfield(Lctx, -2, "pkg_version");
-        lua_pushstring(Lctx, pkg_type.c_str());
-        lua_setfield(Lctx, -2, "pkg_type");
+    return run_lua_script_with_ctx(lua_state, script_path, pkg_root, [&](lua_State* lua_ctx) {
+        lua_createtable(lua_ctx, 0, 6);
+        lua_pushstring(lua_ctx, pkg_name.c_str());
+        lua_setfield(lua_ctx, -2, "pkg_name");
+        lua_pushstring(lua_ctx, pkg_root.string().c_str());
+        lua_setfield(lua_ctx, -2, "pkg_root");
+        lua_pushstring(lua_ctx, install_path.string().c_str());
+        lua_setfield(lua_ctx, -2, "install_path");
+        lua_pushstring(lua_ctx, scope.c_str());
+        lua_setfield(lua_ctx, -2, "scope");
+        lua_pushstring(lua_ctx, pkg_version.c_str());
+        lua_setfield(lua_ctx, -2, "pkg_version");
+        lua_pushstring(lua_ctx, pkg_type.c_str());
+        lua_setfield(lua_ctx, -2, "pkg_type");
     },
     /*enforce_utils_permissions=*/true);  // install hooks: package code, gated like utils scripts
 }
@@ -1842,11 +1842,11 @@ int run_install_hook_script(lua_State* L, const fs::path& script_path,
 // install hooks or utils scripts (those stay on the sandboxed runtime).
 // ===================================================================
 
-int run_script_unrestricted(lua_State* L, const fs::path& script_path,
+int run_script_unrestricted(lua_State* lua_state, const fs::path& script_path,
                             const std::string& project_root,
                             const std::string& profile,
                             const std::string& output) {
-    if (!L) return 1;
+    if (!lua_state) return 1;
 
     // Same pkg-root derivation as run_hook_script so ezmk.pkg_dir resolves for
     // scripts living under <pkg>/utils/.
@@ -1863,64 +1863,64 @@ int run_script_unrestricted(lua_State* L, const fs::path& script_path,
     // config-reading ezmk.* functions resolve ezmk.toml from --project-root
     // (no --project-root → current dir; get_config() degrades to nil/empty
     // when no ezmk.toml is present). Idempotent — safe after ezmk::lua_rt::init().
-    register_api(L, project_root.empty() ? fs::current_path() : fs::path(project_root));
+    register_api(lua_state, project_root.empty() ? fs::current_path() : fs::path(project_root));
 
     // Re-open io/os (removed by the sandbox linit.c) so the unrestricted
     // environment is a superset of the sandbox: os.execute/io available.
-    open_io_os_libs(L);
+    open_io_os_libs(lua_state);
 
     // NO sandbox: load the script with the default global environment (which
     // already carries the full stdlib + the ezmk table from register_api).
-    if (luaL_loadfile(L, script_path.string().c_str())) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 1);
+    if (luaL_loadfile(lua_state, script_path.string().c_str())) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 1);
         return 1;
     }
 
     // Execute the chunk (defines run() in the global env).
-    if (lua_pcall(L, 0, 0, 0)) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 1);
+    if (lua_pcall(lua_state, 0, 0, 0)) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 1);
         return 1;
     }
 
     // Get run() from globals.
-    lua_getglobal(L, "run");
-    if (!lua_isfunction(L, -1)) {
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error,
+    lua_getglobal(lua_state, "run");
+    if (!lua_isfunction(lua_state, -1)) {
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError,
                     {{"msg", "script does not define a run() function"}});
-        lua_pop(L, 1);
+        lua_pop(lua_state, 1);
         return 1;
     }
 
     // Build ctx table { output, project_root, profile } — same shape as
     // run_hook_script so existing hooks are unchanged.
-    lua_createtable(L, 0, 3);
-    lua_pushstring(L, output.c_str());
-    lua_setfield(L, -2, "output");
-    lua_pushstring(L, project_root.c_str());
-    lua_setfield(L, -2, "project_root");
-    lua_pushstring(L, profile.c_str());
-    lua_setfield(L, -2, "profile");
+    lua_createtable(lua_state, 0, 3);
+    lua_pushstring(lua_state, output.c_str());
+    lua_setfield(lua_state, -2, "output");
+    lua_pushstring(lua_state, project_root.c_str());
+    lua_setfield(lua_state, -2, "project_root");
+    lua_pushstring(lua_state, profile.c_str());
+    lua_setfield(lua_state, -2, "profile");
 
     // Call run(ctx).
-    if (lua_pcall(L, 1, 1, 0)) {
-        std::string err = error_message(L, -1);
-        ezmk::common::error(ezmk::common::i18n::I18nKey::lua_error, {{"msg", err}});
-        lua_pop(L, 1);
+    if (lua_pcall(lua_state, 1, 1, 0)) {
+        std::string err = error_message(lua_state, -1);
+        ezmk::common::error(ezmk::common::i18n::I18nKey::LuaError, {{"msg", err}});
+        lua_pop(lua_state, 1);
         return 1;
     }
 
     // Extract exit code (same convention as the sandboxed run(): non-number → 0).
     int exit_code = 0;
-    if (lua_isinteger(L, -1)) {
-        exit_code = (int)lua_tointeger(L, -1);
-    } else if (lua_isnumber(L, -1)) {
-        exit_code = (int)lua_tonumber(L, -1);
+    if (lua_isinteger(lua_state, -1)) {
+        exit_code = (int)lua_tointeger(lua_state, -1);
+    } else if (lua_isnumber(lua_state, -1)) {
+        exit_code = (int)lua_tonumber(lua_state, -1);
     }
-    lua_pop(L, 1);
+    lua_pop(lua_state, 1);
     return exit_code;
 }
 

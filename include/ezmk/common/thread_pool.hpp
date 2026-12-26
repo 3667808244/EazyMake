@@ -17,24 +17,24 @@ namespace ezmk::common {
 class ThreadPool {
 public:
     explicit ThreadPool(size_t num_threads)
-        : stop_(false) {
+        : _stop(false) {
         if (num_threads == 0) {
             throw std::invalid_argument(
                 "ThreadPool: num_threads must be at least 1");
         }
         try {
             for (size_t i = 0; i < num_threads; ++i) {
-                workers_.emplace_back([this] {
+                _workers.emplace_back([this] {
                     while (true) {
                         std::function<void()> task;
                         {
-                            std::unique_lock<std::mutex> lock(queue_mutex_);
-                            condition_.wait(lock, [this] {
-                                return stop_ || !tasks_.empty();
+                            std::unique_lock<std::mutex> lock(_queue_mutex);
+                            _condition.wait(lock, [this] {
+                                return _stop || !_tasks.empty();
                             });
-                            if (stop_ && tasks_.empty()) return;
-                            task = std::move(tasks_.front());
-                            tasks_.pop();
+                            if (_stop && _tasks.empty()) return;
+                            task = std::move(_tasks.front());
+                            _tasks.pop();
                         }
                         task();
                     }
@@ -45,11 +45,11 @@ public:
             // constructor would destroy joinable std::threads -> std::terminate.
             // Stop, wake and join the workers already created, then rethrow.
             {
-                std::lock_guard<std::mutex> lock(queue_mutex_);
-                stop_ = true;
+                std::lock_guard<std::mutex> lock(_queue_mutex);
+                _stop = true;
             }
-            condition_.notify_all();
-            for (auto& w : workers_) {
+            _condition.notify_all();
+            for (auto& w : _workers) {
                 if (w.joinable()) w.join();
             }
             throw;
@@ -58,11 +58,11 @@ public:
 
     ~ThreadPool() {
         {
-            std::lock_guard<std::mutex> lock(queue_mutex_);
-            stop_ = true;
+            std::lock_guard<std::mutex> lock(_queue_mutex);
+            _stop = true;
         }
-        condition_.notify_all();
-        for (auto& worker : workers_) {
+        _condition.notify_all();
+        for (auto& worker : _workers) {
             if (worker.joinable()) worker.join();
         }
     }
@@ -75,13 +75,13 @@ public:
         auto future = promise->get_future();
 
         {
-            std::lock_guard<std::mutex> lock(queue_mutex_);
-            if (stop_) {
+            std::lock_guard<std::mutex> lock(_queue_mutex);
+            if (_stop) {
                 promise->set_exception(std::make_exception_ptr(
                     std::runtime_error("ThreadPool is stopped")));
                 return future;
             }
-            tasks_.emplace([promise, fn = std::forward<F>(f)]() mutable {
+            _tasks.emplace([promise, fn = std::forward<F>(f)]() mutable {
                 try {
                     if constexpr (std::is_void_v<ResultType>) {
                         fn();
@@ -94,11 +94,11 @@ public:
                 }
             });
         }
-        condition_.notify_one();
+        _condition.notify_one();
         return future;
     }
 
-    size_t size() const { return workers_.size(); }
+    size_t size() const { return _workers.size(); }
 
     // Non-copyable, non-movable
     ThreadPool(const ThreadPool&) = delete;
@@ -107,11 +107,11 @@ public:
     ThreadPool& operator=(ThreadPool&&) = delete;
 
 private:
-    std::vector<std::thread> workers_;
-    std::queue<std::function<void()>> tasks_;
-    std::mutex queue_mutex_;
-    std::condition_variable condition_;
-    bool stop_;
+    std::vector<std::thread> _workers;
+    std::queue<std::function<void()>> _tasks;
+    std::mutex _queue_mutex;
+    std::condition_variable _condition;
+    bool _stop;
 };
 
 } // namespace ezmk::common

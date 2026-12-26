@@ -402,7 +402,7 @@ TEST_CASE("collect_sources: no source directories exist throws", "[build][0.2.2]
     fs::create_directories(tmp);  // empty dir, no src/
 
     REQUIRE_THROWS_AS(collect_sources({"nonexistent1", "nonexistent2"}, tmp, "executable"),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     fs::remove_all(tmp);
 }
 
@@ -412,7 +412,7 @@ TEST_CASE("collect_sources: no source files throws", "[build][0.2.2]") {
     fs::create_directories(tmp / "src");  // empty src/
 
     REQUIRE_THROWS_AS(collect_sources({"src"}, tmp, "executable"),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     fs::remove_all(tmp);
 }
 
@@ -424,7 +424,7 @@ TEST_CASE("collect_sources: executable requires main.cpp", "[build][0.2.2]") {
     // No main.cpp
 
     REQUIRE_THROWS_AS(collect_sources({"src"}, tmp, "executable"),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     fs::remove_all(tmp);
 }
 

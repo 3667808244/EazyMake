@@ -314,8 +314,8 @@ std::optional<bool> eval_cond(const std::vector<std::string>& args,
 // ===================================================================
 
 bool is_source_file(const std::string& p) {
-    static const char* kSrcExt[] = {".c", ".cc", ".cpp", ".cxx", ".c++", ".m", ".mm"};
-    for (auto ext : kSrcExt)
+    static const char* k_src_ext[] = {".c", ".cc", ".cpp", ".cxx", ".c++", ".m", ".mm"};
+    for (auto ext : k_src_ext)
         if (p.size() >= std::strlen(ext) &&
             p.compare(p.size() - std::strlen(ext), std::strlen(ext), ext) == 0)
             return true;
@@ -368,12 +368,12 @@ std::string now_iso() {
 //   函数/宏定义 function() / macro()
 //   生成器表达式 $<...>
 std::string find_rejection(const std::vector<CmakeCall>& calls) {
-    static const char* kRejectCmds[] = {
+    static const char* k_reject_cmds[] = {
         "add_custom_command", "add_custom_target",
         "pkg_check_modules", "execute_process",
     };
     for (const auto& call : calls) {
-        for (auto c : kRejectCmds)
+        for (auto c : k_reject_cmds)
             if (call.name == c)
                 return call.name + "(" + join(call.args) + ")";
         if (call.name == "function" || call.name == "macro")
@@ -835,7 +835,7 @@ std::string import_cmake_text(const std::string& cmakelists_src,
 
     // 事务性中止：任何非声明式写法 → 报错退出，不产出半成品。
     if (std::string rejected = find_rejection(calls); !rejected.empty())
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::import_reject_unsupported,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ImportRejectUnsupported,
                     {{"content", rejected}});
 
     auto table = build_var_table(calls);
@@ -847,17 +847,17 @@ int import_project(const ezmk::common::cli::ProjectImportOptions& opts,
                    const fs::path& project_root) {
     auto cmake_file = project_root / "CMakeLists.txt";
     if (!fs::is_regular_file(cmake_file))
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::import_missing_cmakelists);
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ImportMissingCmakelists);
 
     auto toml_file = project_root / "ezmk.toml";
     if (fs::exists(toml_file) && !opts.overwrite)
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::export_exists_refuse, {{"path", toml_file.string()}});
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExportExistsRefuse, {{"path", toml_file.string()}});
 
     std::string src = read_file(cmake_file);
     std::string text = import_cmake_text(src, project_root);
 
     if (!ezmk::common::file_write(toml_file, text))
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::import_write_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ImportWriteFailed,
                     {{"path", toml_file.string()}});
     ezmk::common::info("wrote " + toml_file.string());
     return 0;

@@ -210,11 +210,11 @@ std::vector<RepoEntry> load_repo_list(ezmk::common::cli::Scope scope) {
         // Both files present: the JSON one wins, the TOML one is stale. Never
         // merge, never pick silently.
         if (ezmk::common::file_exists(legacy)) {
-            ezmk::common::warn(ezmk::common::i18n::I18nKey::repo_list_legacy_stale);
+            ezmk::common::warn(ezmk::common::i18n::I18nKey::RepoListLegacyStale);
         }
         entries = parse_repo_list_json(json_path);
     } else if (ezmk::common::file_exists(legacy)) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::repo_list_legacy_detected);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::RepoListLegacyDetected);
         entries = parse_repo_list_toml(legacy);
     }
 
@@ -265,7 +265,7 @@ void save_repo_list(ezmk::common::cli::Scope scope, const std::vector<RepoEntry>
             ezmk::common::warn(std::string("could not remove the legacy repo registry: ") +
                        legacy.filename().string() + " (" + ec.message() + ")");
         } else {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::repo_list_migrated);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::RepoListMigrated);
         }
     }
 }
@@ -342,7 +342,7 @@ static void validate_local_repo(const fs::path& dir) {
                     auto full_path = dir / *file;
                     if (!ezmk::common::file_exists(full_path)) {
                         throw std::runtime_error(
-                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_validate_missing_file,
+                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoValidateMissingFile,
                                             {{"file", full_path.string()}}));
                     }
                 }
@@ -352,7 +352,7 @@ static void validate_local_repo(const fs::path& dir) {
                     if (sha->size() != 64) {
                         auto name = (*tbl)["name"].value<std::string>();
                         throw std::runtime_error(
-                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_validate_bad_sha256,
+                            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoValidateBadSha256,
                                             {{"name", name ? *name : "?"},
                                              {"hash", *sha}}));
                     }
@@ -360,7 +360,7 @@ static void validate_local_repo(const fs::path& dir) {
                         if (!std::isxdigit(static_cast<unsigned char>(c))) {
                             auto name = (*tbl)["name"].value<std::string>();
                             throw std::runtime_error(
-                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_validate_bad_sha256,
+                                ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoValidateBadSha256,
                                                 {{"name", name ? *name : "?"},
                                                  {"hash", *sha}}));
                         }
@@ -568,7 +568,7 @@ void add(const ezmk::common::cli::RepoOptions& opts) {
 
         // Clone
         auto dest = cache_dir(scope, repo_name);
-        ezmk::common::info(ezmk::common::i18n::I18nKey::cloning, {{"url", opts.url}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::Cloning, {{"url", opts.url}});
         if (!ezmk::common::git_clone(opts.url, dest, opts.branch)) {
             { std::error_code ec; fs::remove_all(dest, ec); }  // best-effort
             throw std::runtime_error("failed to clone repository");
@@ -583,7 +583,7 @@ void add(const ezmk::common::cli::RepoOptions& opts) {
         }
 
         entry.last_update = ezmk::common::git_last_commit_time(dest);
-        ezmk::common::info(ezmk::common::i18n::I18nKey::repo_added, {{"name", repo_name}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::RepoAdded, {{"name", repo_name}});
     } else {
         // Local directory — store an absolute path so later commands are
         // independent of CWD (1.5.0-pre.1 C-04).
@@ -592,7 +592,7 @@ void add(const ezmk::common::cli::RepoOptions& opts) {
 
         validate_local_repo(fs::path(entry.url));
         entry.last_update = now_iso();
-        ezmk::common::info(ezmk::common::i18n::I18nKey::repo_added, {{"name", repo_name}});
+        ezmk::common::info(ezmk::common::i18n::I18nKey::RepoAdded, {{"name", repo_name}});
     }
 
     entries.push_back(std::move(entry));
@@ -623,17 +623,17 @@ void remove(std::string_view name, const std::vector<ezmk::common::cli::Scope>& 
                 if (is_git) {
                     auto cd = cache_dir(scope, name);
                     if (ezmk::common::file_exists(cd)) {
-                        ezmk::common::info(ezmk::common::i18n::I18nKey::removing_cache,
+                        ezmk::common::info(ezmk::common::i18n::I18nKey::RemovingCache,
                                    {{"path", cd.string()}});
                         { std::error_code ec; fs::remove_all(cd, ec); }
                     }
                 }
-                ezmk::common::info(ezmk::common::i18n::I18nKey::repo_removed, {{"name", std::string(name)}});
+                ezmk::common::info(ezmk::common::i18n::I18nKey::RepoRemoved, {{"name", std::string(name)}});
                 return;
             }
         }
     }
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::repo_not_found, {{"name", std::string(name)}});
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::RepoNotFound, {{"name", std::string(name)}});
 }
 
 // ===================================================================
@@ -656,13 +656,13 @@ void update(const std::string& name, const std::vector<ezmk::common::cli::Scope>
                 auto cd = cache_dir(scope, e.name);
                 if (!ezmk::common::file_exists(cd)) {
                     // Cache missing — re-clone
-                    ezmk::common::info(ezmk::common::i18n::I18nKey::re_cloning, {{"url", e.url}});
+                    ezmk::common::info(ezmk::common::i18n::I18nKey::ReCloning, {{"url", e.url}});
                     if (!ezmk::common::git_clone(e.url, cd, e.branch)) {
                         ezmk::common::warn("failed to re-clone '" + e.name + "', skipping");
                         continue;
                     }
                 } else {
-                    ezmk::common::info(ezmk::common::i18n::I18nKey::pulling, {{"name", e.name}});
+                    ezmk::common::info(ezmk::common::i18n::I18nKey::Pulling, {{"name", e.name}});
                     if (!ezmk::common::git_pull(cd, e.branch)) {
                         ezmk::common::warn("failed to update '" + e.name + "', using cached version");
                         continue;
@@ -681,7 +681,7 @@ void update(const std::string& name, const std::vector<ezmk::common::cli::Scope>
                 e.last_update = ezmk::common::git_last_commit_time(cd);
             } else {
                 // Local: re-validate
-                ezmk::common::info(ezmk::common::i18n::I18nKey::re_reading, {{"url", e.url}});
+                ezmk::common::info(ezmk::common::i18n::I18nKey::ReReading, {{"url", e.url}});
                 try {
                     validate_local_repo(fs::path(e.url));
                 } catch (const std::exception& ex) {
@@ -697,9 +697,9 @@ void update(const std::string& name, const std::vector<ezmk::common::cli::Scope>
 
     if (!updated_any) {
         if (!name.empty()) {
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::repo_not_found, {{"name", name}});
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::RepoNotFound, {{"name", name}});
         } else {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::no_repos);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::NoRepos);
         }
     }
 }
@@ -726,11 +726,11 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
 
     for (auto scope : scopes) {
         auto entries = load_repo_list(scope);
-        ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_list_title,
+        ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoListTitle,
                                         {{"scope", scope_label(scope)}}));
 
         if (entries.empty()) {
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_list_none));
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoListNone));
         } else {
             for (auto& e : entries) {
                 std::ostringstream line;
@@ -752,7 +752,7 @@ void list(const std::vector<ezmk::common::cli::Scope>& scopes) {
     }
 
     if (!found_any) {
-        ezmk::common::info(ezmk::common::i18n::I18nKey::no_repos);
+        ezmk::common::info(ezmk::common::i18n::I18nKey::NoRepos);
     }
 }
 
@@ -779,26 +779,26 @@ void info(std::string_view name, const std::vector<ezmk::common::cli::Scope>& sc
             }
 
             // Print repo header
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_name)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoName)
                             + ": " + std::string(name));
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_scope)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoScope)
                             + ": " + scope_label(scope));
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_url)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoUrl)
                             + ": " + e.url);
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_type)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoType)
                             + ": " + e.type);
-            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_trust)
+            ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoTrust)
                             + ": " + std::string(trust_level_name(e.trust_level)));
             if (e.type == "git") {
-                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_branch)
+                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoBranch)
                                 + ": " + e.branch);
             }
             if (!e.last_update.empty()) {
-                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_updated)
+                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoUpdated)
                                 + ": " + e.last_update);
             }
             if (e.type == "git") {
-                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_cache)
+                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoCache)
                                 + ": " + cache_path.string());
             }
 
@@ -818,7 +818,7 @@ void info(std::string_view name, const std::vector<ezmk::common::cli::Scope>& sc
                                 pkg_versions[*pkg_name].push_back(ver ? *ver : "0.0.0");
                             }
                         }
-                        ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_packages)
+                        ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoPackages)
                                         + ": " + std::to_string(pkg_versions.size()));
                         for (auto& [pkg, vers] : pkg_versions) {
                             // Sort versions descending
@@ -831,25 +831,25 @@ void info(std::string_view name, const std::vector<ezmk::common::cli::Scope>& sc
                                 if (i > 0) version_list += ", ";
                                 version_list += vers[i];
                             }
-                            ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_info_version_list,
+                            ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoInfoVersionList,
                                                             {{"name", pkg},
                                                              {"versions", version_list}}));
                         }
                     } else {
-                        ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_packages) + ": 0");
+                        ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoPackages) + ": 0");
                     }
                 } catch (const std::exception& parse_ex) {
                     ezmk::common::info_line(std::string("  (parse error: ") + parse_ex.what() + ")");
                 }
             } else {
-                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::repo_info_packages)
+                ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::RepoInfoPackages)
                                 + ": (index.toml not found)");
             }
             return;
         }
     }
     // Not found
-    ezmk::common::fatal(ezmk::common::i18n::I18nKey::repo_not_found, {{"name", std::string(name)}});
+    ezmk::common::fatal(ezmk::common::i18n::I18nKey::RepoNotFound, {{"name", std::string(name)}});
 }
 
 // ===================================================================
@@ -909,7 +909,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
     }
 
     if (matches.size() > 1 || repos_searched > 1) {
-        ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_search_resolved,
+        ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoSearchResolved,
                    {{"pkg", std::string(pkg_name)},
                     {"version", best->version},
                     {"repo", best->repo_name},
@@ -1014,7 +1014,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
             if (!available.empty()) available += ", ";
             available += m.version;
         }
-        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::pkg_constraint_unsatisfied,
+        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::PkgConstraintUnsatisfied,
                     {{"pkg", std::string(pkg_name)},
                      {"constraint", std::string(constraint.version)},
                      {"available", available}}));
@@ -1031,7 +1031,7 @@ PkgSearchResult search_package(std::string_view pkg_name,
     }
 
     if (filtered.size() > 1 || repos_searched > 1) {
-        ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::repo_search_resolved,
+        ezmk::common::info(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::RepoSearchResolved,
                    {{"pkg", std::string(pkg_name)},
                     {"version", best->version},
                     {"repo", best->repo_name},

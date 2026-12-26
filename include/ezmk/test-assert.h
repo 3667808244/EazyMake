@@ -1,10 +1,10 @@
 #pragma once
-// include/ezmk/test_assert.h
+// include/ezmk/test-assert.h
 //
 // 1.1.0-dev.6: Lightweight assertion macros for the ezmk built-in test framework.
 // Users can optionally include this header to get assertion helpers.
 // Usage:
-//   #include <ezmk/test_assert.h>
+//   #include <ezmk/test-assert.h>
 //   int main() {
 //       EZMK_ASSERT(1 + 1 == 2);
 //       EZMK_ASSERT_EQ(some_func(), 42);
