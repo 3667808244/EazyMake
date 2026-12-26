@@ -83,8 +83,8 @@ g++ -std=c++17 \
 | ezmk-lua binary | `build/ezmk-lua` (Linux/macOS) / `build/ezmk-lua.exe` (Windows) — standalone Lua hook runtime |
 | Version header | `include/ezmk/version.hpp` (auto-generated, DO NOT EDIT) |
 | Logo header | `include/ezmk/logo.gen.h` (auto-generated) |
-| Locale data | `src/locale_data.cpp` (auto-generated from `locale/en.json` + `locale/zh.json`) |
-| Example data | `src/example_data.cpp` (auto-generated from `examples/`, 1.2.3+) |
+| Locale data | `src/locale_data.cpp` (auto-generated from `res/locale/en.json` + `res/locale/zh.json`) |
+| Example data | `src/example_data.cpp` (auto-generated from `res/examples/`, 1.2.3+) |
 
 ## Key compile flags
 
@@ -128,7 +128,7 @@ Three Windows/CRT traps that are easy to re-introduce:
 - **`cmd /c ... set` output is CRLF** — `std::getline` keeps the `\r`, so every env value gets a trailing CR and `TMP` becomes an invalid path (`cl` fails with `D8037`). Strip the CR.
 - **`vswhere -latest -property installationPath` excludes VS Build Tools** — add `-products *`, or a Build Tools-only machine is never detected.
 
-Full root-cause chain: `plans/1.4.x/1.4.7.md` §3.7.
+Full root-cause chain: `docs/plans/1.4.x/1.4.7.md` §3.7.
 
 ## Common issues
 

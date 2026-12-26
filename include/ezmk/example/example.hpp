@@ -20,7 +20,7 @@ struct Example {
     std::vector<ExampleFile> files;
 };
 
-// 全部内置示例（构建期从 examples/ 源目录嵌入）。
+// 全部内置示例（构建期从 res/examples/ 源目录嵌入）。
 const std::vector<Example>& embedded_examples();
 
 // 1.2.3: `ezmk example list` — 列出全部内置示例（名称 + 一句话说明）。

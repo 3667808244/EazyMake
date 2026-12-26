@@ -6,7 +6,7 @@
 
 A simple C/C++ build tool — `ezmk`. Supports GCC, Clang, and MSVC.
 
-**Design philosophy:** ease of use over feature richness. For [complex builds](docs/en/complex-builds.md), use CMake.
+**Design philosophy:** ease of use over feature richness. For [complex builds](docs/online/en/complex-builds.md), use CMake.
 
 > **Stable public API as of v1.1.0.** Breaking changes are introduced only in `2.0.0`, preceded by deprecation warnings in at least one minor version. See [CHANGES.md](CHANGES.md#api-stability).
 
@@ -62,15 +62,15 @@ brew tap 3667808244/eazymake && brew install ezmk
 
 ```bash
 # Arch Linux
-curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/publish/arch/PKGBUILD -o PKGBUILD
+curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/res/publish/arch/PKGBUILD -o PKGBUILD
 makepkg -si
 
 # MSYS2 (MINGW64 shell)
-curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/publish/arch/PKGBUILD -o PKGBUILD
+curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/res/publish/arch/PKGBUILD -o PKGBUILD
 makepkg -si --nodeps
 ```
 
-> Source build (statically linked); requires `base-devel` (Arch) or the MINGW64 toolchain (MSYS2; `--nodeps` skips the dependency check). Not on AUR yet (registration unavailable) — self-serve `publish/arch/PKGBUILD` + `makepkg -si` for now.
+> Source build (statically linked); requires `base-devel` (Arch) or the MINGW64 toolchain (MSYS2; `--nodeps` skips the dependency check). Not on AUR yet (registration unavailable) — self-serve `res/publish/arch/PKGBUILD` + `makepkg -si` for now.
 
 **Windows — winget:**
 
@@ -156,7 +156,7 @@ lib = ["fmt", "zlib"]           # hard dependencies
 want = ["sqlite3"]              # optional dependencies
 ```
 
-Full reference: [`docs/en/project_config.md`](docs/en/project_config.md)
+Full reference: [`docs/online/en/project_config.md`](docs/online/en/project_config.md)
 
 Besides the project file, a user-level and a global `config.toml` can supply personal or machine-wide defaults without touching the project:
 
@@ -172,7 +172,7 @@ pack_format = "zip"
 logs = "~/ezmk/logs"
 ```
 
-Merge order is **built-in < global < user < project < CLI/env**. Use `--config <file>` to replace the user layer, `--no-config` to skip both layers, and `--lang <tag>` to override the UI language. Full schemas: [User config](docs/en/user_config.md) and [Global config](docs/en/global_config.md).
+Merge order is **built-in < global < user < project < CLI/env**. Use `--config <file>` to replace the user layer, `--no-config` to skip both layers, and `--lang <tag>` to override the UI language. Full schemas: [User config](docs/online/en/user_config.md) and [Global config](docs/online/en/global_config.md).
 
 1.5.0 adds more `[settings]` defaults while keeping existing behavior: `compiler_output` / `linker_output`, `gen_agent_skills`, `cxx` / `cc` / `linker`, `use_cache`, `network_timeout` / `retries` / `proxy`, and `install_prefix`. The first run without any config also generates a fully commented template (`EZMK_NO_AUTO_CONFIG=1` disables it).
 
@@ -225,42 +225,42 @@ Global options (any command): `--config <file>`, `--no-config`, `--lang <tag>`, 
 
 Help is layered: `ezmk help` shows the common commands, global commands, command-group index and global options; run `ezmk project help` (or `ezmk <group> help`) for a group's commands, and `ezmk help --all` for the complete reference.
 
-Full reference: [`docs/en/cli.md`](docs/en/cli.md)
+Full reference: [`docs/online/en/cli.md`](docs/online/en/cli.md)
 
 ## Advanced features
 
 | Feature | One-liner | Links |
 |---------|-----------|-------|
-| Semantic version constraints | `[depends]` entries like `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` pin dependency versions precisely | [`docs/en/project_config.md`](docs/en/project_config.md) · Tutorial [Pkg 02](tutorial/en/packages/02-version-lockfile.md) |
-| `ezmk.lock.json` deterministic builds | Lock dependency versions and content hashes; `--locked` gives reproducible CI builds | [`docs/en/project_config.md`](docs/en/project_config.md) · Tutorial [Pkg 02](tutorial/en/packages/02-version-lockfile.md) |
-| Multi-platform / multi-toolchain precompiled packages | One package ships `win-x64-msvc143` / `linux-x64-gcc13-abi11` artifacts, auto-selected for the current toolchain | [`docs/en/package_authoring.md`](docs/en/package_authoring.md) · Tutorial [Interop 02](tutorial/en/interop/02-precompiled-packages.md) |
-| Third-party / private repos | `ezmk repo add <url>` wires in git-repo third-party sources | [`docs/en/repo.md`](docs/en/repo.md) · Tutorial [Pkg 03](tutorial/en/packages/03-third-party-repos.md) |
-| CMake interop | `project export cmake` to export / `project import --from cmake` to import (experimental) | [`docs/en/cli.md`](docs/en/cli.md) · Tutorial [Interop 01](tutorial/en/interop/01-import-cmake.md) |
-| compile_commands | `project cc` generates compile_commands.json for clangd/IDEs | [`docs/en/cli.md`](docs/en/cli.md) · Tutorial [Dev 02](tutorial/en/dev/02-utils.md) |
-| Workspace batch management (1.3.0+) | `ezmk-workspace.toml` declares a member set; `workspace build/test/watch/clean` (watch: 1.4.0-dev.5+) with topological ordering + parallelism; one-way acyclic member deps with automatic static-library artifact injection | [`docs/en/cli.md`](docs/en/cli.md) · Tutorial [Dev 05](tutorial/en/dev/05-workspace.md) |
+| Semantic version constraints | `[depends]` entries like `fmt@1.2.3` / `^1.0` / `~1.2` / `>=1.0` pin dependency versions precisely | [`docs/online/en/project_config.md`](docs/online/en/project_config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
+| `ezmk.lock.json` deterministic builds | Lock dependency versions and content hashes; `--locked` gives reproducible CI builds | [`docs/online/en/project_config.md`](docs/online/en/project_config.md) · Tutorial [Pkg 02](docs/tutorial/en/packages/02-version-lockfile.md) |
+| Multi-platform / multi-toolchain precompiled packages | One package ships `win-x64-msvc143` / `linux-x64-gcc13-abi11` artifacts, auto-selected for the current toolchain | [`docs/online/en/package_authoring.md`](docs/online/en/package_authoring.md) · Tutorial [Interop 02](docs/tutorial/en/interop/02-precompiled-packages.md) |
+| Third-party / private repos | `ezmk repo add <url>` wires in git-repo third-party sources | [`docs/online/en/repo.md`](docs/online/en/repo.md) · Tutorial [Pkg 03](docs/tutorial/en/packages/03-third-party-repos.md) |
+| CMake interop | `project export cmake` to export / `project import --from cmake` to import (experimental) | [`docs/online/en/cli.md`](docs/online/en/cli.md) · Tutorial [Interop 01](docs/tutorial/en/interop/01-import-cmake.md) |
+| compile_commands | `project cc` generates compile_commands.json for clangd/IDEs | [`docs/online/en/cli.md`](docs/online/en/cli.md) · Tutorial [Dev 02](docs/tutorial/en/dev/02-utils.md) |
+| Workspace batch management (1.3.0+) | `ezmk-workspace.toml` declares a member set; `workspace build/test/watch/clean` (watch: 1.4.0-dev.5+) with topological ordering + parallelism; one-way acyclic member deps with automatic static-library artifact injection | [`docs/online/en/cli.md`](docs/online/en/cli.md) · Tutorial [Dev 05](docs/tutorial/en/dev/05-workspace.md) |
 
 ## Documentation
 
 | Document | Topic |
 |----------|-------|
-| [Tutorial](tutorial/en/) | Hands-on, zero-to-productive guide |
-| [CLI Reference](docs/en/cli.md) | Full command & environment variable reference |
-| [Project Config](docs/en/project_config.md) | Complete `ezmk.toml` specification |
-| [User Config](docs/en/user_config.md) | User-level `config.toml` |
-| [Global Config](docs/en/global_config.md) | Global-level `config.toml` |
-| [Package Management](docs/en/pkg.md) | Package format and lifecycle |
-| [Repository System](docs/en/repo.md) | Git-based repo system |
-| [Lua Plugins](docs/en/utils.md) | Plugin tool system and API reference |
-| [FAQ / Troubleshooting](docs/en/faq.md) | Common questions and fixes |
-| [Technical Details](docs/en/technical.md) | Dependencies, build from source, compiler support |
-| [Glossary](docs/en/glossary.md) | Terminology reference |
-| [Non-Goals](docs/en/non-goals.md) | Features EazyMake deliberately won't design |
+| [Tutorial](docs/tutorial/en/) | Hands-on, zero-to-productive guide |
+| [CLI Reference](docs/online/en/cli.md) | Full command & environment variable reference |
+| [Project Config](docs/online/en/project_config.md) | Complete `ezmk.toml` specification |
+| [User Config](docs/online/en/user_config.md) | User-level `config.toml` |
+| [Global Config](docs/online/en/global_config.md) | Global-level `config.toml` |
+| [Package Management](docs/online/en/pkg.md) | Package format and lifecycle |
+| [Repository System](docs/online/en/repo.md) | Git-based repo system |
+| [Lua Plugins](docs/online/en/utils.md) | Plugin tool system and API reference |
+| [FAQ / Troubleshooting](docs/online/en/faq.md) | Common questions and fixes |
+| [Technical Details](docs/online/en/technical.md) | Dependencies, build from source, compiler support |
+| [Glossary](docs/online/en/glossary.md) | Terminology reference |
+| [Non-Goals](docs/online/en/non-goals.md) | Features EazyMake deliberately won't design |
 | [Changelog](CHANGES.md) | Version history |
 
 ## Related links
 
-- [Build from source & tests](docs/en/technical.md#building-eazymake)
-- [MSVC support](docs/en/technical.md#using-msvc)
-- [zsh completion](docs/en/technical.md#shell-completion-zsh)
+- [Build from source & tests](docs/online/en/technical.md#building-eazymake)
+- [MSVC support](docs/online/en/technical.md#using-msvc)
+- [zsh completion](docs/online/en/technical.md#shell-completion-zsh)
 - [Repository](https://github.com/3667808244/ezmk-repo) — official package repository
 - [Gitee mirror](https://gitee.com/egglzh/EazyMake) — main repo mirror (auto-synced from GitHub, for China access)

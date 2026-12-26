@@ -1,6 +1,6 @@
 # EazyMake 1.99.0-dev.2 执行计划
 
-> **状态：🚧 进行中（2026-12-26）** —— 1.99.0（2.0.0-preview）的第 2 个 dev 子版本：目录、命名与格式整理。详细设计见 [plans/1.99.x/1.99.0-dev.2.md](plans/1.99.x/1.99.0-dev.2.md)，总体设计见 [plans/1.99.x/1.99.0.md](plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](plans/1.99.x/README.md)。
+> **状态：🚧 进行中（2026-12-26）** —— 1.99.0（2.0.0-preview）的第 2 个 dev 子版本：目录、命名与格式整理。详细设计见 [plans/1.99.x/1.99.0-dev.2.md](docs/plans/1.99.x/1.99.0-dev.2.md)，总体设计见 [plans/1.99.x/1.99.0.md](docs/plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](docs/plans/1.99.x/README.md)。
 >
 > **基线**：dev.1 已收口（2026-12-26，最终提交 `cd1e27c`；本地全量 1282 用例 / 1276 通过 / 6 跳过，8819 断言全部通过；CI run 51911749283 全绿）。开工点 `origin/main` 与工作树一致。
 >
@@ -22,10 +22,10 @@
 ## 2 执行阶段
 
 ### 阶段一：目录整合（P0）
-- [ ] 建立新目录并移动 `docs/`、`man/`、`plans/`、`tutorial/` 到新路径（保留历史）
-- [ ] 移动资源目录到 `res/static-embed/` 与 `res/` 下各子目录（`ezmk-official-utils` 归入 `res/pkg/`）
-- [ ] 同步 build.sh、生成脚本、检查器、CI/发布配置、测试与文档链接；扫描确认无旧根路径引用残留
-- [ ] `bash build.sh`、`bash build.sh test` 通过，单独提交阶段一成果
+- [x] 建立新目录并移动 `docs/`、`man/`、`plans/`、`tutorial/` 到新路径（保留历史） ✅ 2026-12-26
+- [x] 移动资源目录到 `res/static-embed/` 与 `res/` 下各子目录（`ezmk-official-utils` 归入 `res/pkg/`） ✅ 2026-12-26
+- [x] 同步 build.sh、生成脚本、检查器、CI/发布配置、测试与文档链接；扫描确认无旧根路径引用残留 ✅ 2026-12-26
+- [x] `bash build.sh`、`bash build.sh test` 通过，单独提交阶段一成果 ✅ 2026-12-26
 
 ### 阶段二：文件与符号命名（P0）
 - [ ] 文件重命名：下划线→连字符（cpp/hpp 例外）、大写→小写（惯用/平台/工具约定例外）、目录名不改；更新全部引用并保留历史

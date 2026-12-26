@@ -4,11 +4,11 @@ check_i18n.py — i18n consistency check (1.1.0-pre.3, 3.2.4; 1.3.0-dev.4 varian
 
 The single source of truth for translatable strings is include/ezmk/i18n_keys.def
 (X-macro). Every key declared there MUST exist in both base locale files
-(locale/en.json, locale/zh.json) under the top-level "strings" object, and
+(res/locale/en.json, res/locale/zh.json) under the top-level "strings" object, and
 neither base file may contain keys that are not declared in the .def —
 otherwise the C++ side emits `{???}` / missing-key warnings at runtime.
 
-Locale VARIANT files (every other locale/<tag>.json, e.g. zh-TW.json) follow
+Locale VARIANT files (every other res/locale/<tag>.json, e.g. zh-TW.json) follow
 inheritance rules (1.3.0-dev.4):
   * keys ⊆ def keys is LEGAL — missing keys are inherited from the base
     language (variant files only list their differences);
@@ -54,7 +54,7 @@ def load_def_keys(root: Path):
 
 def load_locale(root: Path, lang: str):
     """Load a locale file, returning (data, keyset). Raises on malformed files."""
-    file = root / "locale" / f"{lang}.json"
+    file = root / "res" / "locale" / f"{lang}.json"
     if not file.is_file():
         raise FileNotFoundError(f"locale file not found: {file}")
 
@@ -119,7 +119,7 @@ def check_variant(root: Path, tag: str, def_keys: set):
             problems = True
             print(f"  [{tag}] meta.extends '{extends}' is not a base locale "
                   f"({BASE_LOCALES})")
-        elif not (root / "locale" / f"{extends}.json").is_file():
+        elif not (root / "res" / "locale" / f"{extends}.json").is_file():
             problems = True
             print(f"  [{tag}] meta.extends '{extends}' has no locale file")
     return problems
@@ -133,7 +133,7 @@ def main():
     root = Path(sys.argv[1]) if len(sys.argv) == 2 else Path(__file__).resolve().parent.parent
 
     def_keys = load_def_keys(root)
-    locale_dir = root / "locale"
+    locale_dir = root / "res" / "locale"
 
     # Base locales: full three-way consistency (existing rule).
     base_keys = {}
@@ -147,7 +147,7 @@ def main():
             problems = True
             continue
         base_keys[lang] = keys
-        print(f"locale/{lang}.json: {len(keys)} keys")
+        print(f"res/locale/{lang}.json: {len(keys)} keys")
         only_def = def_keys - keys
         only_locale = keys - def_keys
         if diff_report(lang, only_def, only_locale, lang):
@@ -160,7 +160,7 @@ def main():
         if p.name[:-5] not in BASE_LOCALES
     )
     for tag in variants:
-        print(f"locale/{tag}.json: variant (inherits {tag.split('-')[0]})")
+        print(f"res/locale/{tag}.json: variant (inherits {tag.split('-')[0]})")
         if check_variant(root, tag, def_keys):
             problems = True
 

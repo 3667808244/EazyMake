@@ -19,9 +19,9 @@ mkdir -p src/common/i18n src/example src/common/skills include/ezmk
 
 # Generate embedded locale data (compile-time JSON → C++ strings)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
+    python3 scripts/embed_locale.py res/locale/ > src/common/i18n/locale_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
+    python scripts/embed_locale.py res/locale/ > src/common/i18n/locale_data.cpp
 else
     echo "Warning: Python not found — locale data will be empty (English fallback only)" >&2
     # Must be inside ezmk::i18n namespace to match the declaration in i18n.cpp
@@ -37,11 +37,11 @@ extern const std::map<std::string, std::string> embedded_locales = {};
 CPPEOF
 fi
 
-# 0.9.6+: Generate embedded ASCII logo header from res/logo.txt
+# 0.9.6+: Generate embedded ASCII logo header from res/static-embed/logo.txt
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_logo.py res/logo.txt include/ezmk/logo.gen.h
+    python3 scripts/embed_logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
 elif command -v python &> /dev/null; then
-    python scripts/embed_logo.py res/logo.txt include/ezmk/logo.gen.h
+    python scripts/embed_logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
 else
     echo "Warning: Python not found — ASCII logo will be empty" >&2
     cat > include/ezmk/logo.gen.h << 'CPPEOF'
@@ -53,11 +53,11 @@ inline constexpr const char* EZMK_LOGO = "";
 CPPEOF
 fi
 
-# 1.2.3: Generate embedded example data (examples/ → C++ table for `ezmk example`)
+# 1.2.3: Generate embedded example data (res/examples/ → C++ table for `ezmk example`)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_examples.py examples/ > src/example/example_data.cpp
+    python3 scripts/embed_examples.py res/examples/ > src/example/example_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_examples.py examples/ > src/example/example_data.cpp
+    python scripts/embed_examples.py res/examples/ > src/example/example_data.cpp
 else
     echo "Warning: Python not found — example data will be empty" >&2
     cat > src/example/example_data.cpp << 'CPPEOF'
@@ -137,7 +137,7 @@ CXXFLAGS="${CXXFLAGS:--std=c++17 -O2 -Wall -Wextra -Wno-unused-function -Wno-typ
 # 1.5.0-dev.12 (A-17): the generators below rewrite these files on every run, so
 # their mtime must not participate in the staleness check — otherwise the
 # binaries were rebuilt on every invocation. Their real inputs are listed in the
-# loops instead (locale/, examples/, .agents/skills/, scripts/, res/).
+# loops instead (res/locale/, res/examples/, .agents/skills/, scripts/, res/static-embed/).
 is_generated_file() {
     case "$1" in
         src/common/i18n/locale_data.cpp|src/example/example_data.cpp|src/common/skills/skill_data.cpp|include/ezmk/version.hpp|include/ezmk/logo.gen.h)
@@ -161,8 +161,8 @@ build_ezmk_lua() {
     else
 for src in $LUA_RUNTIME_SRC include/ezmk/*.hpp include/*.hpp \
                    include/ezmk/*/*.hpp include/ezmk/*/*/*.hpp \
-                   locale/*.json examples/* .agents/skills/*/SKILL.md \
-                   scripts/*.py res/* build.sh; do
+                   res/locale/*.json res/examples/* .agents/skills/*/SKILL.md \
+                   scripts/*.py res/static-embed/* build.sh; do
             is_generated_file "$src" && continue
             if [ "$src" -nt "$lua_bin" ]; then
                 need_build=true
@@ -278,8 +278,8 @@ if $BUILD_TEST; then
             # Check if any real source/generator input is newer than the binary
 for src in $SRC include/ezmk/*.hpp include/*.hpp \
                        include/ezmk/*/*.hpp include/ezmk/*/*/*.hpp \
-                       locale/*.json examples/* .agents/skills/*/SKILL.md \
-                       scripts/*.py res/* build.sh; do
+                       res/locale/*.json res/examples/* .agents/skills/*/SKILL.md \
+                       scripts/*.py res/static-embed/* build.sh; do
                 is_generated_file "$src" && continue
                 if [ "$src" -nt "$EZMK_BIN" ]; then
                     NEED_EZMK_BUILD=true

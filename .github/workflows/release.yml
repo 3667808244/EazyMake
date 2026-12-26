@@ -53,7 +53,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/$name | Out-Null
           Copy-Item build/ezmk.exe dist/$name/
           Copy-Item build/ezmk-lua.exe dist/$name/
-          Copy-Item res/ezmk.zsh dist/$name/_ezmk
+          Copy-Item res/static-embed/ezmk.zsh dist/$name/_ezmk
           Compress-Archive -Path dist/$name/* -DestinationPath "dist/ezmk-windows-x64.zip"
           # Standalone ezmk.exe + ezmk.exe.sha256 (required by install.ps1):
           # install.ps1 downloads .../download/<tag>/ezmk.exe and verifies
@@ -101,8 +101,8 @@ jobs:
           mkdir -p "dist/${name}"
           cp build/ezmk "dist/${name}/"
           cp build/ezmk-lua "dist/${name}/"
-          cp res/ezmk.zsh "dist/${name}/_ezmk"
-          cp -r man "dist/${name}/"
+          cp res/static-embed/ezmk.zsh "dist/${name}/_ezmk"
+          cp -r docs/unix-man "dist/${name}/man"
           tar -czf "dist/ezmk-linux-x64.tar.gz" -C dist "${name}"
 
       - name: Upload Release Asset
@@ -137,8 +137,8 @@ jobs:
           mkdir -p "dist/${name}"
           cp build/ezmk "dist/${name}/"
           cp build/ezmk-lua "dist/${name}/"
-          cp res/ezmk.zsh "dist/${name}/_ezmk"
-          cp -r man "dist/${name}/"
+          cp res/static-embed/ezmk.zsh "dist/${name}/_ezmk"
+          cp -r docs/unix-man "dist/${name}/man"
           tar -czf "dist/ezmk-macos-x64.tar.gz" -C dist "${name}"
 
       - name: Upload Release Asset
@@ -167,8 +167,8 @@ jobs:
           mkdir -p "dist/${name}"
           cp build/ezmk "dist/${name}/"
           cp build/ezmk-lua "dist/${name}/"
-          cp res/ezmk.zsh "dist/${name}/_ezmk"
-          cp -r man "dist/${name}/"
+          cp res/static-embed/ezmk.zsh "dist/${name}/_ezmk"
+          cp -r docs/unix-man "dist/${name}/man"
           tar -czf "dist/ezmk-macos-arm64.tar.gz" -C dist "${name}"
 
       - name: Upload Release Asset

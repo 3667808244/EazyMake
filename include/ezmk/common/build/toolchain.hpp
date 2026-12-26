@@ -55,7 +55,7 @@ std::string compiler_tag(const Toolchain& tc);
 // C++ spelling). The C side of the same compiler generation caps at C17
 // (gcc >= 8 / clang >= 5) or C11 (older / unknown). Unknown versions →
 // conservative floor "CPP11". Segmentation sources are documented at the
-// implementation; see plans/1.4.x/1.4.0-dev.2.md §3.1. Pure — no subprocess.
+// implementation; see docs/plans/1.4.x/1.4.0-dev.2.md §3.1. Pure — no subprocess.
 std::string max_supported_std(CompilerFamily family, const std::string& version);
 
 // 1.4.0-pre.1: Highest -std=c standard this toolchain's C compiler supports,

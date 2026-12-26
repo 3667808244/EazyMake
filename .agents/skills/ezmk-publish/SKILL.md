@@ -5,13 +5,13 @@ description: How to publish EazyMake releases to winget and Homebrew — manifes
 
 # EazyMake 分发：winget + Homebrew + pacman
 
-EazyMake 的三个第三方分发渠道，统一在仓库 `publish/` 下管理（`publish/winget/`、`publish/homebrew/`、`publish/arch/`）：
+EazyMake 的三个第三方分发渠道，统一在仓库 `res/publish/` 下管理（`res/publish/winget/`、`res/publish/homebrew/`、`res/publish/arch/`）：
 
 | 渠道 | 目标平台 | 消费的 Release 资产 | 交付物 |
 |------|---------|--------------------|--------|
 | **winget** | Windows x64 | `ezmk-windows-x64.zip`（含 `ezmk.exe`） | 3 个 split manifest 提交到 `microsoft/winget-pkgs` |
 | **Homebrew** | macOS arm64 / Linux x64 | `ezmk-macos-arm64.tar.gz`、`ezmk-linux-x64.tar.gz` | `Formula/ezmk.rb` 更新到 tap 仓库 |
-| **pacman** | Arch Linux / MSYS2 x86_64 | 无（源码构建，从 git tag 拉源码） | `publish/arch/PKGBUILD`（自取 + `makepkg -si`；AUR 延后） |
+| **pacman** | Arch Linux / MSYS2 x86_64 | 无（源码构建，从 git tag 拉源码） | `res/publish/arch/PKGBUILD`（自取 + `makepkg -si`；AUR 延后） |
 
 **先决条件**：winget/Homebrew 需要 GitHub Release 已发布（`gh release create vX.Y.Z` 触发 `release.yml` 构建 win/linux/macOS 产物并上传）；pacman 只需 `vX.Y.Z` tag 已推送（源码 tarball URL 立即可用）。
 
@@ -34,7 +34,7 @@ gh api repos/3667808244/EazyMake/releases/tags/v1.1.3 \
 
 ### 1.1 Manifest 结构：必须拆成 3 个文件
 
-提交给 `microsoft/winget-pkgs` 的是 **split manifest**，仓库里 `publish/winget/e/ezmk/1.1.3.yaml`（单文件 `defaultManifest`）只作参考，**不是**提交格式。winget-pkgs 的目录结构：
+提交给 `microsoft/winget-pkgs` 的是 **split manifest**，仓库里 `res/publish/winget/e/ezmk/1.1.3.yaml`（单文件 `defaultManifest`）只作参考，**不是**提交格式。winget-pkgs 的目录结构：
 
 ```
 manifests/<publisher首字母小写>/<Publisher>/<Package>/<version>/
@@ -166,7 +166,7 @@ PR 打开后 bot 会留言要求签微软 CLA，并打上 `Needs-CLA` 标签。*
 
 ### 2.1 tap 仓库是独立的
 
-tap 在 **`3667808244/homebrew-eazymake`**（独立 git 仓库），公式路径 `Formula/ezmk.rb`。EazyMake 仓库里也有一份副本 `publish/homebrew/ezmk.rb`——**两份必须保持同步**。🕳️ 坑：线上 tap 已更新后，本地副本容易悄悄过期（v1.1.3 时就差一版），如果哪天从本地重新生成 tap 会把已修好的公式回退掉。更新时两处都改。
+tap 在 **`3667808244/homebrew-eazymake`**（独立 git 仓库），公式路径 `Formula/ezmk.rb`。EazyMake 仓库里也有一份副本 `res/publish/homebrew/ezmk.rb`——**两份必须保持同步**。🕳️ 坑：线上 tap 已更新后，本地副本容易悄悄过期（v1.1.3 时就差一版），如果哪天从本地重新生成 tap 会把已修好的公式回退掉。更新时两处都改。
 
 ### 2.2 公式解剖（v1.1.3）
 
@@ -212,7 +212,7 @@ end
 - **`on_macos` 只有 arm64**：Intel x64 默认没有 Release 资产——`release.yml` 的 `macos-x64` job 用 `if: vars.ENABLE_MACOS_X64 == 'true'` 默认跳过（`macos-13` runner 在 GitHub free tier 长期不分配，常驻会让整个 Release run 长期 `queued`）；需要出 Intel 包时把仓库变量 `ENABLE_MACOS_X64` 设为 `true`。未开启时 Intel Mac 会得到 brew 的 "unsupported" 错误，不要给公式加 x64 分支。
 - **必须 `chdir dir`**：`release.yml` 打包的 tarball 根目录是平台 triple 名，不 chdir 会装不到 `ezmk`。
 - **sha256 用真实 digest**（见 §0），空字符串 = 公式不可用。
-- **资产内含 `man/`（1.4.3+）**：Linux / macOS tarball 打包时 `cp -r man`（Windows zip 不含），formula 必须写 `man1.install "man/ezmk.1"` + `man5.install "man/ezmk.toml.5"`（在 `chdir dir` 之内），否则 `brew install` 后 `man ezmk` 为空。**资产内容变化 → 每次发布都要按 §0 重取 digest 回填**。
+- **资产内含 `man/`（1.4.3+）**：Linux / macOS tarball 打包时 `cp -r docs/unix-man "dist/${name}/man"`（Windows zip 不含），formula 必须写 `man1.install "man/ezmk.1"` + `man5.install "man/ezmk.toml.5"`（在 `chdir dir` 之内），否则 `brew install` 后 `man ezmk` 为空。**资产内容变化 → 每次发布都要按 §0 重取 digest 回填**。
 - **版本号手工同步**：`version "1.1.3"` 随 Release 更新。
 - 安装测试：`brew tap 3667808244/eazymake && brew install ezmk`。
 - 验证：`brew install` 前可用 `gh api .../releases/tags/<tag>` 的 `.assets[].digest` 交叉核对公式里的 sha256。
@@ -226,9 +226,9 @@ end
 
 ## 3. Pacman（Arch Linux / MSYS2）
 
-> 1.2.0 起新增的第三个分发渠道（`publish/arch/PKGBUILD`）。形态为**自取 PKGBUILD + `makepkg -si`**（用户从仓库拉 PKGBUILD 本地构建安装）；**不提交 AUR**——AUR 新账户注册尚未开放，账户开通后补（届时本 skill 补 AUR 章节）。
+> 1.2.0 起新增的第三个分发渠道（`res/publish/arch/PKGBUILD`）。形态为**自取 PKGBUILD + `makepkg -si`**（用户从仓库拉 PKGBUILD 本地构建安装）；**不提交 AUR**——AUR 新账户注册尚未开放，账户开通后补（届时本 skill 补 AUR 章节）。
 
-### 3.1 PKGBUILD 结构（`publish/arch/PKGBUILD`）
+### 3.1 PKGBUILD 结构（`res/publish/arch/PKGBUILD`）
 
 ```bash
 pkgname=eazymake
@@ -244,7 +244,7 @@ sha256sums=('beeaade01036217cc0e6f26e7feca32394b54b4f54903b0d9692312a9f0560e0') 
 - **package() 双变体**：Linux 产出 `build/ezmk`；Windows/MSYS2 产出 `build/ezmk.exe`（`if [ -f build/ezmk.exe ]` 分支），保证 MSYS2 渠道可用。
 - **`ezmk-lua` 一并安装**：dev.8 的 CMake 导出钩子独立运行时，保证 pacman 渠道下导出钩子可用。
 - **`_ezmk` 补全**：安装到 `zsh/site-functions/_ezmk`，与 Homebrew 的 `zsh_completion.install "_ezmk"` 对齐。
-- **手册页（1.4.3+）**：`package()` 各变体均加 `install -Dm644 man/ezmk.1 "$pkgdir/usr/share/man/man1/ezmk.1"` 与 `install -Dm644 man/ezmk.toml.5 "$pkgdir/usr/share/man/man5/ezmk.toml.5"`（放在 `if [ -f build/ezmk.exe ]` 之外，Linux 与 MSYS2 两分支共用）；验证时核对 `usr/share/man/man{1,5}/` 落位。
+- **手册页（1.4.3+）**：`package()` 各变体均加 `install -Dm644 docs/unix-man/ezmk.1 "$pkgdir/usr/share/man/man1/ezmk.1"` 与 `install -Dm644 docs/unix-man/ezmk.toml.5 "$pkgdir/usr/share/man/man5/ezmk.toml.5"`（放在 `if [ -f build/ezmk.exe ]` 之外，Linux 与 MSYS2 两分支共用）；验证时核对 `usr/share/man/man{1,5}/` 落位。
 
 ### 3.2 验证流程（无需 AUR 账户）
 
@@ -254,7 +254,7 @@ sha256sums=('beeaade01036217cc0e6f26e7feca32394b54b4f54903b0d9692312a9f0560e0') 
 
 ### 3.3 用户安装
 
-- **Arch Linux**：`curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/publish/arch/PKGBUILD -o PKGBUILD && makepkg -si`（需 `base-devel`）
+- **Arch Linux**：`curl -fsSL https://raw.githubusercontent.com/3667808244/EazyMake/main/res/publish/arch/PKGBUILD -o PKGBUILD && makepkg -si`（需 `base-devel`）
 - **MSYS2**：MINGW64 环境 `makepkg -si`（若提示缺 `gcc`/`python`，加 `--nodeps` 跳过——MINGW 工具链已就绪；亦可 `makepkg-mingw -si`）
 - **AUR**：账户开通后提交为 AUR 包（`pkgbase=eazymake`），验证流程与 §3.2 一致。
 
@@ -276,7 +276,7 @@ sha256sums=('beeaade01036217cc0e6f26e7feca32394b54b4f54903b0d9692312a9f0560e0') 
 | 2 | 用单文件 `defaultManifest` 提交 | winget-pkgs 拒绝 | 拆成 version/installer/defaultLocale 三文件 |
 | 3 | sha256 手填/留空 | winget CI 校验失败 / brew 安装失败 | 从 `gh api releases` 的 `assets[].digest` 抄 |
 | 4 | tarball 不 `chdir` 就 install | brew 找不到二进制 | 按 URL 文件名取平台 triple 目录再 chdir |
-| 5 | 本地 `publish/homebrew/ezmk.rb` 与线上 tap 不同步 | 日后回退线上公式 | 双处同步更新 |
+| 5 | 本地 `res/publish/homebrew/ezmk.rb` 与线上 tap 不同步 | 日后回退线上公式 | 双处同步更新 |
 | 6 | 提交时漏签 CLA | PR 卡在 `Needs-CLA` | PR 上回 `@microsoft-github-policy-service agree` |
 | 7 | 以为 CI 全绿就完事 | 不知道还要等版主 | CI 绿后还有版主人工批准（几小时~几天） |
 | 8 | 查 check-runs 用 merge commit | 拿不到数据 | 用 PR 的 **head SHA**（`headRefOid`） |
@@ -288,9 +288,9 @@ sha256sums=('beeaade01036217cc0e6f26e7feca32394b54b4f54903b0d9692312a9f0560e0') 
 
 ## 5. 相关文件
 
-- winget 提交记录：`publish/winget/e/ezmk/1.1.3.yaml`（单文件参考格式）
+- winget 提交记录：`res/publish/winget/e/ezmk/1.1.3.yaml`（单文件参考格式）
 - winget-pkgs PR：`microsoft/winget-pkgs#416835`（v1.1.3，含 CI 全绿标签）
-- homebrew 公式：`publish/homebrew/ezmk.rb`（本地副本，需与 tap 同步）
-- pacman PKGBUILD：`publish/arch/PKGBUILD`（源码构建；AUR 延后）
+- homebrew 公式：`res/publish/homebrew/ezmk.rb`（本地副本，需与 tap 同步）
+- pacman PKGBUILD：`res/publish/arch/PKGBUILD`（源码构建；AUR 延后）
 - Release 资产哈希来源：`gh api repos/3667808244/EazyMake/releases/tags/<tag>`
-- 发布流程/跟进项：`plans/1.1.x/1.1.0.md`（发布流水线章节）、`plans/1.2.x/1.2.0-pre.1.md`（pacman 渠道）、记忆 `eazymake-110-release`
+- 发布流程/跟进项：`docs/plans/1.1.x/1.1.0.md`（发布流水线章节）、`docs/plans/1.2.x/1.2.0-pre.1.md`（pacman 渠道）、记忆 `eazymake-110-release`

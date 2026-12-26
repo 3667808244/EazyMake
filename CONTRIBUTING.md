@@ -51,22 +51,22 @@ EazyMake maintains bilingual documentation: **Chinese (zh)** and **English (en)*
 
 | Path | Language | Role |
 |------|----------|------|
-| `docs/en/` | English | Authoritative reference for English-speaking users |
-| `docs/zh/` | Chinese | Authoritative language (source of truth) for maintainers |
-| `tutorial/en/` | English | Hands-on getting-started guide |
-| `tutorial/zh/` | Chinese | Hands-on getting-started guide |
-| `plans/` | Chinese | Internal version plans (not translated) |
+| `docs/online/en/` | English | Authoritative reference for English-speaking users |
+| `docs/online/zh/` | Chinese | Authoritative language (source of truth) for maintainers |
+| `docs/tutorial/en/` | English | Hands-on getting-started guide |
+| `docs/tutorial/zh/` | Chinese | Hands-on getting-started guide |
+| `docs/plans/` | Chinese | Internal version plans (not translated) |
 
 ### Writing and updating documentation
 
-1. **New or updated content → write in Chinese first** (`docs/zh/` or `tutorial/zh/`).
+1. **New or updated content → write in Chinese first** (`docs/online/zh/` or `docs/tutorial/zh/`).
    Chinese is the source of truth because the core maintainers work in Chinese.
 
-2. **Then translate to English** (`docs/en/` or `tutorial/en/`) — either in the same PR
+2. **Then translate to English** (`docs/online/en/` or `docs/tutorial/en/`) — either in the same PR
    or a follow-up PR shortly after.
 
-3. **Keep file lists identical** — `docs/en/` and `docs/zh/` must contain exactly the
-   same set of `.md` files. Same for `tutorial/en/` and `tutorial/zh/`. Run the sync
+3. **Keep file lists identical** — `docs/online/en/` and `docs/online/zh/` must contain exactly the
+   same set of `.md` files. Same for `docs/tutorial/en/` and `docs/tutorial/zh/`. Run the sync
    check script to verify:
    ```bash
    bash scripts/check_docs_sync.sh     # Linux/macOS/MSYS2
@@ -77,8 +77,8 @@ EazyMake maintains bilingual documentation: **Chinese (zh)** and **English (en)*
    so treat the script as a local pre-flight. It compares filename sets only —
    content quality is still reviewed by hand.
 
-4. **Terminology** — consult [`docs/en/glossary.md`](docs/en/glossary.md) (English) or
-   [`docs/zh/glossary.md`](docs/zh/glossary.md) (Chinese) for standardized translations
+4. **Terminology** — consult [`docs/online/en/glossary.md`](docs/online/en/glossary.md) (English) or
+   [`docs/online/zh/glossary.md`](docs/online/zh/glossary.md) (Chinese) for standardized translations
    of technical terms.
 
 5. **Code examples** — when command output is shown, use the appropriate locale:
@@ -87,9 +87,9 @@ EazyMake maintains bilingual documentation: **Chinese (zh)** and **English (en)*
 
 ### Man pages
 
-`man/` holds the hand-written roff manual pages (`ezmk.1`, `ezmk-lua.1`,
+`docs/unix-man/` holds the hand-written roff manual pages (`ezmk.1`, `ezmk-lua.1`,
 `ezmk.toml.5`, `ezmk-workspace.toml.5`); they are a concise offline reference,
-while `docs/` stays the full specification. Two rules:
+while `docs/online/` stays the full specification. Two rules:
 
 - **Never let them drift**: after touching the CLI option specs (`src/common/cli/cli.cpp`), the
   configuration parser (`src/config/config.cpp`), or the man pages themselves, run
@@ -102,12 +102,12 @@ while `docs/` stays the full specification. Two rules:
   extractor stop matching, so the gate cannot silently pass.
 - **Render before committing**: the script above cannot see layout, so also run
   ```bash
-  groff -man -Tutf8 -z -ww man/*.1 man/*.5   # zero warnings
-  MANPAGER=cat man -l man/ezmk.1             # eyeball the layout
+  groff -man -Tutf8 -z -ww docs/unix-man/*.1 docs/unix-man/*.5   # zero warnings
+  MANPAGER=cat man -l docs/unix-man/ezmk.1             # eyeball the layout
   ```
   On MSYS2 install the tooling once with `pacman -S --needed groff man-db`. When
   editing, remember the roff traps documented in
-  [`plans/1.4.x/1.4.3.md`](plans/1.4.x/1.4.3.md) §3.10: escape `\-`, write `\(ha` and
+  [`docs/plans/1.4.x/1.4.3.md`](docs/plans/1.4.x/1.4.3.md) §3.10: escape `\-`, write `\(ha` and
   `\(ti` for literal `^`/`~`, use `\e` for a backslash inside macro arguments, `\(dq`
   for a literal double quote, and keep the files LF-only.
 - **The release commit dates the pages**: `.TH` carries the release date (e.g.
@@ -129,9 +129,9 @@ while `docs/` stays the full specification. Two rules:
 
 | Content | Reason |
 |---------|--------|
-| `plans/*.md` | Internal version plans — maintainer communication in Chinese |
+| `docs/plans/*.md` | Internal version plans — maintainer communication in Chinese |
 | Source code comments | Already primarily in English; occasional Chinese is fine |
-| `locale/en.json` / `locale/zh.json` | Part of the i18n system, managed separately |
+| `res/locale/en.json` / `res/locale/zh.json` | Part of the i18n system, managed separately |
 | `CHANGES.md` | Version changelog (Chinese) |
 
 ## Code style
@@ -139,7 +139,7 @@ while `docs/` stays the full specification. Two rules:
 - C++17 with GCC/Clang/MSVC compatibility.
 - Match the surrounding code's style (indentation, naming, comment density).
 - Use the existing `I18nKey` enum for any new user-visible strings — add keys to
-  `include/ezmk/i18n_keys.def` and strings to both `locale/en.json` and `locale/zh.json`.
+  `include/ezmk/i18n_keys.def` and strings to both `res/locale/en.json` and `res/locale/zh.json`.
 
 ### .clang-format
 
@@ -170,11 +170,11 @@ Before submitting a pull request, please verify:
 
 - [ ] Code compiles with `bash build.sh` (MSYS2 or Linux)
 - [ ] All tests pass with `bash build.sh test`
-- [ ] New user-visible strings are added to `include/ezmk/i18n_keys.def` and both `locale/en.json` and `locale/zh.json`
-- [ ] Documentation is updated in both `docs/en/` and `docs/zh/` (if applicable)
+- [ ] New user-visible strings are added to `include/ezmk/i18n_keys.def` and both `res/locale/en.json` and `res/locale/zh.json`
+- [ ] Documentation is updated in both `docs/online/en/` and `docs/online/zh/` (if applicable)
 - [ ] Consider running `clang-format --dry-run` on modified files to verify style consistency
-- [ ] If the CLI, the configuration parser or `man/` changed: `python scripts/check_man_sync.py` passes and `groff -man -Tutf8 -z -ww man/*` reports no warnings
-- [ ] `docs/` and `tutorial/` have identical `en`/`zh` file sets (`bash scripts/check_docs_sync.sh`; CI also enforces this)
+- [ ] If the CLI, the configuration parser or `docs/unix-man/` changed: `python scripts/check_man_sync.py` passes and `groff -man -Tutf8 -z -ww docs/unix-man/*` reports no warnings
+- [ ] `docs/online/` and `docs/tutorial/` have identical `en`/`zh` file sets (`bash scripts/check_docs_sync.sh`; CI also enforces this)
 - [ ] New features include test coverage in `test/`
 
 ## Reporting issues

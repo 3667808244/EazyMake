@@ -17,8 +17,8 @@ Run `bash build.sh test` to run the Catch2 test suite (~1128 cases; skips tests 
 | `src/` | Core implementation |
 | `include/ezmk/` | Public headers |
 | `test/` | Unit tests (Catch2, `test_<module>.cpp`) |
-| `docs/en/` + `docs/zh/` | User documentation (bilingual) |
-| `plans/` | Version planning |
-| `locale/` | Translation files (en.json + zh.json) |
+| `docs/online/en/` + `docs/online/zh/` | User documentation (bilingual) |
+| `docs/plans/` | Version planning |
+| `res/locale/` | Translation files (en.json + zh.json) |
 | `scripts/` | Build helper scripts |
 | `.agents/skills/` | AI agent skills (domain-specific guides) |

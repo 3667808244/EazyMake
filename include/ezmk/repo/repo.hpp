@@ -38,7 +38,7 @@ fs::path legacy_repo_list_path(ezmk::common::cli::Scope scope);
 
 // Deprecated alias of `legacy_repo_list_path` (the historical name). Kept so the
 // 1.4.5 format change stays API-additive; removed in 2.0.0
-// (see plans/2.0.x/REMOVALS.md R-04).
+// (see docs/plans/2.0.x/removals.md R-04).
 fs::path list_toml_path(ezmk::common::cli::Scope scope);
 
 // Get the cache directory for a repo of a given scope + name.

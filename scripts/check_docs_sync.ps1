@@ -1,4 +1,4 @@
-# check_docs_sync.ps1 — Verify docs/ and tutorial/ en↔zh file correspondence
+# check_docs_sync.ps1 — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
 # Exit 1 if any mismatch is found.
 
 $ErrorActionPreference = "Stop"
@@ -44,8 +44,8 @@ Write-Host "=== EazyMake docs sync check ==="
 Write-Host ""
 
 Push-Location (Split-Path -Parent (Split-Path -Parent $PSCommandPath))
-Check-Dir "docs"
-Check-Dir "tutorial"
+Check-Dir "docs/online"
+Check-Dir "docs/tutorial"
 Pop-Location
 
 Write-Host ""
