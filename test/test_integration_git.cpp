@@ -8,7 +8,7 @@
 #include "catch2.hpp"
 #include "test_helpers.hpp"
 #include "test_integration_helpers.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 using namespace ezi;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 namespace {
 

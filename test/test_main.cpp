@@ -2,7 +2,7 @@
 // This is the ONLY file that includes catch2.hpp without
 // CATCH_AMALGAMATED_CUSTOM_MAIN — it provides the implementation.
 #include "catch2.hpp"
-#include "ezmk/i18n.hpp"
+#include "ezmk/common/i18n/i18n.hpp"
 
 namespace {
     // 1.4.12: initialize i18n when the TEST RUN starts, not in a static
@@ -12,7 +12,7 @@ namespace {
     struct I18nBootstrap : Catch::EventListenerBase {
         using EventListenerBase::EventListenerBase;
         void testRunStarting(Catch::TestRunInfo const&) override {
-            ezmk::i18n::init("en");
+            ezmk::common::i18n::init("en");
         }
     };
 }

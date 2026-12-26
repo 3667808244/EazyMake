@@ -1,5 +1,5 @@
-#include "ezmk/toolchain.hpp"
-#include "ezmk/util.hpp"   // platform macros (EZMK_WIN / EZMK_MACOS / EZMK_LINUX)
+#include "ezmk/common/build/toolchain.hpp"
+#include "ezmk/common/util.hpp"   // platform macros (EZMK_WIN / EZMK_MACOS / EZMK_LINUX)
 #include "catch2.hpp"
 #include <string>
 #include <vector>
@@ -9,7 +9,7 @@
 #include <fstream>
 #endif
 
-namespace tc = ezmk::toolchain;
+namespace tc = ezmk::common::build;
 namespace fs = std::filesystem;
 
 // ===================================================================
@@ -774,7 +774,7 @@ TEST_CASE("load_msvc_env decodes OEM code page output to UTF-8 (1.5.4)",
     auto it = env.find("EZMK_OEM_PROBE");
     INFO("probe missing from fake vcvars env");
     REQUIRE(it != env.end());
-    REQUIRE(it->second == ezmk::util::wide_to_utf8(probe));
+    REQUIRE(it->second == ezmk::common::wide_to_utf8(probe));
 }
 #endif
 

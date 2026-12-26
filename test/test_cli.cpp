@@ -1,10 +1,10 @@
 // Unit tests for cli.cpp (argument parsing)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/i18n.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/common/i18n/i18n.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <cstring>
 #include <filesystem>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-using namespace ezmk::cli;
+using namespace ezmk::common::cli;
 
 // ===================================================================
 // Helper: build argv from strings
@@ -38,7 +38,7 @@ struct TestArgs {
     int argc() const { return static_cast<int>(argv.size()); }
     char** argv_data() { return argv.data(); }
 
-    CliArgs parse() { return ezmk::cli::parse(argc(), argv_data()); }
+    CliArgs parse() { return ezmk::common::cli::parse(argc(), argv_data()); }
 };
 
 // ===================================================================
@@ -50,7 +50,7 @@ TEST_CASE("cli parse: no arguments → Help", "[cli]") {
     // We need to mock argc < 2
     const char* av0 = "ezmk";
     char* av[] = { const_cast<char*>(av0) };
-    auto args = ezmk::cli::parse(1, av);
+    auto args = ezmk::common::cli::parse(1, av);
     REQUIRE(args.cmd == Command::Help);
 }
 
@@ -182,9 +182,9 @@ TEST_CASE("cli parse: project clean", "[cli]") {
 // 1.2.0-dev.11: project clean previously swallowed unknown options/positionals.
 TEST_CASE("cli parse: project clean rejects unknown options and positionals", "[cli][1.2.0-dev.11]") {
     REQUIRE_THROWS_AS(TestArgs({"project", "clean", "--bogus"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(TestArgs({"project", "clean", "extra"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -197,10 +197,10 @@ TEST_CASE("cli parse: clean -w accepts workspace flags and rejects extra args (1
     // --stop-on-error is parsed, then rejected with the clean-specific error.
     REQUIRE_THROWS_AS(
         TestArgs({"project", "clean", "-w", "--stop-on-error"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     // Extra positional after `clean -w` is a usage error.
     REQUIRE_THROWS_AS(TestArgs({"project", "clean", "-w", "x"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     // -v / -j parse fine (workspace clean accepts them; -v is ignored).
     auto args = TestArgs({"project", "clean", "-w", "-v"}).parse();
     REQUIRE(args.cmd == Command::WorkspaceClean);
@@ -209,9 +209,9 @@ TEST_CASE("cli parse: clean -w accepts workspace flags and rejects extra args (1
     REQUIRE(args_j.workspace_opts->jobs == 2);
     // Without -w, workspace-only flags are rejected as such.
     REQUIRE_THROWS_AS(TestArgs({"project", "clean", "--stop-on-error"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(TestArgs({"project", "clean", "-j", "2"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     // Plain clean still works.
     REQUIRE(TestArgs({"project", "clean"}).parse().cmd == Command::ProjectClean);
 }
@@ -219,13 +219,13 @@ TEST_CASE("cli parse: clean -w accepts workspace flags and rejects extra args (1
 // F-14: trailing positionals on install/pack/test are a usage error.
 TEST_CASE("cli parse: install/pack/test reject trailing positionals (1.4.2 F-14)", "[cli][1.4.2]") {
     REQUIRE_THROWS_AS(TestArgs({"project", "install", "extra"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(TestArgs({"project", "pack", "extra"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(TestArgs({"project", "test", "extra"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(TestArgs({"project", "test", "--filter", "x", "extra"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     // Flag-only forms keep working.
     REQUIRE(TestArgs({"project", "install", "--dry-run"}).parse().cmd ==
             Command::ProjectInstall);
@@ -247,7 +247,7 @@ TEST_CASE("cli parse: example option/positional handling (1.4.2 F-16)", "[cli][1
     REQUIRE(TestArgs({"example", "list"}).parse().example_opts->list);
     // `list` with garbage → usage error.
     REQUIRE_THROWS_AS(TestArgs({"example", "list", "garbage"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 
     // -h / --help.
     REQUIRE(TestArgs({"example", "--help"}).parse().example_opts->help);
@@ -266,7 +266,7 @@ TEST_CASE("cli parse: example option/positional handling (1.4.2 F-16)", "[cli][1
 
     // Two names → usage error.
     REQUIRE_THROWS_AS(TestArgs({"example", "hello", "world"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 // F-29: `pkg update -y/--yes` must reach the install flow (it used to hardcode
@@ -322,19 +322,19 @@ TEST_CASE("cli parse: pkg install --sha256", "[cli]") {
 TEST_CASE("cli parse: pkg install rejects malformed --sha256", "[cli][1.2.0-dev.11]") {
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "install", "./foo.zip", "--sha256", "abc123"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "install", "./foo.zip",
                   "--sha256", std::string(64, 'g')}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: pkg install rejects --locked + --no-lock together", "[cli][1.2.0-dev.11]") {
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "install", "foo.zip", "--locked", "--no-lock"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -549,7 +549,7 @@ TEST_CASE("cli parse: utils with no subcommand throws", "[cli]") {
     // "ezmk utils" without a subcommand should throw (requires a util name)
     REQUIRE_THROWS_AS(
         TestArgs({"utils"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -564,7 +564,7 @@ TEST_CASE("cli parse: unknown command group throws", "[cli][1.4.11]") {
     char arg1[] = "unknown_group";
     char arg2[] = "sub";
     char* av[] = { arg0, arg1, arg2 };
-    REQUIRE_THROWS_AS(ezmk::cli::parse(3, av), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(ezmk::common::cli::parse(3, av), ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -642,16 +642,16 @@ TEST_CASE("cli parse: 1.5.6 help topics and group help forms", "[cli][1.5.6]") {
     CHECK(with_global.help_topic == HelpTopic::Project);
 
     // Other help tails are usage errors, not a silent root help.
-    REQUIRE_THROWS_AS(TestArgs({"help", "build"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"help", "--nope"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"help", "--all", "extra"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"project", "help", "extra"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"help", "build"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"help", "--nope"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"help", "--all", "extra"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"project", "help", "extra"}).parse(), ezmk::defines::fatal_error);
     // A subcommand-level --help was not added in this version.
-    REQUIRE_THROWS_AS(TestArgs({"project", "build", "--help"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"project", "build", "--help"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("print_usage: 1.5.6 root help is short and keeps global options", "[cli][1.5.6]") {
-    ezmk::i18n::init("en");
+    ezmk::common::i18n::init("en");
     const std::string text = capture_help_text(HelpTopic::Default);
     CHECK(text.find("Common commands:") != std::string::npos);
     CHECK(text.find("Global commands:") != std::string::npos);
@@ -679,19 +679,19 @@ TEST_CASE("print_usage: 1.5.6 root help is short and keeps global options", "[cl
     CHECK(text.find("Daily build:") == std::string::npos);
     CHECK(text.find("truecolor") == std::string::npos);
 
-    ezmk::i18n::init("zh");
+    ezmk::common::i18n::init("zh");
     const std::string zh = capture_help_text(HelpTopic::Default);
     CHECK(zh.find("常用命令:") != std::string::npos);
     CHECK(zh.find("ezmk project help") != std::string::npos);
     CHECK(zh.find("全局选项:") != std::string::npos);
-    ezmk::i18n::init("zh-TW");
+    ezmk::common::i18n::init("zh-TW");
     const std::string tw = capture_help_text(HelpTopic::Default);
     CHECK(tw.find("常用指令:") != std::string::npos);
-    ezmk::i18n::init("en");
+    ezmk::common::i18n::init("en");
 }
 
 TEST_CASE("print_group_usage: 1.5.6 every group lists all its commands", "[cli][1.5.6]") {
-    ezmk::i18n::init("en");
+    ezmk::common::i18n::init("en");
     struct GroupPage { HelpTopic topic; const char* name; std::vector<const char*> cmds; };
     const GroupPage pages[] = {
         {HelpTopic::Project, "project", {"new", "build", "run", "clean", "install", "pack", "watch", "test", "cc", "export", "import"}},
@@ -727,7 +727,7 @@ TEST_CASE("print_group_usage: 1.5.6 every group lists all its commands", "[cli][
 }
 
 TEST_CASE("print_usage_all: 1.5.6 complete reference retains the old help", "[cli][1.5.6]") {
-    ezmk::i18n::init("en");
+    ezmk::common::i18n::init("en");
     const std::string text = capture_help_text(HelpTopic::All);
     for (const char* s : {"project new", "project export", "project import", "pkg update",
                           "repo info", "workspace scan", "config reset", "example",
@@ -739,13 +739,13 @@ TEST_CASE("print_usage_all: 1.5.6 complete reference retains the old help", "[cl
 }
 
 TEST_CASE("print_group_usage: 1.5.6 localized group pages", "[cli][1.5.6]") {
-    ezmk::i18n::init("zh");
+    ezmk::common::i18n::init("zh");
     CHECK(capture_help_text(HelpTopic::Project).find("项目与构建命令") != std::string::npos);
     CHECK(capture_help_text(HelpTopic::Pkg).find("包管理") != std::string::npos);
-    ezmk::i18n::init("zh-TW");
+    ezmk::common::i18n::init("zh-TW");
     CHECK(capture_help_text(HelpTopic::Workspace).find("工作區管理") != std::string::npos);
     CHECK(capture_help_text(HelpTopic::Config).find("使用者與全域設定") != std::string::npos);
-    ezmk::i18n::init("en");
+    ezmk::common::i18n::init("en");
 }
 
 // ===================================================================
@@ -753,45 +753,45 @@ TEST_CASE("print_group_usage: 1.5.6 localized group pages", "[cli][1.5.6]") {
 // ===================================================================
 
 TEST_CASE("cli parse: project new with --type missing value should throw", "[cli]") {
-    // --type requires a value; if missing, fatal() throws fatal_error
+    // --type requires a value; if missing, fatal() throws ezmk::defines::fatal_error
     REQUIRE_THROWS_AS(
         TestArgs({"project", "new", "myapp", "--type"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: pkg install with no file should throw", "[cli]") {
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "install"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: project new with no name should throw", "[cli]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "new"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: pkg remove with no name should throw", "[cli]") {
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "remove"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: repo add with no URL should throw", "[cli]") {
     REQUIRE_THROWS_AS(
         TestArgs({"repo", "add"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: repo remove with no name should throw", "[cli]") {
     REQUIRE_THROWS_AS(
         TestArgs({"repo", "remove"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -865,28 +865,28 @@ TEST_CASE("cli parse: lone dash is a positional", "[cli][gnu]") {
 TEST_CASE("cli parse: unknown long option throws", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "build", "--nonsense"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: unknown short option in group throws", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "build", "-xj4"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: missing value for long option throws", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "build", "--profile"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: pkg install rejects combined scope flags", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"pkg", "install", "-pu", "foo.zip"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -898,7 +898,7 @@ TEST_CASE("cli parse: value beginning with dash via = form", "[cli][gnu]") {
 TEST_CASE("cli parse: invalid -j value throws", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "build", "-jabc"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -928,7 +928,7 @@ TEST_CASE("cli parse: repo info -g", "[cli][gnu]") {
 TEST_CASE("cli parse: repo info with no name throws", "[cli][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"repo", "info"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -994,12 +994,12 @@ TEST_CASE("cli parse: alias preserves flags and positionals", "[cli][0.2.6][alia
 
 TEST_CASE("cli parse: alias with missing arg still errors", "[cli][0.2.6][alias]") {
     // `pn` expands to `project new`, which requires a project name.
-    REQUIRE_THROWS_AS(TestArgs({"pn"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"pn"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: alias only applies at command position", "[cli][0.2.6][alias]") {
     // `project pn` is NOT an alias — pn is an unknown project subcommand.
-    REQUIRE_THROWS_AS(TestArgs({"project", "pn"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"project", "pn"}).parse(), ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -1031,8 +1031,8 @@ TEST_CASE("cli parse: workspace alias preserves flags (1.3.3)", "[cli][1.3.3][al
 
 TEST_CASE("cli parse: workspace alias only at command position (1.3.3)", "[cli][1.3.3][alias]") {
     // `workspace wb` is NOT an alias — wb is an unknown workspace subcommand.
-    REQUIRE_THROWS_AS(TestArgs({"workspace", "wb"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"workspace", "wl"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"workspace", "wb"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"workspace", "wl"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: --verbose records workspace alias expansion (1.3.3)", "[cli][1.3.3][alias]") {
@@ -1051,45 +1051,45 @@ TEST_CASE("cli parse: --verbose records workspace alias expansion (1.3.3)", "[cl
 namespace {
 // Restore color mode to Auto after each color test to avoid cross-test leakage.
 struct ColorModeGuard {
-    ~ColorModeGuard() { ezmk::util::set_color_mode(ezmk::util::ColorMode::Auto); }
+    ~ColorModeGuard() { ezmk::common::set_color_mode(ezmk::common::ColorMode::Auto); }
 };
 }
 
 TEST_CASE("cli parse: --color=<mode> sets color mode", "[cli][0.2.6][color]") {
     ColorModeGuard g;
     TestArgs({"--color=always", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
     TestArgs({"--color=never", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Never);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Never);
     TestArgs({"--color=auto", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Auto);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Auto);
 }
 
 TEST_CASE("cli parse: --color aliases enable/disable/default", "[cli][0.2.6][color]") {
     ColorModeGuard g;
     TestArgs({"--color=enable", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
     TestArgs({"--color=disable", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Never);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Never);
     TestArgs({"--color=default", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Auto);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Auto);
 }
 
 TEST_CASE("cli parse: --color is case-insensitive", "[cli][0.2.6][color]") {
     ColorModeGuard g;
     TestArgs({"--color=ALWAYS", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
 }
 
 TEST_CASE("cli parse: --color <mode> separate value form", "[cli][0.2.6][color]") {
     ColorModeGuard g;
     TestArgs({"--color", "never", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Never);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Never);
 }
 
 TEST_CASE("cli parse: invalid --color value throws", "[cli][0.2.6][color]") {
     ColorModeGuard g;
-    REQUIRE_THROWS_AS(TestArgs({"--color=bogus", "help"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"--color=bogus", "help"}).parse(), ezmk::defines::fatal_error);
 }
 
 
@@ -1097,15 +1097,15 @@ TEST_CASE("cli parse: --color accepts config aliases",
           "[cli][1.5.0-dev.3][color]") {
     ColorModeGuard g;
     TestArgs({"--color=off", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Never);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Never);
     TestArgs({"--color=on", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
     TestArgs({"--color=16colors", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
     TestArgs({"--color=256colors", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
     TestArgs({"--color=truecolor", "help"}).parse();
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Always);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Always);
 }
 
 TEST_CASE("cli parse: --no-auto-pack and --lang are consumed",
@@ -1125,7 +1125,7 @@ TEST_CASE("cli parse: --color mid-subcommand is stripped, rest parses", "[cli][0
     auto args = TestArgs({"pkg", "install", "--color=never", "foo.zip"}).parse();
     REQUIRE(args.cmd == Command::PkgInstall);
     REQUIRE(args.install_opts->pkg_file == "foo.zip");
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Never);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Never);
 }
 
 // 1.5.0-dev.1: --config / --no-config are consumed before command parsing.
@@ -1141,13 +1141,13 @@ TEST_CASE("cli parse: --no-config and --config are consumed",
 
 TEST_CASE("cli parse: --color after -- is NOT consumed (utils passthrough)", "[cli][0.2.6][color]") {
     ColorModeGuard g;
-    ezmk::util::set_color_mode(ezmk::util::ColorMode::Auto);
+    ezmk::common::set_color_mode(ezmk::common::ColorMode::Auto);
     auto args = TestArgs({"utils", "fmt", "--", "--color=never"}).parse();
     REQUIRE(args.cmd == Command::Utils);
     REQUIRE(args.utils_args.size() == 1);
     REQUIRE(args.utils_args[0] == "--color=never");
     // Color mode untouched because the token was after "--".
-    REQUIRE(ezmk::util::get_color_mode() == ezmk::util::ColorMode::Auto);
+    REQUIRE(ezmk::common::get_color_mode() == ezmk::common::ColorMode::Auto);
 }
 
 TEST_CASE("cli parse: project run --auto-update", "[cli][gnu]") {
@@ -1207,14 +1207,14 @@ TEST_CASE("cli parse: project cc --profile=debug", "[cli][1.2.0][gnu]") {
 TEST_CASE("cli parse: project cc rejects positionals", "[cli][1.2.0]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "cc", "foo.json"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: project cc missing -o value throws", "[cli][1.2.0][gnu]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "cc", "-o"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -1255,14 +1255,14 @@ TEST_CASE("cli parse: project export --glob explicit", "[cli][1.2.0]") {
 TEST_CASE("cli parse: project export unknown target throws", "[cli][1.2.0]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export", "make"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: project export with no target throws", "[cli][1.2.0]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -1295,22 +1295,22 @@ TEST_CASE("cli parse: project export vscode --profile=release", "[cli][1.4.0-dev
 TEST_CASE("cli parse: project export vscode rejects cmake-only flags", "[cli][1.4.0-dev.1]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export", "vscode", "--resolve"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export", "vscode", "-o", "out.json"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export", "vscode", "--no-glob"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
 TEST_CASE("cli parse: project export unknown target still throws", "[cli][1.4.0-dev.1]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "export", "make"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -1348,7 +1348,7 @@ TEST_CASE("cli parse: project test -v is verbose alias", "[cli][1.2.0-dev.11]") 
 TEST_CASE("cli parse: project test missing --profile value throws", "[cli][1.2.0-dev.12]") {
     REQUIRE_THROWS_AS(
         TestArgs({"project", "test", "--profile"}).parse(),
-        ezmk::fatal_error
+        ezmk::defines::fatal_error
     );
 }
 
@@ -1372,10 +1372,10 @@ TEST_CASE("cli parse: project test --report empty format throws", "[cli][1.3.2]"
     // ":out.xml" has an empty format segment; whitespace-only is invalid too.
     REQUIRE_THROWS_AS(
         TestArgs({"project", "test", "--report", ":out.xml"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(
         TestArgs({"project", "test", "--report", " "}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: project test -w --report → WorkspaceTest passthrough", "[cli][1.3.2]") {
@@ -1395,16 +1395,16 @@ TEST_CASE("cli parse: workspace test --report junit", "[cli][1.3.2]") {
 TEST_CASE("cli parse: --report rejected on non-test workspace commands", "[cli][1.3.2]") {
     REQUIRE_THROWS_AS(
         TestArgs({"workspace", "build", "--report", "junit"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(
         TestArgs({"workspace", "clean", "--report", "junit"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(
         TestArgs({"project", "build", "-w", "--report", "junit"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(
         TestArgs({"project", "clean", "-w", "--report", "junit"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -1490,10 +1490,10 @@ TEST_CASE("cli parse: project pack --format", "[cli][1.3.5]") {
     // Invalid formats are still rejected at parse time.
     REQUIRE_THROWS_AS(
         TestArgs({"project", "pack", "--format", "deb"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
     REQUIRE_THROWS_AS(
         TestArgs({"project", "pack", "--format", "7z"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -1532,7 +1532,7 @@ TEST_CASE("cli parse: workspace watch flags", "[cli][1.4.0-dev.5]") {
 
     // Positionals are rejected.
     REQUIRE_THROWS_AS(
-        TestArgs({"workspace", "watch", "extra"}).parse(), ezmk::fatal_error);
+        TestArgs({"workspace", "watch", "extra"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: watch -w redirects to workspace watch (1.4.0-dev.5)", "[cli][1.4.0-dev.5]") {
@@ -1553,7 +1553,7 @@ TEST_CASE("cli parse: watch -w redirects to workspace watch (1.4.0-dev.5)", "[cl
     // --no-build-on-start is workspace-foreign → rejected under -w.
     REQUIRE_THROWS_AS(
         TestArgs({"watch", "-w", "--no-build-on-start"}).parse(),
-        ezmk::fatal_error);
+        ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: workspace watch alias ww (1.4.0-dev.5)", "[cli][1.4.0-dev.5][alias]") {
@@ -1564,7 +1564,7 @@ TEST_CASE("cli parse: workspace watch alias ww (1.4.0-dev.5)", "[cli][1.4.0-dev.
 
     // Positionals after -- are rejected (member-level pass-through only).
     REQUIRE_THROWS_AS(
-        TestArgs({"workspace", "watch", "--", "arg"}).parse(), ezmk::fatal_error);
+        TestArgs({"workspace", "watch", "--", "arg"}).parse(), ezmk::defines::fatal_error);
 }
 
 // 1.4.0-dev.7 — workspace scan
@@ -1601,19 +1601,19 @@ TEST_CASE("cli parse: workspace scan alias ws (1.4.0-dev.7)", "[cli][1.4.0-dev.7
     REQUIRE(v.shorthand_expansion == "ws → workspace scan");
 
     // command-position restriction unchanged: `workspace ws` is unknown.
-    REQUIRE_THROWS_AS(TestArgs({"workspace", "ws"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"workspace", "ws"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli parse: workspace scan rejects bad input", "[cli][1.4.0-dev.7]") {
     // more than one positional (scan dir)
     REQUIRE_THROWS_AS(TestArgs({"workspace", "scan", "a", "b"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     // unknown flag
     REQUIRE_THROWS_AS(TestArgs({"workspace", "scan", "--bogus"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     // -w is not a scan option (scan is not a redirect target)
     REQUIRE_THROWS_AS(TestArgs({"workspace", "scan", "-w"}).parse(),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli: pkg install default scope from settings",
@@ -1673,27 +1673,27 @@ TEST_CASE("cli parse: config group subcommands and scopes (1.5.5)",
     CHECK(reset_g.config_opts->no_backup);
 
     // Scope flags are mutually exclusive for every subcommand.
-    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--user", "--global"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--global", "--user"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--user", "--global"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--user", "--global"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--global", "--user"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--user", "--global"}).parse(), ezmk::defines::fatal_error);
 
     // Subcommand-specific flags and unknown / missing / extra values.
-    REQUIRE_THROWS_AS(TestArgs({"config"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "frobnicate"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--editor=nano"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--no_backup"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--no_backup"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--editor=nano"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--editor"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "show", "extra"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "extra"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "extra"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "frobnicate"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--editor=nano"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--no_backup"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--no_backup"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "--editor=nano"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--editor"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "extra"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "extra"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "reset", "extra"}).parse(), ezmk::defines::fatal_error);
 
     // The config group edits only the standard user/global paths, never --config.
-    REQUIRE_THROWS_AS(TestArgs({"--config", "x.toml", "config", "show"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--config", "x.toml"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"--no-config", "config", "reset"}).parse(), ezmk::fatal_error);
-    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--config=x.toml"}).parse(), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"--config", "x.toml", "config", "show"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "show", "--config", "x.toml"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"--no-config", "config", "reset"}).parse(), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(TestArgs({"config", "edit", "--config=x.toml"}).parse(), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("cli: config group pre-load scans skip global options (1.5.5)",

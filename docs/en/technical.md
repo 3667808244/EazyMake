@@ -50,7 +50,7 @@ g++ -std=c++17 $(ls src/*.cpp | grep -v ezmk_lua_main.cpp) src/vendor/*.c src/ve
 > **Run the generators first.** These recipes assume the generated sources
 > already exist; a fresh clone does not have three of them (they are
 > `.gitignore`d). Run the scripts to produce them: `scripts/embed_locale.py` →
-> `src/locale_data.cpp`, `scripts/embed_examples.py` → `src/example_data.cpp`,
+> `src/common/i18n/locale_data.cpp`, `scripts/embed_examples.py` → `src/example/example_data.cpp`,
 > `scripts/embed_logo.py` → `include/ezmk/logo.gen.h`, and `build.sh` →
 > `include/ezmk/version.hpp`.
 
@@ -196,7 +196,7 @@ installer and the Windows zip are intentionally untouched; MSYS2 users get the p
 through `install.sh`.
 
 **Keeping them in sync.** `scripts/check_man_sync.py` compares the pages against the CLI
-option specs (`src/cli.cpp`), the configuration parser (`src/config.cpp`) and the
+option specs (`src/common/cli/cli.cpp`), the configuration parser (`src/config/config.cpp`) and the
 environment variables in both directions; CI additionally renders both pages with
 `groff -man -Tutf8 -z -ww`. See [CONTRIBUTING](../../CONTRIBUTING.md#man-pages) before
 editing a page.

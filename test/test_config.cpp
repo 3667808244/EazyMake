@@ -1,12 +1,12 @@
 // Unit tests for config.cpp
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/build.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/pkg.hpp"
-#include "ezmk/repo.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/build/build.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/pkg/pkg.hpp"
+#include "ezmk/repo/repo.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -91,7 +91,7 @@ TEST_CASE("parse_language: C versions", "[config]") {
     }
 }
 
-TEST_CASE("parse_language: LanguageInfo detected_compiler defaults", "[config]") {
+TEST_CASE("parse_language: ezmk::defines::LanguageInfo detected_compiler defaults", "[config]") {
     using namespace ezmk::config;
 
     SECTION("C++ language — detected_compiler is empty by default") {
@@ -1360,7 +1360,7 @@ lib = ["fmt@10.2.1"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "fmt");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Exact);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Exact);
     REQUIRE(cfg.depends.libs[0].constraint.version == "10.2.1");
 }
 
@@ -1381,7 +1381,7 @@ lib = ["fmt@^1.2"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "fmt");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Compatible);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Compatible);
     REQUIRE(cfg.depends.libs[0].constraint.version == "1.2");
 }
 
@@ -1400,7 +1400,7 @@ lib = ["spdlog^1.14.0"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "spdlog");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Compatible);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Compatible);
     REQUIRE(cfg.depends.libs[0].constraint.version == "1.14.0");
 }
 
@@ -1419,7 +1419,7 @@ lib = ["nlohmann_json~3.11.0"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "nlohmann_json");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Approx);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Approx);
     REQUIRE(cfg.depends.libs[0].constraint.version == "3.11.0");
 }
 
@@ -1438,7 +1438,7 @@ lib = ["zlib>=1.2.0"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "zlib");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Gte);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Gte);
     REQUIRE(cfg.depends.libs[0].constraint.version == "1.2.0");
 }
 
@@ -1457,7 +1457,7 @@ lib = ["boost>1.80.0"]
 
     REQUIRE(cfg.depends.libs.size() == 1);
     REQUIRE(cfg.depends.libs[0].name == "boost");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Gt);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Gt);
     REQUIRE(cfg.depends.libs[0].constraint.version == "1.80.0");
 }
 
@@ -1477,14 +1477,14 @@ lib = ["foo", "bar@1.0.0", "baz^2.0"]
     REQUIRE(cfg.depends.libs.size() == 3);
     // foo — no constraint
     REQUIRE(cfg.depends.libs[0].name == "foo");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::None);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::None);
     // bar — exact
     REQUIRE(cfg.depends.libs[1].name == "bar");
-    REQUIRE(cfg.depends.libs[1].constraint.op == VersionConstraint::Exact);
+    REQUIRE(cfg.depends.libs[1].constraint.op == ezmk::defines::VersionConstraint::Exact);
     REQUIRE(cfg.depends.libs[1].constraint.version == "1.0.0");
     // baz — compatible
     REQUIRE(cfg.depends.libs[2].name == "baz");
-    REQUIRE(cfg.depends.libs[2].constraint.op == VersionConstraint::Compatible);
+    REQUIRE(cfg.depends.libs[2].constraint.op == ezmk::defines::VersionConstraint::Compatible);
     REQUIRE(cfg.depends.libs[2].constraint.version == "2.0");
 }
 
@@ -1503,13 +1503,13 @@ lib = ["pkg @ 3.0", "lib ^ 1.2", "dep>= 4.5"]
 
     REQUIRE(cfg.depends.libs.size() == 3);
     REQUIRE(cfg.depends.libs[0].name == "pkg");
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Exact);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Exact);
     REQUIRE(cfg.depends.libs[0].constraint.version == "3.0");
     REQUIRE(cfg.depends.libs[1].name == "lib");
-    REQUIRE(cfg.depends.libs[1].constraint.op == VersionConstraint::Compatible);
+    REQUIRE(cfg.depends.libs[1].constraint.op == ezmk::defines::VersionConstraint::Compatible);
     REQUIRE(cfg.depends.libs[1].constraint.version == "1.2");
     REQUIRE(cfg.depends.libs[2].name == "dep");
-    REQUIRE(cfg.depends.libs[2].constraint.op == VersionConstraint::Gte);
+    REQUIRE(cfg.depends.libs[2].constraint.op == ezmk::defines::VersionConstraint::Gte);
     REQUIRE(cfg.depends.libs[2].constraint.version == "4.5");
 }
 
@@ -1528,12 +1528,12 @@ want = ["sqlite3", "yaml-cpp~0.8"]
     fs::remove(toml);
 
     REQUIRE(cfg.depends.libs.size() == 1);
-    REQUIRE(cfg.depends.libs[0].constraint.op == VersionConstraint::Exact);
+    REQUIRE(cfg.depends.libs[0].constraint.op == ezmk::defines::VersionConstraint::Exact);
     REQUIRE(cfg.depends.want.size() == 2);
     REQUIRE(cfg.depends.want[0].name == "sqlite3");
-    REQUIRE(cfg.depends.want[0].constraint.op == VersionConstraint::None);
+    REQUIRE(cfg.depends.want[0].constraint.op == ezmk::defines::VersionConstraint::None);
     REQUIRE(cfg.depends.want[1].name == "yaml-cpp");
-    REQUIRE(cfg.depends.want[1].constraint.op == VersionConstraint::Approx);
+    REQUIRE(cfg.depends.want[1].constraint.op == ezmk::defines::VersionConstraint::Approx);
 }
 
 TEST_CASE("parse_config: depends with operator but missing version throws", "[config][0.9.6]") {
@@ -2118,7 +2118,7 @@ prefix = "~"
 )");
         auto cfg = parse_config(toml);
         fs::remove(toml);
-        REQUIRE(cfg.install.prefix == ezmk::util::get_home_dir().string());
+        REQUIRE(cfg.install.prefix == ezmk::common::get_home_dir().string());
     }
 
     SECTION("~/x expands to home/x") {
@@ -2132,7 +2132,7 @@ prefix = "~/x"
 )");
         auto cfg = parse_config(toml);
         fs::remove(toml);
-        REQUIRE(cfg.install.prefix == (ezmk::util::get_home_dir() / "x").string());
+        REQUIRE(cfg.install.prefix == (ezmk::common::get_home_dir() / "x").string());
     }
 
     SECTION("~abc is left as-is, not truncated") {
@@ -2160,7 +2160,7 @@ prefix = "~\\x"
 )");
         auto cfg = parse_config(toml);
         fs::remove(toml);
-        REQUIRE(cfg.install.prefix == (ezmk::util::get_home_dir() / "x").string());
+        REQUIRE(cfg.install.prefix == (ezmk::common::get_home_dir() / "x").string());
     }
 }
 
@@ -2943,7 +2943,7 @@ repo_cache = "~/repo-cache"
             (gdir / "rel/pkg").lexically_normal());
     REQUIRE(rc.global_dirs.repo_cache.has_value());
     REQUIRE(*rc.global_dirs.repo_cache ==
-            (ezmk::util::get_home_dir() / "repo-cache").lexically_normal());
+            (ezmk::common::get_home_dir() / "repo-cache").lexically_normal());
     ezmk::config::reset_runtime_config_for_test();
     fs::remove_all(root);
 }
@@ -3035,7 +3035,7 @@ TEST_CASE("runtime config: package and repo dirs honor [base_dir]",
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
-    using ezmk::cli::Scope;
+    using ezmk::common::cli::Scope;
     REQUIRE(ezmk::pkg::pkg_install_dir(Scope::Global) ==
             (root / "g/pkgs").lexically_normal());
     REQUIRE(ezmk::pkg::pkg_install_dir(Scope::User) ==
@@ -3063,11 +3063,11 @@ editor = "my-editor"
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
-    REQUIRE(ezmk::util::git_executable() == "C:/tools/git.exe");
+    REQUIRE(ezmk::common::git_executable() == "C:/tools/git.exe");
 
     EnvScope e("EDITOR", "");
     EnvScope v("VISUAL", "");
-    REQUIRE(ezmk::util::find_editor() == "my-editor");
+    REQUIRE(ezmk::common::find_editor() == "my-editor");
 
     ezmk::config::reset_runtime_config_for_test();
     fs::remove_all(root);
@@ -3136,7 +3136,7 @@ TEST_CASE("write_default_config: [settings] project-new defaults",
 
     auto out = root / "out.toml";
     ezmk::config::write_default_config(out, "p", "executable");
-    auto content = ezmk::util::file_read(out);
+    auto content = ezmk::common::file_read(out);
     REQUIRE(content.find("version = \"1.2.3\"") != std::string::npos);
     REQUIRE(content.find("language = \"C++20\"") != std::string::npos);
     REQUIRE(content.find("flags = [\"-O2\", \"-DFOO\"]") != std::string::npos);
@@ -3163,16 +3163,16 @@ TEST_CASE("logging: log_level filters stderr", "[config][1.5.0-dev.4]") {
     write_runtime_cfg(root, "[settings]\nlog_level = \"warn\"\n");
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     std::string text;
     {
         CerrCapture cap;
-        ezmk::util::info("hidden-info");
-        ezmk::util::warn("shown-warn");
-        ezmk::util::error("shown-error");
+        ezmk::common::info("hidden-info");
+        ezmk::common::warn("shown-warn");
+        ezmk::common::error("shown-error");
         text = cap.str();
     }
     REQUIRE(text.find("hidden-info") == std::string::npos);
@@ -3180,7 +3180,7 @@ TEST_CASE("logging: log_level filters stderr", "[config][1.5.0-dev.4]") {
     REQUIRE(text.find("shown-error") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3190,18 +3190,18 @@ TEST_CASE("logging: off keeps only fatal; info_line stays visible",
     write_runtime_cfg(root, "[settings]\nlog_level = \"off\"\n");
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     std::string text;
     {
         CerrCapture cap;
-        ezmk::util::info("hidden-info");
-        ezmk::util::warn("hidden-warn");
-        ezmk::util::error("hidden-error");
-        ezmk::util::info_line("data-line");
-        REQUIRE_THROWS_AS(ezmk::util::fatal("boom-fatal"), ezmk::fatal_error);
+        ezmk::common::info("hidden-info");
+        ezmk::common::warn("hidden-warn");
+        ezmk::common::error("hidden-error");
+        ezmk::common::info_line("data-line");
+        REQUIRE_THROWS_AS(ezmk::common::fatal("boom-fatal"), ezmk::defines::fatal_error);
         text = cap.str();
     }
     REQUIRE(text.find("hidden-info") == std::string::npos);
@@ -3211,7 +3211,7 @@ TEST_CASE("logging: off keeps only fatal; info_line stays visible",
     REQUIRE(text.find("boom-fatal") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3225,32 +3225,32 @@ TEST_CASE("logging: file log appends to ezmk.log",
     write_runtime_cfg(root, cfg);
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     {
         CerrCapture cap;
-        ezmk::util::info("file-info-line");
-        ezmk::util::warn("file-warn-line");
+        ezmk::common::info("file-info-line");
+        ezmk::common::warn("file-warn-line");
     }
     auto file = logs / "ezmk.log";
     REQUIRE(fs::exists(file));
-    auto content = ezmk::util::file_read(file);
+    auto content = ezmk::common::file_read(file);
     REQUIRE(content.find("file-info-line") != std::string::npos);
     REQUIRE(content.find("[INFO]") != std::string::npos);
     REQUIRE(content.find("file-warn-line") != std::string::npos);
     REQUIRE(content.find("[WARN]") != std::string::npos);
 
     // Re-open in append mode: old lines must survive.
-    ezmk::util::reset_log_file_for_test();
-    { CerrCapture cap; ezmk::util::info("file-second-line"); }
-    auto content2 = ezmk::util::file_read(file);
+    ezmk::common::reset_log_file_for_test();
+    { CerrCapture cap; ezmk::common::info("file-second-line"); }
+    auto content2 = ezmk::common::file_read(file);
     REQUIRE(content2.find("file-info-line") != std::string::npos);
     REQUIRE(content2.find("file-second-line") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3266,21 +3266,21 @@ TEST_CASE("logging: unwritable log dir degrades to stderr",
     write_runtime_cfg(root, cfg);
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     std::string text;
     {
         CerrCapture cap;
-        ezmk::util::warn("still-visible");
+        ezmk::common::warn("still-visible");
         text = cap.str();
     }
     REQUIRE(text.find("cannot create log directory") != std::string::npos);
     REQUIRE(text.find("still-visible") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3290,20 +3290,20 @@ TEST_CASE("logging: debug level shows debug lines",
     write_runtime_cfg(root, "[settings]\nlog_level = \"debug\"\n");
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     std::string text;
     {
         CerrCapture cap;
-        ezmk::util::debug("debug-line");
+        ezmk::common::debug("debug-line");
         text = cap.str();
     }
     REQUIRE(text.find("debug-line") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3428,17 +3428,17 @@ TEST_CASE("logging: debug config logs the loaded files",
     EnvScope g("EZMK_GLOBAL_CONFIG_DIR", (root / "no-global").string());
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     auto file = logs / "ezmk.log";
     REQUIRE(fs::exists(file));
-    auto content = ezmk::util::file_read(file);
+    auto content = ezmk::common::file_read(file);
     REQUIRE(content.find("loaded config") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3449,20 +3449,20 @@ TEST_CASE("logging: error_always ignores log_level=off",
     EnvScope g("EZMK_GLOBAL_CONFIG_DIR", (root / "no-global").string());
     EnvScope u("EZMK_USER_CONFIG_DIR", root.string());
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     const char* av[] = {"ezmk", "version"};
     ezmk::config::load_runtime_config(2, av);
 
     std::string text;
     {
         CerrCapture cap;
-        ezmk::util::error_always("always-visible");
+        ezmk::common::error_always("always-visible");
         text = cap.str();
     }
     REQUIRE(text.find("always-visible") != std::string::npos);
 
     ezmk::config::reset_runtime_config_for_test();
-    ezmk::util::reset_log_file_for_test();
+    ezmk::common::reset_log_file_for_test();
     fs::remove_all(root);
 }
 
@@ -3515,10 +3515,10 @@ TEST_CASE("pack: configured name never deletes an existing source dir",
         << "[project]\nname = \"p\"\ntype = \"static\"\n"
            "version = \"0.1.0\"\n[pack]\nname = \"src\"\n";
     auto cfg = ezmk::config::parse_config(root / "ezmk.toml");
-    ezmk::cli::ProjectPackOptions opts;
+    ezmk::common::cli::ProjectPackOptions opts;
     opts.output_dir = root.string();
     opts.output_explicit = true;
-    ezmk::build::pack_project(cfg, opts, root);
+    ezmk::common::build::pack_project(cfg, opts, root);
 
     REQUIRE(fs::exists(root / "src" / "app.cpp"));
     REQUIRE(fs::exists(root / "src.tar.gz"));
@@ -3549,7 +3549,7 @@ TEST_CASE("default user config template is generated once",
     REQUIRE(err.empty());
     REQUIRE(fs::exists(file));
 
-    const std::string content = ezmk::util::file_read(file);
+    const std::string content = ezmk::common::file_read(file);
     REQUIRE(content.find("# EazyMake user configuration") != std::string::npos);
     REQUIRE(content.find("\ncxx =") == std::string::npos);
     REQUIRE(content.find("\n# cxx =") != std::string::npos);

@@ -3,8 +3,8 @@
 check_man_sync.py - man page / CLI drift gate (1.4.3).
 
 The man pages in man/ are hand-written roff, but the CLI surface is defined in
-C++ (src/cli.cpp option specs + the kAliases table + the help rows) and the
-configuration keys in src/config.cpp. This script keeps the two sides in sync:
+C++ (src/common/cli/cli.cpp option specs + the kAliases table + the help rows) and the
+configuration keys in src/config/config.cpp. This script keeps the two sides in sync:
 it extracts the authoritative sets from the sources and compares them with what
 the man pages document, in BOTH directions (a missing entry and a stale entry
 are both failures).
@@ -20,15 +20,15 @@ Checks performed
                      ezmk(1)'s ENVIRONMENT block or explicitly classified as
                      internal (so a NEW variable fails the gate until it is
                      classified deliberately).
-  6. config keys   - every key read by src/config.cpp is documented in
+  6. config keys   - every key read by src/config/config.cpp is documented in
                      ezmk.toml(5).
-  7. workspace     - every key allow-listed by src/workspace.cpp is documented
+  7. workspace     - every key allow-listed by src/workspace/workspace.cpp is documented
                      in ezmk-workspace.toml(5).
-  8. ezmk-lua      - every long option accepted by src/ezmk_lua_main.cpp is
+  8. ezmk-lua      - every long option accepted by src/lua_rt/ezmk_lua_main.cpp is
                      documented in ezmk-lua(1).
 
 Anti-silent-failure rule: extraction has a built-in BASELINE. If a refactor of
-src/cli.cpp or src/config.cpp makes the regular expressions match fewer entries
+src/common/cli/cli.cpp or src/config/config.cpp makes the regular expressions match fewer entries
 than the baseline, the script FAILS and tells you to update the extractor
 instead of quietly passing a smaller comparison.
 
@@ -49,10 +49,10 @@ MAN_PAGES = [
     "man/ezmk-workspace.toml.5",
     "man/ezmk-lua.1",
 ]
-CLI_SOURCE = "src/cli.cpp"
-CONFIG_SOURCE = "src/config.cpp"
-WORKSPACE_SOURCE = "src/workspace.cpp"
-LUA_MAIN_SOURCE = "src/ezmk_lua_main.cpp"
+CLI_SOURCE = "src/common/cli/cli.cpp"
+CONFIG_SOURCE = "src/config/config.cpp"
+WORKSPACE_SOURCE = "src/workspace/workspace.cpp"
+LUA_MAIN_SOURCE = "src/lua_rt/ezmk_lua_main.cpp"
 
 # ---------------------------------------------------------------- baselines --
 # Deliberately updated by hand. Lower extraction numbers mean the regexes no
@@ -108,9 +108,9 @@ ENV_INTERNAL = {
 # Variables read through a helper/constant rather than a literal getenv("...")
 # in src/*.cpp; still documented in ezmk(1).
 ENV_INDIRECT = {
-    "EZMK_GLOBAL_CONFIG_DIR": "read via env_value() in src/config.cpp",
-    "EZMK_USER_CONFIG_DIR": "read via env_value() in src/config.cpp",
-    "XDG_CONFIG_HOME": "read via env_value() in src/config.cpp",
+    "EZMK_GLOBAL_CONFIG_DIR": "read via env_value() in src/config/config.cpp",
+    "EZMK_USER_CONFIG_DIR": "read via env_value() in src/config/config.cpp",
+    "XDG_CONFIG_HOME": "read via env_value() in src/config/config.cpp",
 }
 ENV_DOCUMENTED = {
     "EZMK_LANG",
@@ -135,7 +135,7 @@ CONFIG_KEY_EXTRA_OK = set()
 # come from a member's own ezmk.toml rather than from ezmk-workspace.toml.
 WORKSPACE_KEY_EXTRA_OK = {"workspace"}
 # Long options documented in ezmk-lua(1) that the runtime does not accept (none
-# today: --help is parsed in src/ezmk_lua_main.cpp as well).
+# today: --help is parsed in src/lua_rt/ezmk_lua_main.cpp as well).
 LUA_OPTION_EXTRA_OK = set()
 
 
@@ -215,7 +215,7 @@ def cli_aliases(cli_text):
     """kAliases entries -> (single[set], two_letter[set], top_level[set])."""
     block = re.search(r"kAliases\s*=\s*\{(.*?)\n\s*\};", cli_text, re.S)
     if not block:
-        raise ValueError("kAliases table not found in src/cli.cpp")
+        raise ValueError("kAliases table not found in src/common/cli/cli.cpp")
     text = block.group(1)
     single, two, top = set(), set(), set()
     pattern = re.compile(r'\{\s*"([^"]+)"\s*,\s*\{\s*"([^"]+)"\s*,\s*(nullptr|"([^"]*)")\s*\}\s*\}')
@@ -252,7 +252,7 @@ def code_env_vars(sources):
 
 
 def config_keys(config_text):
-    """Keys read by src/config.cpp: table["key"] and table.get("key")."""
+    """Keys read by src/config/config.cpp: table["key"] and table.get("key")."""
     keys = set()
     for m in re.finditer(r'\["([A-Za-z_][A-Za-z0-9_]*)"\]', config_text):
         keys.add(m.group(1))
@@ -262,14 +262,14 @@ def config_keys(config_text):
 
 
 def workspace_keys(ws_text):
-    """Keys allowed by src/workspace.cpp (kWorkspaceKeys / kOptionsKeys)."""
+    """Keys allowed by src/workspace/workspace.cpp (kWorkspaceKeys / kOptionsKeys)."""
     keys = set()
     for array in ("kWorkspaceKeys", "kOptionsKeys"):
         block = re.search(
             rf"{array}\s*\[\s*\]\s*=\s*\{{(.*?)\}}\s*;", ws_text, re.S
         )
         if not block:
-            raise ValueError(f"{array} allow-list not found in src/workspace.cpp")
+            raise ValueError(f"{array} allow-list not found in src/workspace/workspace.cpp")
         keys.update(re.findall(r'"([a-z_]+)"', block.group(1)))
     return keys
 
@@ -322,7 +322,11 @@ def main():
         ws_text = read(WORKSPACE_SOURCE, root)
         lua_text = read(LUA_MAIN_SOURCE, root)
         pages = {p: read(p, root) for p in MAN_PAGES}
-        src_texts = [p.read_text(encoding="utf-8") for p in sorted((root / "src").glob("*.cpp"))]
+        src_texts = [
+            p.read_text(encoding="utf-8")
+            for p in sorted((root / "src").rglob("*.cpp"))
+            if "vendor" not in p.relative_to(root / "src").parts
+        ]
     except (FileNotFoundError, ValueError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
@@ -359,16 +363,16 @@ def main():
     # ---- 1) long options --------------------------------------------------
     man_longs = set(m.group(1) for m in re.finditer(r"(?<![\w-])--([A-Za-z][A-Za-z0-9_-]*)", ezmk1))
     for name in sorted(longs - man_longs):
-        report.fail("long options", f"--{name} is in src/cli.cpp but not documented in ezmk(1)")
+        report.fail("long options", f"--{name} is in src/common/cli/cli.cpp but not documented in ezmk(1)")
     for name in sorted(man_longs - longs - EXTRA_LONG_OK):
-        report.fail("long options", f"--{name} is documented in ezmk(1) but does not exist in src/cli.cpp")
+        report.fail("long options", f"--{name} is documented in ezmk(1) but does not exist in src/common/cli/cli.cpp")
 
     # ---- 2) short options -------------------------------------------------
     man_shorts = set(m.group(1) for m in re.finditer(r"(?<![\w-])-([A-Za-z])(?![\w-])", ezmk1))
     for name in sorted(shorts - man_shorts):
-        report.fail("short options", f"-{name} is in src/cli.cpp but not documented in ezmk(1)")
+        report.fail("short options", f"-{name} is in src/common/cli/cli.cpp but not documented in ezmk(1)")
     for name in sorted(man_shorts - shorts - EXTRA_SHORT_OK):
-        report.fail("short options", f"-{name} is documented in ezmk(1) but does not exist in src/cli.cpp")
+        report.fail("short options", f"-{name} is documented in ezmk(1) but does not exist in src/common/cli/cli.cpp")
 
     # ---- 3) shorthands + top-level aliases --------------------------------
     block = ezmk1_sections.get("SHORTHANDS", "")
@@ -409,7 +413,7 @@ def main():
     # ---- 6) config keys ---------------------------------------------------
     for key in sorted(keys):
         if not re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", t5):
-            report.fail("config keys", f"[{key}] is read by src/config.cpp but not documented in ezmk.toml(5)")
+            report.fail("config keys", f"[{key}] is read by src/config/config.cpp but not documented in ezmk.toml(5)")
     # Reverse direction: inside the field-table section, a ".B key" that follows
     # ".TP" is a field tag, so it must be a key the parser really reads. Prose
     # mentions elsewhere (.B fmt, .B false, ...) are not tags and are ignored.
@@ -420,26 +424,26 @@ def main():
             continue
         m = re.match(r"^\.B\s+([a-z_]+)\s*$", lines[index + 1])
         if m and m.group(1) not in keys and m.group(1) not in CONFIG_KEY_EXTRA_OK:
-            report.fail("config keys", f"ezmk.toml(5) documents key '{m.group(1)}' which src/config.cpp never reads")
+            report.fail("config keys", f"ezmk.toml(5) documents key '{m.group(1)}' which src/config/config.cpp never reads")
 
     # ---- 7) workspace keys -------------------------------------------------
     for key in sorted(ws_keys):
         if not re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", ws5):
-            report.fail("workspace keys", f"'{key}' is allowed by src/workspace.cpp but not documented in ezmk-workspace.toml(5)")
+            report.fail("workspace keys", f"'{key}' is allowed by src/workspace/workspace.cpp but not documented in ezmk-workspace.toml(5)")
     ws5_lines = sections(pages["man/ezmk-workspace.toml.5"]).get("WORKSPACE FILE", "").splitlines()
     for index, line in enumerate(ws5_lines):
         if line != ".TP" or index + 1 >= len(ws5_lines):
             continue
         m = re.match(r"^\.B\s+([a-z_]+)\s*$", ws5_lines[index + 1])
         if m and m.group(1) not in ws_keys and m.group(1) not in WORKSPACE_KEY_EXTRA_OK:
-            report.fail("workspace keys", f"ezmk-workspace.toml(5) documents key '{m.group(1)}' which src/workspace.cpp never accepts")
+            report.fail("workspace keys", f"ezmk-workspace.toml(5) documents key '{m.group(1)}' which src/workspace/workspace.cpp never accepts")
 
     # ---- 8) ezmk-lua options ----------------------------------------------
     lua_documented = set(m.group(1) for m in re.finditer(r"(?<![\w-])--([a-z][a-z0-9-]*)", lua1))
     for name in sorted(lua_opts - lua_documented):
-        report.fail("lua options", f"--{name} is accepted by src/ezmk_lua_main.cpp but not documented in ezmk-lua(1)")
+        report.fail("lua options", f"--{name} is accepted by src/lua_rt/ezmk_lua_main.cpp but not documented in ezmk-lua(1)")
     for name in sorted(lua_documented - lua_opts - LUA_OPTION_EXTRA_OK):
-        report.fail("lua options", f"--{name} is documented in ezmk-lua(1) but src/ezmk_lua_main.cpp does not accept it")
+        report.fail("lua options", f"--{name} is documented in ezmk-lua(1) but src/lua_rt/ezmk_lua_main.cpp does not accept it")
 
     # ---- summary ----------------------------------------------------------
     print("man page sync check")

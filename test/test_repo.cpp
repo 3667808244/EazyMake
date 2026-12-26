@@ -2,9 +2,9 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/repo.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/repo/repo.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -14,8 +14,8 @@
 
 namespace fs = std::filesystem;
 using namespace ezmk::repo;
-using namespace ezmk::cli;
-using namespace ezmk::util;
+using namespace ezmk::common::cli;
+using namespace ezmk::common;
 
 // ===================================================================
 // registry paths: repo_list_path() / legacy_repo_list_path() / cache_dir()
@@ -107,7 +107,7 @@ TEST_CASE("load_repo_list: corrupt list.json throws (1.4.6 Q-17)", "[repo][1.4.6
     TempDir tmp;
     CwdGuard cwd;
     fs::create_directories(repo_list_path(Scope::Project).parent_path());
-    ezmk::util::file_write(repo_list_path(Scope::Project), "{ not valid json");
+    ezmk::common::file_write(repo_list_path(Scope::Project), "{ not valid json");
     REQUIRE_THROWS_AS(load_repo_list(Scope::Project), std::runtime_error);
 }
 
@@ -199,7 +199,7 @@ TEST_CASE("load_repo_list: missing trust_level defaults to normal (1.5.2)",
     TempDir tmp;
     CwdGuard cwd;
     fs::create_directories(repo_list_path(Scope::Project).parent_path());
-    ezmk::util::file_write(repo_list_path(Scope::Project),
+    ezmk::common::file_write(repo_list_path(Scope::Project),
         R"({"version":1,"repos":[{"name":"r","url":"u","type":"git","branch":"main","last_update":""}]})");
     auto entries = load_repo_list(Scope::Project);
     REQUIRE(entries.size() == 1);
@@ -211,7 +211,7 @@ TEST_CASE("load_repo_list: unknown trust_level is a registry error (1.5.2)",
     TempDir tmp;
     CwdGuard cwd;
     fs::create_directories(repo_list_path(Scope::Project).parent_path());
-    ezmk::util::file_write(repo_list_path(Scope::Project),
+    ezmk::common::file_write(repo_list_path(Scope::Project),
         R"({"version":1,"repos":[{"name":"r","url":"u","type":"git","branch":"main","trust_level":"bogus"}]})");
     REQUIRE_THROWS_AS(load_repo_list(Scope::Project), std::runtime_error);
 }
@@ -263,7 +263,7 @@ TEST_CASE("search_package: returns empty for unknown package", "[repo]") {
 // 1.4.11 Q4-20: a not-found lookup is an error and must exit non-zero.
 TEST_CASE("repo info: not found throws", "[repo][info][1.4.11]") {
     REQUIRE_THROWS_AS(info("nonexistent_repo_xyz_12345", {Scope::Project}),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -315,7 +315,7 @@ TEST_CASE("load_repo_list: unsafe names from a legacy list.toml are skipped (1.4
     CwdGuard cwd;  // a hand-editable registry lives under the (temp) CWD
     auto path = legacy_repo_list_path(Scope::Project);
     fs::create_directories(path.parent_path());
-    ezmk::util::file_write(path,
+    ezmk::common::file_write(path,
         "[[repos]]\nname = \"../evil\"\nurl = \"https://example.com/x.git\"\n"
         "type = \"git\"\nbranch = \"main\"\nlast_update = \"\"\n\n"
         "[[repos]]\nname = \"good\"\nurl = \"https://example.com/y.git\"\n"
@@ -334,7 +334,7 @@ TEST_CASE("load_repo_list: unsafe names from list.json are skipped too (F-24 / 1
     CwdGuard cwd;
     auto path = repo_list_path(Scope::Project);
     fs::create_directories(path.parent_path());
-    ezmk::util::file_write(path,
+    ezmk::common::file_write(path,
         "{\n"
         "  \"version\": 1,\n"
         "  \"repos\": [\n"
@@ -354,7 +354,7 @@ TEST_CASE("save_repo_list: writes list.json and migrates a legacy file away (1.4
     CwdGuard cwd;
     auto legacy = legacy_repo_list_path(Scope::Project);
     fs::create_directories(legacy.parent_path());
-    ezmk::util::file_write(legacy,
+    ezmk::common::file_write(legacy,
         "[[repos]]\nname = \"old\"\nurl = \"https://example.com/old.git\"\n"
         "type = \"git\"\nbranch = \"main\"\nlast_update = \"\"\n");
 
@@ -382,7 +382,7 @@ TEST_CASE("load_repo_list: a legacy list.toml still loads (1.4.5)", "[repo][1.4.
     CwdGuard cwd;
     auto legacy = legacy_repo_list_path(Scope::Project);
     fs::create_directories(legacy.parent_path());
-    ezmk::util::file_write(legacy,
+    ezmk::common::file_write(legacy,
         "[[repos]]\nname = \"legacy-repo\"\nurl = \"https://example.com/l.git\"\n"
         "type = \"git\"\nbranch = \"develop\"\nlast_update = \"2026-09-26T00:00:00Z\"\n");
 
@@ -401,10 +401,10 @@ TEST_CASE("load_repo_list: json wins over a stale legacy file (1.4.5)", "[repo][
     auto json_path = repo_list_path(Scope::Project);
     fs::create_directories(json_path.parent_path());
 
-    ezmk::util::file_write(legacy,
+    ezmk::common::file_write(legacy,
         "[[repos]]\nname = \"stale\"\nurl = \"https://example.com/s.git\"\n"
         "type = \"git\"\nbranch = \"main\"\nlast_update = \"\"\n");
-    ezmk::util::file_write(json_path,
+    ezmk::common::file_write(json_path,
         "{ \"version\": 1, \"repos\": [ { \"name\": \"fresh\","
         " \"url\": \"https://example.com/f.git\", \"type\": \"git\","
         " \"branch\": \"main\", \"last_update\": \"\" } ] }\n");
@@ -425,7 +425,7 @@ TEST_CASE("load_repo_list: local repos carry no branch in json, default on load 
     entries.push_back(e);
 
     save_repo_list(Scope::Project, entries);
-    auto text = ezmk::util::file_read(repo_list_path(Scope::Project));
+    auto text = ezmk::common::file_read(repo_list_path(Scope::Project));
     REQUIRE(text.find("branch") == std::string::npos);
 
     auto loaded = load_repo_list(Scope::Project);

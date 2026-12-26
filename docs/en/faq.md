@@ -360,7 +360,7 @@ g++ -std=c++17 $(ls src/*.cpp | grep -v ezmk_lua_main.cpp) src/vendor/*.c src/ve
     -I include/ -I include/vendor/ -I include/vendor/lua/ \
     -DLUA_COMPAT_5_3 -o build/ezmk -static
 ```
-`ezmk_lua_main.cpp` also defines a `main()` (for the standalone `ezmk-lua` binary), so it must be excluded or the link fails with duplicate symbols. Also make sure the generated sources exist first: `src/locale_data.cpp`, `src/example_data.cpp`, and `include/ezmk/logo.gen.h` are `.gitignore`d and produced by `scripts/embed_locale.py`, `scripts/embed_examples.py`, and `scripts/embed_logo.py`.
+`ezmk_lua_main.cpp` also defines a `main()` (for the standalone `ezmk-lua` binary), so it must be excluded or the link fails with duplicate symbols. Also make sure the generated sources exist first: `src/common/i18n/locale_data.cpp`, `src/example/example_data.cpp`, and `include/ezmk/logo.gen.h` are `.gitignore`d and produced by `scripts/embed_locale.py`, `scripts/embed_examples.py`, and `scripts/embed_logo.py`.
 
 ---
 

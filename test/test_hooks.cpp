@@ -1,9 +1,9 @@
 // Unit tests for build hooks (0.2.3+)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/lua_api.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/lua_rt/lua_api.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/util.hpp"
 
 #include "lua.h"
 #include "lualib.h"
@@ -14,9 +14,9 @@
 #include <fstream>
 
 namespace fs = std::filesystem;
-using namespace ezmk::lua;
+using namespace ezmk::lua_rt;
 using namespace ezmk::config;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 // ===================================================================
 // Helpers

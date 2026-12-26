@@ -1,10 +1,10 @@
 // Unit tests for lockfile.cpp — 1.1.2 C3 (direct_deps + depends_changed)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/lockfile.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/util.hpp"
-#include "ezmk/crypto.hpp"
+#include "ezmk/common/build/lockfile.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/util.hpp"
+#include "ezmk/common/crypto.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -36,7 +36,7 @@ DependsEntry dep_plain(const std::string& name) {
 DependsEntry dep_compat(const std::string& name, const std::string& ver) {
     DependsEntry d;
     d.name = name;
-    d.constraint.op = VersionConstraint::Compatible;
+    d.constraint.op = ezmk::defines::VersionConstraint::Compatible;
     d.constraint.version = ver;
     return d;
 }
@@ -48,7 +48,7 @@ TEST_CASE("direct_dep_specs: formats name / name@spec, sorted, lib+want", "[lock
     cfg.depends.libs = { dep_plain("mylib"), dep_compat("fmt", "1.2.3") };
     cfg.depends.want = { dep_plain("sdl2") };
 
-    auto specs = ezmk::lockfile::direct_dep_specs(cfg);
+    auto specs = ezmk::common::build::direct_dep_specs(cfg);
     REQUIRE(specs == std::vector<std::string>({"fmt@^1.2.3", "mylib", "sdl2"}));
 }
 
@@ -64,8 +64,8 @@ TEST_CASE("lockfile save/load: round-trips direct_deps", "[lockfile][1.1.2]") {
     p.version = "1.0";
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    ezmk::common::build::save(tmp.path, lf);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->direct_deps == lf.direct_deps);
     REQUIRE(loaded->packages.size() == 1);
@@ -82,8 +82,8 @@ TEST_CASE("lockfile save/load: escapes and round-trips special characters", "[lo
     p.version = "1.0\nx";   // must not corrupt the lockfile
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    ezmk::common::build::save(tmp.path, lf);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->direct_deps == lf.direct_deps);
     REQUIRE(loaded->packages.size() == 1);
@@ -105,11 +105,11 @@ TEST_CASE("lockfile save/load: optional git commit field round-trips (1.4.1)", "
     p.commit = "0123456789abcdef0123456789abcdef01234567";
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
-    auto text = ezmk::util::file_read(tmp.path / "ezmk.lock.json");
+    ezmk::common::build::save(tmp.path, lf);
+    auto text = ezmk::common::file_read(tmp.path / "ezmk.lock.json");
     REQUIRE(text.find("\"commit\": \"0123456789abcdef0123456789abcdef01234567\"") != std::string::npos);
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->packages.size() == 1);
     REQUIRE(loaded->packages[0].source == "git");
@@ -121,7 +121,7 @@ TEST_CASE("lockfile save/load: optional git commit field round-trips (1.4.1)", "
 TEST_CASE("lockfile load: old lockfile without commit field parses (1.4.1)", "[lockfile][1.4.1]") {
     TempDir tmp;
     // Hand-written old-format ezmk.lock (source/source_url absent).
-    ezmk::util::file_write(tmp.path / "ezmk.lock",
+    ezmk::common::file_write(tmp.path / "ezmk.lock",
         "# ezmk.lock\n"
         "[metadata]\n"
         "version = 1\n"
@@ -137,7 +137,7 @@ TEST_CASE("lockfile load: old lockfile without commit field parses (1.4.1)", "[l
         "platform = \"windows_x86_64_gcc\"\n"
         "dependencies = []\n");
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->packages.size() == 1);
     REQUIRE(loaded->packages[0].name == "greet");
@@ -156,7 +156,7 @@ TEST_CASE("depends_changed: transitive deps in packages do NOT trip a change", "
     LockedPackage p2; p2.name = "fmt";   // transitive, NOT a direct dep
     lf.packages = { p1, p2 };
 
-    REQUIRE_FALSE(ezmk::lockfile::depends_changed(cfg, lf));
+    REQUIRE_FALSE(ezmk::common::build::depends_changed(cfg, lf));
 }
 
 TEST_CASE("depends_changed: direct dep constraint change trips a change", "[lockfile][1.1.2]") {
@@ -166,7 +166,7 @@ TEST_CASE("depends_changed: direct dep constraint change trips a change", "[lock
     EzConfig cfg;
     cfg.depends.libs = { dep_compat("fmt", "2.0") };
 
-    REQUIRE(ezmk::lockfile::depends_changed(cfg, lf));
+    REQUIRE(ezmk::common::build::depends_changed(cfg, lf));
 }
 
 TEST_CASE("depends_changed: added [depends.want] trips a change", "[lockfile][1.1.2]") {
@@ -177,7 +177,7 @@ TEST_CASE("depends_changed: added [depends.want] trips a change", "[lockfile][1.
     cfg.depends.libs = { dep_plain("mylib") };
     cfg.depends.want = { dep_plain("sdl2") };
 
-    REQUIRE(ezmk::lockfile::depends_changed(cfg, lf));
+    REQUIRE(ezmk::common::build::depends_changed(cfg, lf));
 }
 
 TEST_CASE("depends_changed: legacy lockfile without direct_deps is treated as changed", "[lockfile][1.1.2]") {
@@ -189,13 +189,13 @@ TEST_CASE("depends_changed: legacy lockfile without direct_deps is treated as ch
     EzConfig cfg;
     cfg.depends.libs = { dep_plain("mylib") };
 
-    REQUIRE(ezmk::lockfile::depends_changed(cfg, lf));
+    REQUIRE(ezmk::common::build::depends_changed(cfg, lf));
 }
 
 TEST_CASE("depends_changed: no deps anywhere → not changed", "[lockfile][1.1.2]") {
     EzConfig cfg;
     Lockfile lf;  // empty direct_deps AND empty packages
-    REQUIRE_FALSE(ezmk::lockfile::depends_changed(cfg, lf));
+    REQUIRE_FALSE(ezmk::common::build::depends_changed(cfg, lf));
 }
 
 // ===================================================================
@@ -216,24 +216,24 @@ TEST_CASE("lockfile save/load: archive + lib hashes round-trip (1.4.2 F-04)", "[
     p.sha256 = p.lib_sha256;  // legacy alias keeps pre-1.4.2 readers working
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
-    auto text = ezmk::util::file_read(tmp.path / "ezmk.lock.json");
+    ezmk::common::build::save(tmp.path, lf);
+    auto text = ezmk::common::file_read(tmp.path / "ezmk.lock.json");
     REQUIRE(text.find("\"archive_sha256\": \"" + p.archive_sha256 + "\"") != std::string::npos);
     REQUIRE(text.find("\"lib_sha256\": \"" + p.lib_sha256 + "\"") != std::string::npos);
     REQUIRE(text.find("\"sha256\": \"" + p.lib_sha256 + "\"") != std::string::npos);
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->packages.size() == 1);
     REQUIRE(loaded->packages[0].archive_sha256 == p.archive_sha256);
     REQUIRE(loaded->packages[0].lib_sha256 == p.lib_sha256);
-    REQUIRE(ezmk::lockfile::archive_hash(loaded->packages[0]) == p.archive_sha256);
-    REQUIRE(ezmk::lockfile::artifact_hash(loaded->packages[0]) == p.lib_sha256);
+    REQUIRE(ezmk::common::build::archive_hash(loaded->packages[0]) == p.archive_sha256);
+    REQUIRE(ezmk::common::build::artifact_hash(loaded->packages[0]) == p.lib_sha256);
 }
 
 TEST_CASE("lockfile load: legacy sha256 is the artifact hash, archive hash empty (1.4.2 F-04)", "[lockfile][1.4.2]") {
     TempDir tmp;
-    ezmk::util::file_write(tmp.path / "ezmk.lock",
+    ezmk::common::file_write(tmp.path / "ezmk.lock",
         "# ezmk.lock\n"
         "[metadata]\n"
         "version = 1\n"
@@ -251,36 +251,36 @@ TEST_CASE("lockfile load: legacy sha256 is the artifact hash, archive hash empty
         "platform = \"windows_x86_64_gcc\"\n"
         "dependencies = []\n");
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->packages.size() == 1);
     const auto& p = loaded->packages[0];
     // Pre-1.4.2 files only carry the artifact hash — it must be used for the
     // verify-side check, and there is no archive hash to re-verify.
-    REQUIRE(ezmk::lockfile::artifact_hash(p) == "deadbeef");
-    REQUIRE(ezmk::lockfile::archive_hash(p).empty());
+    REQUIRE(ezmk::common::build::artifact_hash(p) == "deadbeef");
+    REQUIRE(ezmk::common::build::archive_hash(p).empty());
 }
 
 TEST_CASE("lockfile verify uses the artifact hash, never the archive hash (1.4.2 F-04)", "[lockfile][1.4.2]") {
     TempDir tmp;
     fs::create_directories(tmp.path / ".ezmk/pkg/greet/build");
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/greet/build/libgreet.a", "artifact-bytes");
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/greet/build/libgreet.a", "artifact-bytes");
 
     Lockfile lf;
     LockedPackage p;
     p.name = "greet";
     p.scope = "project";
     p.type = "static";
-    p.lib_sha256 = ezmk::crypto::sha256_file(tmp.path / ".ezmk/pkg/greet/build/libgreet.a");
+    p.lib_sha256 = ezmk::common::sha256_file(tmp.path / ".ezmk/pkg/greet/build/libgreet.a");
     p.archive_sha256 = std::string(64, 'c');  // must NOT be compared to the artifact
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf).empty());
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf).empty());
 
     // A wrong artifact hash is still detected — the (correct) archive hash must
     // not mask a tampered library.
     Lockfile lf2 = lf;
     lf2.packages[0].lib_sha256 = std::string(64, 'd');
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf2) ==
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf2) ==
             std::vector<std::string>{"greet"});
 }
 
@@ -291,13 +291,13 @@ TEST_CASE("lockfile verify uses the artifact hash, never the archive hash (1.4.2
 TEST_CASE("lockfile verify: header-only payload is content-checked (F-28)", "[lockfile][1.4.2]") {
     TempDir tmp;
     fs::create_directories(tmp.path / ".ezmk/pkg/hdr/include");
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
                            "#pragma once\nint hdr();\n");
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/extra.hpp",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/extra.hpp",
                            "#pragma once\nint extra();\n");
 
     const std::string manifest =
-        ezmk::lockfile::payload_manifest_hash(tmp.path / ".ezmk/pkg/hdr");
+        ezmk::common::build::payload_manifest_hash(tmp.path / ".ezmk/pkg/hdr");
     REQUIRE_FALSE(manifest.empty());
 
     Lockfile lf;
@@ -308,25 +308,25 @@ TEST_CASE("lockfile verify: header-only payload is content-checked (F-28)", "[lo
     p.lib_sha256 = manifest;
     p.sha256 = manifest;
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf).empty());
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf).empty());
 
     // Tampering with a header breaks the manifest hash.
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
                            "#pragma once\nint hdr(); // tampered\n");
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"hdr"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"hdr"});
 
     // Adding a file also breaks it — the manifest covers the whole payload.
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp",
                            "#pragma once\nint hdr();\n");
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/injected.hpp",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/injected.hpp",
                            "#pragma once\n");
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"hdr"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"hdr"});
 }
 
 TEST_CASE("lockfile verify: legacy header-only entry without hash still passes (F-28)", "[lockfile][1.4.2]") {
     TempDir tmp;
     fs::create_directories(tmp.path / ".ezmk/pkg/hdr/include");
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp", "#pragma once\n");
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/hdr/include/hdr.hpp", "#pragma once\n");
 
     Lockfile lf;
     LockedPackage p;
@@ -334,14 +334,14 @@ TEST_CASE("lockfile verify: legacy header-only entry without hash still passes (
     p.scope = "project";
     p.type = "header-only";   // no lib_sha256 / sha256 recorded (pre-1.4.2 lockfile)
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf).empty());
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf).empty());
 }
 
 TEST_CASE("lockfile verify: git source checks the commit marker (F-28)", "[lockfile][1.4.2]") {
     TempDir tmp;
     fs::create_directories(tmp.path / ".ezmk/pkg/gitpkg");
     const std::string commit = "0123456789abcdef0123456789abcdef01234567";
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/gitpkg/.ezmk-git-source",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/gitpkg/.ezmk-git-source",
                            "https://example.com/x.git\n" + commit + "\n");
 
     Lockfile lf;
@@ -353,16 +353,16 @@ TEST_CASE("lockfile verify: git source checks the commit marker (F-28)", "[lockf
     p.source_url = "https://example.com/x.git";
     p.commit = commit;
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf).empty());
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf).empty());
 
     // Deleted marker → mismatch.
     fs::remove(tmp.path / ".ezmk/pkg/gitpkg/.ezmk-git-source");
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"gitpkg"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"gitpkg"});
 
     // Marker pointing at a DIFFERENT commit → mismatch (source drifted).
-    ezmk::util::file_write(tmp.path / ".ezmk/pkg/gitpkg/.ezmk-git-source",
+    ezmk::common::file_write(tmp.path / ".ezmk/pkg/gitpkg/.ezmk-git-source",
                            "https://example.com/x.git\n" + std::string(40, 'f') + "\n");
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"gitpkg"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"gitpkg"});
 }
 
 // 1.4.6 Q-12: a non-empty recorded hash with a missing built artifact must be a
@@ -377,7 +377,7 @@ TEST_CASE("lockfile verify: missing built artifact is a mismatch (1.4.6 Q-12)", 
     p.type = "static";
     p.lib_sha256 = std::string(64, 'a');
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"greet"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"greet"});
 }
 
 // 1.4.6 Q-12: a header-only package installed from git must still verify its
@@ -393,7 +393,7 @@ TEST_CASE("lockfile verify: header-only git source checks the marker (1.4.6 Q-12
     p.source = "git";
     p.commit = "0123456789abcdef0123456789abcdef01234567";
     lf.packages = { p };
-    REQUIRE(ezmk::lockfile::verify(tmp.path, lf) == std::vector<std::string>{"hgit"});
+    REQUIRE(ezmk::common::build::verify(tmp.path, lf) == std::vector<std::string>{"hgit"});
 }
 
 // ===================================================================
@@ -405,27 +405,27 @@ TEST_CASE("lockfile paths: json is the written name, legacy is read-only (1.4.5)
     std::error_code ec;
     fs::remove_all(root, ec);
 
-    REQUIRE(ezmk::lockfile::lockfile_path(root).filename() == "ezmk.lock.json");
-    REQUIRE(ezmk::lockfile::legacy_lockfile_path(root).filename() == "ezmk.lock");
+    REQUIRE(ezmk::common::build::lockfile_path(root).filename() == "ezmk.lock.json");
+    REQUIRE(ezmk::common::build::legacy_lockfile_path(root).filename() == "ezmk.lock");
     // Nothing on disk yet → the active path is the write target (the JSON name).
-    REQUIRE(ezmk::lockfile::active_path(root) == ezmk::lockfile::lockfile_path(root));
+    REQUIRE(ezmk::common::build::active_path(root) == ezmk::common::build::lockfile_path(root));
 }
 
 TEST_CASE("lockfile active path: legacy alone, then json wins (1.4.5)", "[lockfile][1.4.5]") {
     TempDir tmp;
-    ezmk::util::file_write(ezmk::lockfile::legacy_lockfile_path(tmp.path), "x");
-    REQUIRE(ezmk::lockfile::active_path(tmp.path) ==
-            ezmk::lockfile::legacy_lockfile_path(tmp.path));
+    ezmk::common::file_write(ezmk::common::build::legacy_lockfile_path(tmp.path), "x");
+    REQUIRE(ezmk::common::build::active_path(tmp.path) ==
+            ezmk::common::build::legacy_lockfile_path(tmp.path));
 
-    ezmk::util::file_write(ezmk::lockfile::lockfile_path(tmp.path), "{}");
-    REQUIRE(ezmk::lockfile::active_path(tmp.path) ==
-            ezmk::lockfile::lockfile_path(tmp.path));
+    ezmk::common::file_write(ezmk::common::build::lockfile_path(tmp.path), "{}");
+    REQUIRE(ezmk::common::build::active_path(tmp.path) ==
+            ezmk::common::build::lockfile_path(tmp.path));
 }
 
 TEST_CASE("lockfile save: writes json and migrates the legacy file away (1.4.5)", "[lockfile][1.4.5]") {
     TempDir tmp;
     // A pre-1.4.5 lockfile left behind by an older ezmk.
-    ezmk::util::file_write(ezmk::lockfile::legacy_lockfile_path(tmp.path),
+    ezmk::common::file_write(ezmk::common::build::legacy_lockfile_path(tmp.path),
         "[metadata]\nversion = 1\ngenerated_by = \"ezmk 1.4.4\"\ndirect_deps = []\n");
 
     Lockfile lf;
@@ -433,12 +433,12 @@ TEST_CASE("lockfile save: writes json and migrates the legacy file away (1.4.5)"
     LockedPackage p; p.name = "fmt"; p.version = "10.2.1";
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
+    ezmk::common::build::save(tmp.path, lf);
 
-    REQUIRE(ezmk::util::file_exists(ezmk::lockfile::lockfile_path(tmp.path)));
-    REQUIRE_FALSE(ezmk::util::file_exists(ezmk::lockfile::legacy_lockfile_path(tmp.path)));
+    REQUIRE(ezmk::common::file_exists(ezmk::common::build::lockfile_path(tmp.path)));
+    REQUIRE_FALSE(ezmk::common::file_exists(ezmk::common::build::legacy_lockfile_path(tmp.path)));
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->direct_deps == lf.direct_deps);
     REQUIRE(loaded->packages.size() == 1);
@@ -449,7 +449,7 @@ TEST_CASE("lockfile save: writes json and migrates the legacy file away (1.4.5)"
 // understands must come back identical from an old file.
 TEST_CASE("lockfile load: a legacy TOML file still loads field by field (1.4.5)", "[lockfile][1.4.5]") {
     TempDir tmp;
-    ezmk::util::file_write(ezmk::lockfile::legacy_lockfile_path(tmp.path),
+    ezmk::common::file_write(ezmk::common::build::legacy_lockfile_path(tmp.path),
         "[metadata]\n"
         "version = 1\n"
         "generated_by = \"ezmk 1.4.4\"\n"
@@ -470,7 +470,7 @@ TEST_CASE("lockfile load: a legacy TOML file still loads field by field (1.4.5)"
         "platform = \"linux_x86_64_gcc\"\n"
         "dependencies = [\"zlib\"]\n");
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->version == 1);
     REQUIRE(loaded->generated_by == "ezmk 1.4.4");
@@ -502,8 +502,8 @@ TEST_CASE("lockfile save: empty optional fields are omitted from the json (1.4.5
     LockedPackage p; p.name = "greet"; p.version = "1.0.0";  // no hashes, no commit
     lf.packages = { p };
 
-    ezmk::lockfile::save(tmp.path, lf);
-    auto text = ezmk::util::file_read(ezmk::lockfile::lockfile_path(tmp.path));
+    ezmk::common::build::save(tmp.path, lf);
+    auto text = ezmk::common::file_read(ezmk::common::build::lockfile_path(tmp.path));
 
     REQUIRE(text.find("lib_sha256") == std::string::npos);
     REQUIRE(text.find("archive_sha256") == std::string::npos);
@@ -512,7 +512,7 @@ TEST_CASE("lockfile save: empty optional fields are omitted from the json (1.4.5
     REQUIRE(text.find("\"direct_deps\": []") != std::string::npos);
 
     // "absent" and "unknown" stay the same thing on the way back in.
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->packages[0].lib_sha256.empty());
     REQUIRE(loaded->packages[0].archive_sha256.empty());
@@ -525,14 +525,14 @@ TEST_CASE("lockfile load: json wins over a stale legacy file (1.4.5)", "[lockfil
     lf.direct_deps = { "fresh" };
     LockedPackage p; p.name = "fresh"; p.version = "2.0.0";
     lf.packages = { p };
-    ezmk::lockfile::save(tmp.path, lf);
+    ezmk::common::build::save(tmp.path, lf);
 
     // A legacy file reappears (older ezmk, or a restored checkout).
-    ezmk::util::file_write(ezmk::lockfile::legacy_lockfile_path(tmp.path),
+    ezmk::common::file_write(ezmk::common::build::legacy_lockfile_path(tmp.path),
         "[metadata]\nversion = 1\ngenerated_by = \"old\"\ndirect_deps = [\"stale\"]\n"
         "\n[[packages]]\nname = \"stale\"\nversion = \"0.0.1\"\n");
 
-    auto loaded = ezmk::lockfile::load(tmp.path);
+    auto loaded = ezmk::common::build::load(tmp.path);
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->direct_deps == std::vector<std::string>{"fresh"});
     REQUIRE(loaded->packages.size() == 1);
@@ -541,8 +541,8 @@ TEST_CASE("lockfile load: json wins over a stale legacy file (1.4.5)", "[lockfil
 
 TEST_CASE("lockfile load: corrupt json is a warning, not a crash (1.4.5)", "[lockfile][1.4.5]") {
     TempDir tmp;
-    ezmk::util::file_write(ezmk::lockfile::lockfile_path(tmp.path), "{ not json");
-    REQUIRE_FALSE(ezmk::lockfile::load(tmp.path).has_value());
+    ezmk::common::file_write(ezmk::common::build::lockfile_path(tmp.path), "{ not json");
+    REQUIRE_FALSE(ezmk::common::build::load(tmp.path).has_value());
 }
 
 // The single detector for a reader that drifts: one TOML text and one JSON text
@@ -557,7 +557,7 @@ TEST_CASE("lockfile readers: TOML and JSON agree field by field (1.4.5)", "[lock
     // A representative lockfile written by ezmk 1.4.4: two packages (a repo
     // static lib with both hashes + a git-style commit field, and a local
     // header-only entry with no hashes at all).
-    ezmk::util::file_write(ezmk::lockfile::legacy_lockfile_path(legacy_dir.path), R"TOML(
+    ezmk::common::file_write(ezmk::common::build::legacy_lockfile_path(legacy_dir.path), R"TOML(
 [metadata]
 version = 1
 generated_by = "ezmk 1.4.4"
@@ -594,7 +594,7 @@ dependencies = []
 
     // The same values in the 1.4.5 JSON shape (optional fields absent == empty;
     // `sha256` keeps its legacy-alias role).
-    ezmk::util::file_write(ezmk::lockfile::lockfile_path(json_dir.path), R"JSON(
+    ezmk::common::file_write(ezmk::common::build::lockfile_path(json_dir.path), R"JSON(
 {
   "metadata": {
     "version": 1,
@@ -634,8 +634,8 @@ dependencies = []
 }
 )JSON");
 
-    auto from_toml = ezmk::lockfile::load(legacy_dir.path);
-    auto from_json = ezmk::lockfile::load(json_dir.path);
+    auto from_toml = ezmk::common::build::load(legacy_dir.path);
+    auto from_json = ezmk::common::build::load(json_dir.path);
     REQUIRE(from_toml.has_value());
     REQUIRE(from_json.has_value());
 
@@ -671,6 +671,6 @@ dependencies = []
     // assert that once on the real API surface.
     EzConfig cfg;
     cfg.depends.libs = { dep_compat("fmt", "10.0"), dep_plain("zlib") };
-    REQUIRE(ezmk::lockfile::depends_changed(cfg, *from_toml) ==
-            ezmk::lockfile::depends_changed(cfg, *from_json));
+    REQUIRE(ezmk::common::build::depends_changed(cfg, *from_toml) ==
+            ezmk::common::build::depends_changed(cfg, *from_json));
 }

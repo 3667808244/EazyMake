@@ -1,7 +1,7 @@
 // Unit tests for thread_pool.cpp (0.2.3+)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/thread_pool.hpp"
+#include "ezmk/common/thread_pool.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -9,7 +9,7 @@
 #include <thread>
 #include <vector>
 
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 // ===================================================================
 // Basic construction

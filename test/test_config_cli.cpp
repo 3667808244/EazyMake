@@ -3,9 +3,9 @@
 #include "catch2.hpp"
 #include "test_helpers.hpp"
 #include "test_integration_helpers.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/util.hpp"
 #include "toml.hpp"
 
 #include <chrono>
@@ -217,18 +217,18 @@ TEST_CASE("config editor: explicit command is authoritative (1.5.5)",
     std::string env_s = env_ed.string();
     EnvGuard ee("EZMK_EDITOR", env_s.c_str());
 
-    auto l = ezmk::util::find_config_editor(chosen.string());
+    auto l = ezmk::common::find_config_editor(chosen.string());
     REQUIRE_FALSE(l.command.empty());
     CHECK(fs::equivalent(l.command, chosen));
     REQUIRE(l.tried.size() == 1);
 
-    auto invalid = ezmk::util::find_config_editor(chosen.string() + " --wait");
+    auto invalid = ezmk::common::find_config_editor(chosen.string() + " --wait");
     REQUIRE(invalid.command.empty());
     CHECK(invalid.rejected_whitespace);
     REQUIRE(invalid.tried.size() == 1);
     CHECK(invalid.tried[0] == chosen.string() + " --wait"); // no fallback to env
 
-    auto empty = ezmk::util::find_config_editor("");
+    auto empty = ezmk::common::find_config_editor("");
     REQUIRE_FALSE(empty.command.empty());
     CHECK(fs::equivalent(empty.command, env_ed));
 }
@@ -268,21 +268,21 @@ TEST_CASE("config editor: POSIX precedence is EZMK_EDITOR, VISUAL, EDITOR, setti
         EnvGuard ee("EZMK_EDITOR", es.c_str());
         EnvGuard vv("VISUAL", vs.c_str());
         EnvGuard dd("EDITOR", ds.c_str());
-        auto l = ezmk::util::find_config_editor("");
+        auto l = ezmk::common::find_config_editor("");
         REQUIRE(fs::equivalent(l.command, from_ezmk));
     }
     {
         EnvGuard vv("VISUAL", vs.c_str());
         EnvGuard dd("EDITOR", ds.c_str());
-        auto l = ezmk::util::find_config_editor("");
+        auto l = ezmk::common::find_config_editor("");
         REQUIRE(fs::equivalent(l.command, from_visual));
     }
     {
         EnvGuard dd("EDITOR", ds.c_str());
-        auto l = ezmk::util::find_config_editor("");
+        auto l = ezmk::common::find_config_editor("");
         REQUIRE(fs::equivalent(l.command, from_editor));
     }
-    auto by_settings = ezmk::util::find_config_editor("");
+    auto by_settings = ezmk::common::find_config_editor("");
     REQUIRE(fs::equivalent(by_settings.command, from_settings));
 }
 #else
@@ -318,14 +318,14 @@ TEST_CASE("config editor: Windows ignores VISUAL and EDITOR (1.5.5)",
         EnvGuard ee("EZMK_EDITOR", es.c_str());
         EnvGuard vv("VISUAL", vs.c_str());
         EnvGuard dd("EDITOR", ds.c_str());
-        auto l = ezmk::util::find_config_editor("");
+        auto l = ezmk::common::find_config_editor("");
         REQUIRE(fs::equivalent(l.command, from_ezmk));
     }
     // EZMK_EDITOR is cleared; VISUAL/EDITOR are set but must be ignored.
     {
         EnvGuard vv("VISUAL", vs.c_str());
         EnvGuard dd("EDITOR", ds.c_str());
-        auto l = ezmk::util::find_config_editor("");
+        auto l = ezmk::common::find_config_editor("");
         REQUIRE(fs::equivalent(l.command, from_settings));
     }
 }
@@ -350,7 +350,7 @@ TEST_CASE("config editor: platform candidate order and all-unavailable result (1
     EnvGuard clear_v("VISUAL", nullptr);
     EnvGuard clear_d("EDITOR", nullptr);
 
-    auto found = ezmk::util::find_config_editor("");
+    auto found = ezmk::common::find_config_editor("");
     REQUIRE_FALSE(found.command.empty());
     CHECK(fs::equivalent(found.command, first_path));
     REQUIRE(found.tried.size() == 1);
@@ -361,7 +361,7 @@ TEST_CASE("config editor: platform candidate order and all-unavailable result (1
     fs::create_directories(empty);
     std::string es = empty.string();
     EnvGuard path2("PATH", es.c_str());
-    auto none = ezmk::util::find_config_editor("");
+    auto none = ezmk::common::find_config_editor("");
     CHECK(none.command.empty());
     CHECK_FALSE(none.rejected_whitespace);
     REQUIRE(none.tried.size() == 7);
@@ -422,14 +422,14 @@ TEST_CASE("integration: config edit creates templates and runs the editor (1.5.5
     EnvGuard ci("EZMK_CI_MODE", nullptr);
 
     fs::path ed = write_working_editor(tmp.path / "ed", "fake-edit");
-    const std::string editor_arg = ezmk::util::quote_cli_arg(ed.string());
+    const std::string editor_arg = ezmk::common::quote_cli_arg(ed.string());
 
     REQUIRE_FALSE(fs::exists(ezmk::config::default_user_config_file()));
     auto r = run_ezmk("config edit --editor " + editor_arg, tmp.path);
     REQUIRE(r.exit_code == 0);
     const fs::path user_file = ezmk::config::default_user_config_file();
     REQUIRE(fs::exists(user_file));
-    std::string content = ezmk::util::file_read(user_file);
+    std::string content = ezmk::common::file_read(user_file);
     CHECK(content.find("# EazyMake user configuration") != std::string::npos);
     CHECK(content.find("#edited") != std::string::npos);
 
@@ -438,7 +438,7 @@ TEST_CASE("integration: config edit creates templates and runs the editor (1.5.5
     REQUIRE(rg.exit_code == 0);
     const fs::path global_file = ezmk::config::default_global_config_file();
     REQUIRE(fs::exists(global_file));
-    std::string gcontent = ezmk::util::file_read(global_file);
+    std::string gcontent = ezmk::common::file_read(global_file);
     CHECK(gcontent.find("# EazyMake user configuration") != std::string::npos);
     CHECK(gcontent.find("#edited") != std::string::npos);
 }
@@ -455,7 +455,7 @@ TEST_CASE("integration: config edit is a no-op in CI mode (1.5.5)",
     EnvGuard ci("EZMK_CI_MODE", "normal");
 
     // Even an unresolvable --editor must not be parsed or started in CI mode.
-    auto r = run_ezmk("config edit --editor " + ezmk::util::quote_cli_arg((tmp.path / "missing-editor").string()), tmp.path);
+    auto r = run_ezmk("config edit --editor " + ezmk::common::quote_cli_arg((tmp.path / "missing-editor").string()), tmp.path);
     REQUIRE(r.exit_code == 0);
     CHECK_FALSE(fs::exists(ezmk::config::default_user_config_file()));
     CHECK_FALSE(fs::exists(ezmk::config::default_global_config_file()));
@@ -477,7 +477,7 @@ TEST_CASE("integration: config edit propagates a non-zero editor exit (1.5.5)",
     EnvGuard ci("EZMK_CI_MODE", nullptr);
 
     fs::path ed = write_failing_editor(tmp.path / "ed", "failing-edit");
-    auto r = run_ezmk("config edit --editor " + ezmk::util::quote_cli_arg(ed.string()), tmp.path);
+    auto r = run_ezmk("config edit --editor " + ezmk::common::quote_cli_arg(ed.string()), tmp.path);
     CHECK(r.exit_code == 7);
     CHECK(fs::exists(ezmk::config::default_user_config_file()));
     CHECK(r.err.find("7") != std::string::npos);
@@ -504,14 +504,14 @@ TEST_CASE("integration: config reset backs up and recreates the user template (1
     REQUIRE(r.exit_code == 0);
     auto backups = list_backups(udir);
     REQUIRE(backups.size() == 1);
-    CHECK(ezmk::util::file_read(backups[0]) == original);
+    CHECK(ezmk::common::file_read(backups[0]) == original);
     const std::string prefix = "config.toml.bak.";
     const std::string bname = backups[0].filename().string();
     REQUIRE(bname.rfind(prefix, 0) == 0);
     const std::string stamp = bname.substr(prefix.size());
     CHECK(std::regex_match(stamp, std::regex("\\d{8}-\\d{6}")));
     REQUIRE(fs::exists(cfg));
-    const std::string recreated = ezmk::util::file_read(cfg);
+    const std::string recreated = ezmk::common::file_read(cfg);
     CHECK(recreated.find("# EazyMake user configuration") != std::string::npos);
     CHECK(recreated.find("build_dir = \"custom\"") == std::string::npos);
 #ifndef EZMK_WIN
@@ -522,8 +522,8 @@ TEST_CASE("integration: config reset backs up and recreates the user template (1
     { std::ofstream out(cfg, std::ios::binary); out << "# second custom\n"; }
     auto r2 = run_ezmk("config reset --no_backup", tmp.path);
     REQUIRE(r2.exit_code == 0);
-    CHECK(ezmk::util::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
-    CHECK(ezmk::util::file_read(cfg) != "# second custom\n");
+    CHECK(ezmk::common::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
+    CHECK(ezmk::common::file_read(cfg) != "# second custom\n");
     CHECK(list_backups(udir).size() == 1);
 }
 
@@ -559,17 +559,17 @@ TEST_CASE("integration: config reset never overwrites an existing backup (1.5.5)
     fs::path found;
     int with_original = 0;
     for (const auto& b : list_backups(udir)) {
-        if (ezmk::util::file_read(b) == original) { found = b; ++with_original; }
+        if (ezmk::common::file_read(b) == original) { found = b; ++with_original; }
     }
     REQUIRE(with_original == 1);
     CHECK(std::regex_match(found.filename().string(),
                            std::regex("config\\.toml\\.bak\\.\\d{8}-\\d{6}-\\d+")));
     bool all_intact = true;
     for (const auto& p : occupied) {
-        if (ezmk::util::file_read(p).rfind("existing backup ", 0) != 0) all_intact = false;
+        if (ezmk::common::file_read(p).rfind("existing backup ", 0) != 0) all_intact = false;
     }
     CHECK(all_intact);
-    CHECK(ezmk::util::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
+    CHECK(ezmk::common::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
 }
 
 TEST_CASE("integration: config reset missing paths and global-only delete (1.5.5)",
@@ -595,7 +595,7 @@ TEST_CASE("integration: config reset missing paths and global-only delete (1.5.5
     REQUIRE(r0.exit_code == 0);
     const fs::path cfg = ezmk::config::default_user_config_file();
     REQUIRE(fs::exists(cfg));
-    CHECK(ezmk::util::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
+    CHECK(ezmk::common::file_read(cfg).find("# EazyMake user configuration") != std::string::npos);
     CHECK(list_backups(udir).empty());
 
     // Existing global: back up and remove; never rebuild a global template.
@@ -607,7 +607,7 @@ TEST_CASE("integration: config reset missing paths and global-only delete (1.5.5
     CHECK_FALSE(fs::exists(gcfg));
     auto gb = list_backups(gdir);
     REQUIRE(gb.size() == 1);
-    CHECK(ezmk::util::file_read(gb[0]) == "# custom global\n");
+    CHECK(ezmk::common::file_read(gb[0]) == "# custom global\n");
 }
 
 #ifndef EZMK_WIN
@@ -632,6 +632,6 @@ TEST_CASE("integration: config reset leaves the file intact when backup fails (1
     fs::permissions(udir, fs::perms::owner_all, fs::perm_options::replace);
     CHECK(r.exit_code != 0);
     CHECK(fs::exists(cfg));
-    CHECK(ezmk::util::file_read(cfg) == original);
+    CHECK(ezmk::common::file_read(cfg) == original);
 }
 #endif

@@ -534,16 +534,16 @@ include_dirs = ["include", "@link:shared/include"]
 
 | 变量 | 作用范围 | 用途 |
 |---|---|---|
-| `EZMK_LANG` | 运行时 | 界面语言（`en` / `zh` / 变体标签如 `zh-TW`，1.3.0+），覆盖系统检测（`src/i18n.cpp`） |
+| `EZMK_LANG` | 运行时 | 界面语言（`en` / `zh` / 变体标签如 `zh-TW`，1.3.0+），覆盖系统检测（`src/common/i18n/i18n.cpp`） |
 | `EZMK_CI_MODE` | 运行时 | CI 模式：`off` / `normal` / `jsonl`（大小写不敏感），覆盖 `[settings].ci_mode`；未设置时回退到该配置。`normal` 拒绝隐式确认；`jsonl` 额外把每条日志输出为单行 JSON（1.5.1+） |
 | `EZMK_GLOBAL_CONFIG_DIR` | 运行时 | 全局级 `config.toml` 所在目录（默认 `/etc/ezmk` / `C:\.ezmk\config`，1.5.0+） |
 | `EZMK_USER_CONFIG_DIR` | 运行时 | 用户级 `config.toml` 所在目录（默认 `$XDG_CONFIG_HOME/ezmk` / `%USERPROFILE%\.ezmk\config`，1.5.0+） |
 | `XDG_CONFIG_HOME` | 运行时 | Unix 用户级配置默认根目录（1.5.0+） |
-| `NO_COLOR` | 运行时 | 禁用彩色输出（仅 `--color=auto` 时遵守）（`src/util.cpp`） |
+| `NO_COLOR` | 运行时 | 禁用彩色输出（仅 `--color=auto` 时遵守）（`src/common/util.cpp`） |
 | `CXX` / `CC` | 运行时 + 构建 | 覆盖编译器检测（0.1.8+） |
-| `EZMK_TOOLCHAIN` | 运行时 + 构建 | 强制选择工具链：`gcc` / `clang` / `msvc`（1.4.7+）；不设置=自动（GCC/Clang 优先，MSVC 回退）（`src/toolchain.cpp`） |
+| `EZMK_TOOLCHAIN` | 运行时 + 构建 | 强制选择工具链：`gcc` / `clang` / `msvc`（1.4.7+）；不设置=自动（GCC/Clang 优先，MSVC 回退）（`src/common/build/toolchain.cpp`） |
 | `CXXFLAGS` | 构建 | 额外编译器标志，由 `build.sh` 透传 |
-| `SOURCE_DATE_EPOCH` | 构建 | `[compile] deterministic = true` 时的确定性构建时间戳。优先级：`[compile].source_date_epoch` → 本变量 → git HEAD 提交时间 → `ezmk.toml` mtime（`src/cache.cpp`） |
+| `SOURCE_DATE_EPOCH` | 构建 | `[compile] deterministic = true` 时的确定性构建时间戳。优先级：`[compile].source_date_epoch` → 本变量 → git HEAD 提交时间 → `ezmk.toml` mtime（`src/common/build/cache.cpp`） |
 | `EDITOR` / `VISUAL` | 运行时 | 审查**旧式 shell** 安装钩子时打开的编辑器（受 `[utils.permissions]` 门控的 Lua 钩子从不打开；`-y` 完全跳过编辑器）。在 Unix 上也是 `ezmk config edit` 的后备编辑器（次于 `EZMK_EDITOR`） |
 | `EZMK_EDITOR` | 运行时 | `ezmk config edit` 优先级最高的环境变量编辑器（次于 `--editor`，先于 `VISUAL`/`EDITOR`）；只接受单个命令名或路径，不拆参数（1.5.5+） |
 | `EZMK_VERSION` | 构建 | 编译进二进制的版本字符串（`build.sh`） |

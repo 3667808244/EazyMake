@@ -17,10 +17,10 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/util.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/toolchain.hpp"
-#include "ezmk/config.hpp"
+#include "ezmk/common/util.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/build/toolchain.hpp"
+#include "ezmk/config/config.hpp"
 #include "nlohmann_json.hpp"
 
 #include <algorithm>
@@ -274,7 +274,7 @@ TEST_CASE("integration: pack with src_dirs=dot includes root sources",
     REQUIRE(fs::exists(arch));
 
     fs::path extract = tmp.path / "extract";
-    ezmk::util::extract_targz(arch, extract);
+    ezmk::common::extract_targz(arch, extract);
     REQUIRE(fs::exists(extract / "main.cpp"));
 }
 
@@ -301,7 +301,7 @@ TEST_CASE("integration: recursive src_dirs compiles nested sources (1.4.10)", "[
     REQUIRE(fs::exists(tmp.path / "build" / ("nested_app" EZMK_EXE_SUFFIX)));
 
     REQUIRE(fs::exists(tmp.path / "compile_commands.json"));
-    auto cc = ezmk::util::file_read(tmp.path / "compile_commands.json");
+    auto cc = ezmk::common::file_read(tmp.path / "compile_commands.json");
     REQUIRE(cc.find("core") != std::string::npos);
 }
 
@@ -1169,7 +1169,7 @@ TEST_CASE("integration: deterministic build is reproducible with parallel jobs",
         std::error_code ec;
         for (auto& e : fs::recursive_directory_iterator(proj_dir / ".ezmk" / "temp", ec)) {
             if (e.path().extension() == ".o") {
-                hashes.push_back(ezmk::crypto::sha256_file(e.path()));
+                hashes.push_back(ezmk::common::sha256_file(e.path()));
             }
         }
         std::sort(hashes.begin(), hashes.end());
@@ -1644,7 +1644,7 @@ TEST_CASE("integration: profile export_objs archive (1.4.9)", "[integration][1.4
     fs::path zip = proj_dir / "build" / "obj_files.zip";
     REQUIRE(fs::exists(zip));
     fs::path unzip_dir = tmp.path / "unzip";
-    REQUIRE_NOTHROW(ezmk::util::extract_archive(zip, unzip_dir));
+    REQUIRE_NOTHROW(ezmk::common::extract_archive(zip, unzip_dir));
     REQUIRE(object_present(unzip_dir));
     // Linking still produced the executable.
     REQUIRE((fs::exists(proj_dir / "build" / (proj_name + ".exe")) ||
@@ -1675,7 +1675,7 @@ export_objs = "dist/objs.tar.gz"
     fs::path tgz = proj2 / "dist" / "objs.tar.gz";
     REQUIRE(fs::exists(tgz));
     fs::path untar_dir = tmp.path / "untar";
-    REQUIRE_NOTHROW(ezmk::util::extract_archive(tgz, untar_dir));
+    REQUIRE_NOTHROW(ezmk::common::extract_archive(tgz, untar_dir));
     REQUIRE((fs::exists(untar_dir / "src" / "main.o") ||
              fs::exists(untar_dir / "src" / "main.obj")));
     REQUIRE((fs::exists(untar_dir / "src" / "extra.o") ||
@@ -1687,7 +1687,7 @@ export_objs = "dist/objs.tar.gz"
     INFO("stderr: " << t2.err);
     REQUIRE(t2.exit_code == 0);
     fs::path untar_dir2 = tmp.path / "untar2";
-    REQUIRE_NOTHROW(ezmk::util::extract_archive(tgz, untar_dir2));
+    REQUIRE_NOTHROW(ezmk::common::extract_archive(tgz, untar_dir2));
     REQUIRE(!fs::exists(untar_dir2 / "src" / "extra.o"));
     REQUIRE(!fs::exists(untar_dir2 / "src" / "extra.obj"));
     REQUIRE((fs::exists(untar_dir2 / "src" / "main.o") ||
@@ -2315,8 +2315,8 @@ TEST_CASE("integration: [test] default_profile + include_dirs + link_targets (de
     // 2) link_targets: the verbose compile command carries -lm. On MSVC the
     //    ezmk-framework link command never took -l flags (pre-existing
     //    GCC/Clang-only behavior), so that assertion is skipped there.
-    bool is_msvc = (ezmk::toolchain::detect_toolchain().family ==
-                    ezmk::toolchain::CompilerFamily::Msvc);
+    bool is_msvc = (ezmk::common::build::detect_toolchain().family ==
+                    ezmk::common::build::CompilerFamily::Msvc);
     if (!is_msvc) {
         REQUIRE(c1.find("-lm") != std::string::npos);
     }
@@ -2341,11 +2341,11 @@ TEST_CASE("integration: precompiled toolchain-tagged archive selected + linked (
     EnvGuard lang_guard("EZMK_LANG", "en");
     TempDir tmp;
 
-    auto tc = ezmk::toolchain::detect_toolchain();
-    if (tc.family == ezmk::toolchain::CompilerFamily::Msvc) {
+    auto tc = ezmk::common::build::detect_toolchain();
+    if (tc.family == ezmk::common::build::CompilerFamily::Msvc) {
         SKIP("archive creation via ar is GCC/Clang-only — skipping");
     }
-    std::string plat = ezmk::util::detect_platform_tag();
+    std::string plat = ezmk::common::detect_platform_tag();
     // 1.2.0-dev.11: independent oracle — see independent_compiler_tag().
     std::string comp = independent_compiler_tag(tc);
     REQUIRE_FALSE(comp.empty());
@@ -2433,11 +2433,11 @@ TEST_CASE("integration: precompiled os-arch fallback warns (dev.10)", "[integrat
     EnvGuard lang_guard("EZMK_LANG", "en");
     TempDir tmp;
 
-    auto tc = ezmk::toolchain::detect_toolchain();
-    if (tc.family == ezmk::toolchain::CompilerFamily::Msvc) {
+    auto tc = ezmk::common::build::detect_toolchain();
+    if (tc.family == ezmk::common::build::CompilerFamily::Msvc) {
         SKIP("archive creation via ar is GCC/Clang-only — skipping");
     }
-    std::string plat = ezmk::util::detect_platform_tag();
+    std::string plat = ezmk::common::detect_platform_tag();
 
     std::string proj_name = "precwarn";
     ProcResult new_r = run_ezmk(
@@ -2499,11 +2499,11 @@ TEST_CASE("integration: precompiled_strict refuses toolchain fallback (dev.10)",
     EnvGuard lang_guard("EZMK_LANG", "en");
     TempDir tmp;
 
-    auto tc = ezmk::toolchain::detect_toolchain();
-    if (tc.family == ezmk::toolchain::CompilerFamily::Msvc) {
+    auto tc = ezmk::common::build::detect_toolchain();
+    if (tc.family == ezmk::common::build::CompilerFamily::Msvc) {
         SKIP("archive creation via ar is GCC/Clang-only — skipping");
     }
-    std::string plat = ezmk::util::detect_platform_tag();
+    std::string plat = ezmk::common::detect_platform_tag();
 
     std::string proj_name = "precstrict";
     ProcResult new_r = run_ezmk(
@@ -3325,7 +3325,7 @@ TEST_CASE("integration: pack --precompiled always builds fresh artifacts (1.3.0-
     REQUIRE(p1.exit_code == 0);
     fs::path arch = out / "stale-pack-1.0.0.tar.gz";
     REQUIRE(fs::exists(arch));
-    std::string h1 = ezmk::crypto::sha256_file(arch);
+    std::string h1 = ezmk::common::sha256_file(arch);
 
     // 2) Change the source, then pack DIRECTLY (no `ezmk build` in between).
     //    Always-build recompiles sp.o → the archive embeds the NEW lib →
@@ -3336,7 +3336,7 @@ TEST_CASE("integration: pack --precompiled always builds fresh artifacts (1.3.0-
     INFO("pack2 stderr: " << p2.err);
     REQUIRE(p2.exit_code == 0);
     REQUIRE(fs::exists(arch));
-    std::string h2 = ezmk::crypto::sha256_file(arch);
+    std::string h2 = ezmk::common::sha256_file(arch);
     REQUIRE(h2 != h1);  // fresh artifacts packed
 
     // 3) Fresh artifacts → incremental build (no recompile) before packing.
@@ -3696,8 +3696,8 @@ TEST_CASE("integration: non-ASCII project path packs and installs a package (1.4
 
     // 3) A full compile inside the non-ASCII path: only meaningful where the
     //    toolchain supports it (MSVC). MSYS2 GCC/`as` cannot — SKIP there.
-    auto tc = ezmk::toolchain::detect_toolchain();
-    if (tc.family != ezmk::toolchain::CompilerFamily::Msvc) {
+    auto tc = ezmk::common::build::detect_toolchain();
+    if (tc.family != ezmk::common::build::CompilerFamily::Msvc) {
         SKIP("MSYS2 GCC cannot create objects under a non-ASCII path — "
              "compile step verified on MSVC only");
     }
@@ -4002,7 +4002,7 @@ TEST_CASE("integration: Windows argv accepts a non-ASCII --config path (1.5.4)",
     const fs::path cfg = tmp.path / std::wstring(L"中文配置.toml");
     { std::ofstream out(cfg); out << "[settings]\ncolor_mode = \"off\"\n"; }
     REQUIRE(fs::exists(cfg));
-    const std::string cfg_arg = ezmk::util::wide_to_utf8(cfg.wstring());
+    const std::string cfg_arg = ezmk::common::wide_to_utf8(cfg.wstring());
     ProcResult r = run_ezmk("--config \"" + cfg_arg + "\" version", tmp.path);
     INFO("stderr: " << r.err);
     INFO("stdout: " << r.out);

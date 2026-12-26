@@ -72,7 +72,7 @@ When a requirement hits one of these, the recommended move is to grow into CMake
 
 - **What**: a built-in test-result dashboard — a live terminal UI (TUI, per-test status/progress) or a web/HTML report page (history, charts, flakiness analysis).
 - **Why not**:
-  - **Structural complexity** — `ezmk test` runs tests in a subprocess and parses console text (`run_tests()` in `src/build.cpp`: it parses Catch2's summary line and falls back to the exit code when the format changes). A dashboard needs a **structured event stream** (per-test start/end, assertion-level events) plus a whole **rendering layer** (terminal redraw loop / HTTP + embedded HTML/JS assets + history persistence) — two new subsystems, not an incremental change to existing code.
+  - **Structural complexity** — `ezmk test` runs tests in a subprocess and parses console text (`run_tests()` in `src/common/build/build.cpp`: it parses Catch2's summary line and falls back to the exit code when the format changes). A dashboard needs a **structured event stream** (per-test start/end, assertion-level events) plus a whole **rendering layer** (terminal redraw loop / HTTP + embedded HTML/JS assets + history persistence) — two new subsystems, not an incremental change to existing code.
   - **What another tool already does well** — CI platforms (GitHub Actions / GitLab / Jenkins) render machine-readable test reports natively; the vendored Catch2 v3 already ships `-r junit/xml/json` reporters. Building our own dashboard duplicates what CI already does; and 1.2.0-dev.11 removed the XML-report-ingestion dead code ("removed dead code — parse_catch2_xml") — the "consume machine-readable reports ourselves" route was tried and dropped.
   - **Costs that don't serve small projects** — a dashboard pays off only with hundreds of test cases and cross-run comparison (history/flakiness); for a small project, the summary line plus exit code is the right tool. A UI knob on the "small and straightforward" default path violates the third criterion.
 - **Instead**:
@@ -83,7 +83,7 @@ When a requirement hits one of these, the recommended move is to grow into CMake
 
 - **What**: visualizing per-source-file compile times as a flame graph / stacked timeline (interactive HTML/SVG, hover, zoom).
 - **Why not**:
-  - **Structural complexity** — EazyMake already has the **data**: per-file compile timing (1.2.0-dev.6: full sorted detail with `-v`, automatic top-N on slow builds; see the `compile_phase` timing logic in `src/build.cpp`). But a flame graph needs a **structured trace export + an interactive rendering layer** (HTML/JS/SVG assets plus hover/zoom interactions) — a whole new subsystem, not an increment to the existing stats.
+  - **Structural complexity** — EazyMake already has the **data**: per-file compile timing (1.2.0-dev.6: full sorted detail with `-v`, automatic top-N on slow builds; see the `compile_phase` timing logic in `src/common/build/build.cpp`). But a flame graph needs a **structured trace export + an interactive rendering layer** (HTML/JS/SVG assets plus hover/zoom interactions) — a whole new subsystem, not an increment to the existing stats.
   - **What another tool already does well** — flame graphs are a standard artifact of the profiling ecosystem: `perf` / `ninja -t trace` (Chrome trace format) rendered by speedscope / `flamegraph.pl` out of the box; building our own duplicates what the ecosystem already does.
   - **Costs that don't serve small projects** — the automatic top-N text on slow builds already covers small projects; a flame graph is a need that appears once builds grow to minute scale.
 - **Instead**:
@@ -94,7 +94,7 @@ When a requirement hits one of these, the recommended move is to grow into CMake
 
 - **What**: visualizing the final artifact's (executable / library) size composition — pie/bar charts per symbol / object file / section (interactive).
 - **Why not**:
-  - **Structural complexity** — it requires parsing the linked artifact's symbols / section sizes (`nm` / `size` / `objdump` output) → a new binary-parsing submodule plus a rendering layer; the existing link pipeline (`src/build.cpp` link stage) produces no symbol-level data.
+  - **Structural complexity** — it requires parsing the linked artifact's symbols / section sizes (`nm` / `size` / `objdump` output) → a new binary-parsing submodule plus a rendering layer; the existing link pipeline (`src/common/build/build.cpp` link stage) produces no symbol-level data.
   - **What another tool already does well** — `size` / `nm -S` (text); Google `bloaty` (symbol-level size profiler emitting JSON / HTML reports directly); `-Wl,-Map` (link map file) — all ready-made; building our own reinvents them.
   - **Costs that don't serve small projects** — small-project binary sizes are readable as-is; per-symbol/section size optimization is an embedded/large-project need.
 - **Instead**:

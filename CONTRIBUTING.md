@@ -91,8 +91,8 @@ EazyMake maintains bilingual documentation: **Chinese (zh)** and **English (en)*
 `ezmk.toml.5`, `ezmk-workspace.toml.5`); they are a concise offline reference,
 while `docs/` stays the full specification. Two rules:
 
-- **Never let them drift**: after touching the CLI option specs (`src/cli.cpp`), the
-  configuration parser (`src/config.cpp`), or the man pages themselves, run
+- **Never let them drift**: after touching the CLI option specs (`src/common/cli/cli.cpp`), the
+  configuration parser (`src/config/config.cpp`), or the man pages themselves, run
   ```bash
   python scripts/check_man_sync.py
   ```

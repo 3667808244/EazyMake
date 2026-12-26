@@ -1,12 +1,12 @@
 #include "catch2.hpp"
-#include "ezmk/i18n.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/i18n/i18n.hpp"
+#include "ezmk/common/util.hpp"
 #include "nlohmann_json.hpp"
 
 #include <cstdlib>
 #include <filesystem>
 
-using namespace ezmk::i18n;
+using namespace ezmk::common::i18n;
 namespace fs = std::filesystem;
 
 // Helper: temporary set/unset env var
@@ -594,9 +594,9 @@ TEST_CASE("variant inheritance: missing keys fall back to the base language (1.3
     // runtime file takes priority over embedded data. Keys it declares must
     // override the base; keys it omits must inherit the base (zh).
     fs::path variant_file =
-        ezmk::util::get_exe_dir() / ".." / "locale" / "zh-HK.json";
+        ezmk::common::get_exe_dir() / ".." / "locale" / "zh-HK.json";
     REQUIRE_FALSE(fs::exists(variant_file));  // must not clobber a real file
-    ezmk::util::file_write(variant_file,
+    ezmk::common::file_write(variant_file,
         "{\"meta\":{\"language\":\"zh-HK\",\"language_name\":\"測試變體\","
         "\"version\":\"1\",\"extends\":\"zh\"},\"strings\":{"
         "\"build_success\":\"建置成功: {path}\"}}\n");

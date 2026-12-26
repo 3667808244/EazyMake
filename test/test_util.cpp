@@ -1,7 +1,7 @@
 // Unit tests for util.cpp
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/util.hpp"
 #include "test_helpers.hpp"
 
 // miniz C API — used only to build malicious/valid archive fixtures for the
@@ -25,7 +25,7 @@ extern "C" {
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 // ===================================================================
 // escape_shell_arg()
@@ -169,15 +169,15 @@ TEST_CASE("create_directories and remove_all", "[util]") {
         auto root = fs::temp_directory_path() / "ezmk_nested_test";
         auto nested = root / "a" / "b" / "c";
 
-        ezmk::util::create_directories(nested);
+        ezmk::common::create_directories(nested);
         REQUIRE(fs::exists(nested));
 
-        ezmk::util::remove_all(root);
+        ezmk::common::remove_all(root);
         REQUIRE_FALSE(fs::exists(root));
     }
 
     SECTION("remove non-existing path does not throw") {
-        REQUIRE_NOTHROW(ezmk::util::remove_all("nonexistent_dir_54321"));
+        REQUIRE_NOTHROW(ezmk::common::remove_all("nonexistent_dir_54321"));
     }
 }
 
@@ -188,7 +188,7 @@ TEST_CASE("create_directories and remove_all", "[util]") {
 TEST_CASE("list_files: extension filtering", "[util]") {
     SECTION("filter .cpp files") {
         auto dir = fs::temp_directory_path() / "ezmk_list_test";
-        ezmk::util::create_directories(dir);
+        ezmk::common::create_directories(dir);
 
         std::ofstream(dir / "a.cpp") << "// a";
         std::ofstream(dir / "b.cpp") << "// b";
@@ -198,12 +198,12 @@ TEST_CASE("list_files: extension filtering", "[util]") {
         auto result = list_files(dir, {".cpp"});
         REQUIRE(result.size() == 2);
 
-        ezmk::util::remove_all(dir);
+        ezmk::common::remove_all(dir);
     }
 
     SECTION("filter multiple extensions") {
         auto dir = fs::temp_directory_path() / "ezmk_list_multi";
-        ezmk::util::create_directories(dir);
+        ezmk::common::create_directories(dir);
 
         std::ofstream(dir / "a.cpp") << "a";
         std::ofstream(dir / "b.c") << "b";
@@ -213,28 +213,28 @@ TEST_CASE("list_files: extension filtering", "[util]") {
         auto result = list_files(dir, {".cpp", ".c"});
         REQUIRE(result.size() == 2);
 
-        ezmk::util::remove_all(dir);
+        ezmk::common::remove_all(dir);
     }
 
     SECTION("empty directory") {
         auto dir = fs::temp_directory_path() / "ezmk_list_empty";
-        ezmk::util::create_directories(dir);
+        ezmk::common::create_directories(dir);
 
         auto result = list_files(dir, {".cpp"});
         REQUIRE(result.empty());
 
-        ezmk::util::remove_all(dir);
+        ezmk::common::remove_all(dir);
     }
 
     SECTION("no matching extensions") {
         auto dir = fs::temp_directory_path() / "ezmk_list_nomatch";
-        ezmk::util::create_directories(dir);
+        ezmk::common::create_directories(dir);
 
         std::ofstream(dir / "readme.md") << "readme";
         auto result = list_files(dir, {".cpp", ".hpp"});
         REQUIRE(result.empty());
 
-        ezmk::util::remove_all(dir);
+        ezmk::common::remove_all(dir);
     }
 }
 
@@ -253,7 +253,7 @@ std::set<std::string> rel_set(const std::vector<fs::path>& files,
 
 TEST_CASE("list_files_recursive: walks the whole subtree", "[util][1.4.10]") {
     TempDir tmp;
-    ezmk::util::create_directories(tmp.path / "core" / "detail");
+    ezmk::common::create_directories(tmp.path / "core" / "detail");
     std::ofstream(tmp.path / "main.cpp") << "x";
     std::ofstream(tmp.path / "core" / "a.cpp") << "x";
     std::ofstream(tmp.path / "core" / "detail" / "b.c") << "x";
@@ -268,10 +268,10 @@ TEST_CASE("list_files_recursive: walks the whole subtree", "[util][1.4.10]") {
 
 TEST_CASE("list_files_recursive: prunes hidden and build directories", "[util][1.4.10]") {
     TempDir tmp;
-    ezmk::util::create_directories(tmp.path / ".secret");
-    ezmk::util::create_directories(tmp.path / "build" / "obj");
-    ezmk::util::create_directories(tmp.path / "src" / ".git");
-    ezmk::util::create_directories(tmp.path / "src" / "build");
+    ezmk::common::create_directories(tmp.path / ".secret");
+    ezmk::common::create_directories(tmp.path / "build" / "obj");
+    ezmk::common::create_directories(tmp.path / "src" / ".git");
+    ezmk::common::create_directories(tmp.path / "src" / "build");
     std::ofstream(tmp.path / "keep.cpp") << "x";
     std::ofstream(tmp.path / ".secret" / "hidden.cpp") << "x";
     std::ofstream(tmp.path / "build" / "gen.cpp") << "x";
@@ -294,7 +294,7 @@ TEST_CASE("list_files_recursive: missing directory yields empty", "[util][1.4.10
 
 TEST_CASE("list_files_recursive: does not follow directory symlinks", "[util][1.4.10]") {
     TempDir tmp;
-    ezmk::util::create_directories(tmp.path / "real");
+    ezmk::common::create_directories(tmp.path / "real");
     std::ofstream(tmp.path / "real" / "a.cpp") << "x";
     std::ofstream(tmp.path / "top.cpp") << "x";
     std::error_code ec;
@@ -507,8 +507,8 @@ TEST_CASE("run_command: RunOptions.env reaches the child", "[util][1.1.2]") {
 
 TEST_CASE("run_command: RunOptions.cwd sets child working directory", "[util][1.1.2]") {
     auto tmp = fs::temp_directory_path() / "ezmk_run_cwd_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
 
     RunOptions opts;
     opts.cwd = tmp;
@@ -521,7 +521,7 @@ TEST_CASE("run_command: RunOptions.cwd sets child working directory", "[util][1.
     REQUIRE(result.exit_code == 0);
     REQUIRE(result.out.find("ezmk_run_cwd_test") != std::string::npos);
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.1.2 C7: the whole point of injecting env via RunOptions (child-only on
@@ -541,8 +541,8 @@ TEST_CASE("run_command: env injection does not pollute the parent", "[util][1.1.
 // cmd builtin — CreateProcessA can't spawn it). cwd goes through RunOptions.
 TEST_CASE("run_script: executes script in the given working directory", "[util][1.1.2]") {
     auto tmp = fs::temp_directory_path() / "ezmk_runscript_cwd_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
 
     auto script = tmp / "cwd_probe.sh";
     { std::ofstream f(script); f << "pwd\n"; }
@@ -560,37 +560,37 @@ TEST_CASE("run_script: executes script in the given working directory", "[util][
     // pwd output must reflect the requested cwd (not the test's process cwd)
     REQUIRE(r.out.find("ezmk_runscript_cwd_test") != std::string::npos);
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.1.2 C1: atomic_rename must not silently fail — a failed move previously let
 // execute_link print build_success with a stale/missing artifact.
 TEST_CASE("atomic_rename: moves file into place, overwriting existing target", "[util][1.1.2]") {
     auto tmp = fs::temp_directory_path() / "ezmk_rename_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto from = tmp / "src.tmp";
     auto to = tmp / "out.bin";
     { std::ofstream f(from); f << "new"; }
     { std::ofstream f(to); f << "old"; }
 
-    ezmk::util::atomic_rename(from, to);
+    ezmk::common::atomic_rename(from, to);
     REQUIRE_FALSE(fs::exists(from));
-    REQUIRE(ezmk::util::file_read(to) == "new");
+    REQUIRE(ezmk::common::file_read(to) == "new");
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
-TEST_CASE("atomic_rename: missing source throws fatal_error", "[util][1.1.2]") {
+TEST_CASE("atomic_rename: missing source throws ezmk::defines::fatal_error", "[util][1.1.2]") {
     auto tmp = fs::temp_directory_path() / "ezmk_rename_missing_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
 
-    REQUIRE_THROWS_AS(ezmk::util::atomic_rename(tmp / "nope.tmp", tmp / "out.bin"),
-                      ezmk::fatal_error);
+    REQUIRE_THROWS_AS(ezmk::common::atomic_rename(tmp / "nope.tmp", tmp / "out.bin"),
+                      ezmk::defines::fatal_error);
     REQUIRE_FALSE(fs::exists(tmp / "out.bin"));
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.4.6 Q-04: if rename fails AND the copy fallback also fails, the source must
@@ -606,9 +606,9 @@ TEST_CASE("atomic_rename: copy-fallback failure keeps the source", "[util][1.4.6
     fs::create_directories(to);
     { std::ofstream f(to / "keep.txt"); f << "keep"; }
 
-    REQUIRE_THROWS_AS(ezmk::util::atomic_rename(from, to), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(ezmk::common::atomic_rename(from, to), ezmk::defines::fatal_error);
     REQUIRE(fs::exists(from));
-    REQUIRE(ezmk::util::file_read(from) == "payload");
+    REQUIRE(ezmk::common::file_read(from) == "payload");
     REQUIRE(fs::exists(to / "keep.txt"));
 }
 
@@ -628,15 +628,15 @@ TEST_CASE("toml_quote: escapes special characters", "[util][1.1.2]") {
 // error_code previously let copy failures report "installed").
 TEST_CASE("copy_recursive: missing source throws", "[util][1.1.2]") {
     auto tmp = fs::temp_directory_path() / "ezmk_copy_missing_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
-    REQUIRE_THROWS_AS(ezmk::util::copy_recursive(tmp / "no_such_src", tmp / "dest"),
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
+    REQUIRE_THROWS_AS(ezmk::common::copy_recursive(tmp / "no_such_src", tmp / "dest"),
                       std::runtime_error);
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 TEST_CASE("remove_all: nonexistent path is a no-op", "[util][1.1.2]") {
-    REQUIRE_NOTHROW(ezmk::util::remove_all(
+    REQUIRE_NOTHROW(ezmk::common::remove_all(
         fs::temp_directory_path() / "ezmk_nonexistent_xyz_12345"));
 }
 
@@ -695,7 +695,7 @@ TEST_CASE("copy_recursive: copies files", "[util]") {
     SECTION("copy a directory with files") {
         auto src = fs::temp_directory_path() / "ezmk_copy_src";
         auto dst = fs::temp_directory_path() / "ezmk_copy_dst";
-        ezmk::util::create_directories(src / "subdir");
+        ezmk::common::create_directories(src / "subdir");
         std::ofstream(src / "a.txt") << "a";
         std::ofstream(src / "subdir/b.txt") << "b";
 
@@ -706,8 +706,8 @@ TEST_CASE("copy_recursive: copies files", "[util]") {
         REQUIRE(file_read(dst / "a.txt") == "a");
         REQUIRE(file_read(dst / "subdir/b.txt") == "b");
 
-        ezmk::util::remove_all(src);
-        ezmk::util::remove_all(dst);
+        ezmk::common::remove_all(src);
+        ezmk::common::remove_all(dst);
     }
 }
 
@@ -775,8 +775,8 @@ TEST_CASE("info/warn/error do not throw", "[util]") {
     REQUIRE_NOTHROW(error("test error message"));
 }
 
-TEST_CASE("fatal throws fatal_error", "[util]") {
-    REQUIRE_THROWS_AS(fatal("test fatal error"), ezmk::fatal_error);
+TEST_CASE("fatal throws ezmk::defines::fatal_error", "[util]") {
+    REQUIRE_THROWS_AS(fatal("test fatal error"), ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -943,7 +943,7 @@ TEST_CASE("compare_version_precedence: release beats pre-release (F-27)", "[util
 
 TEST_CASE("extract_archive: unsupported format throws", "[util]") {
     auto tmp_dir = fs::temp_directory_path() / "ezmk_extract_test";
-    ezmk::util::create_directories(tmp_dir);
+    ezmk::common::create_directories(tmp_dir);
 
     // Create a file with unsupported extension
     auto bad = tmp_dir / "test.7z";
@@ -951,12 +951,12 @@ TEST_CASE("extract_archive: unsupported format throws", "[util]") {
 
     REQUIRE_THROWS_AS(extract_archive(bad, tmp_dir / "out"), std::runtime_error);
 
-    ezmk::util::remove_all(tmp_dir);
+    ezmk::common::remove_all(tmp_dir);
 }
 
 TEST_CASE("extract_archive: empty/invalid zip throws", "[util]") {
     auto tmp_dir = fs::temp_directory_path() / "ezmk_extract_empty_zip";
-    ezmk::util::create_directories(tmp_dir);
+    ezmk::common::create_directories(tmp_dir);
 
     auto bad_zip = tmp_dir / "empty.zip";
     { std::ofstream of(bad_zip); of << "not a zip"; }
@@ -964,7 +964,7 @@ TEST_CASE("extract_archive: empty/invalid zip throws", "[util]") {
     // May throw from mz_zip_reader_init_file or from extract logic
     REQUIRE_THROWS(extract_archive(bad_zip, tmp_dir / "out"));
 
-    ezmk::util::remove_all(tmp_dir);
+    ezmk::common::remove_all(tmp_dir);
 }
 
 TEST_CASE("extract_archive: nonexistent file throws", "[util]") {
@@ -1064,50 +1064,50 @@ void write_zip_with_entry(const fs::path& path, const std::string& entry, const 
 
 TEST_CASE("extract_zip: rejects path traversal / absolute entries", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_zip_slip_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
+    ezmk::common::create_directories(dest);
 
     SECTION("dotdot traversal") {
         auto z = tmp / "a.zip";
         write_zip_with_entry(z, "../evil.txt", "x");
-        REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
         REQUIRE_FALSE(fs::exists(tmp / "evil.txt"));
     }
     SECTION("windows drive + backslash") {
         auto z = tmp / "c.zip";
         write_zip_with_entry(z, "C:\\evil.txt", "x");
-        REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
     }
     SECTION("backslash dotdot traversal") {
         auto z = tmp / "d.zip";
         write_zip_with_entry(z, "a\\..\\..\\evil.txt", "x");
-        REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
     }
     SECTION("UNC prefix") {
         auto z = tmp / "e.zip";
         write_zip_with_entry(z, "\\\\server\\share\\evil.txt", "x");
-        REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
     }
     // NOTE: leading-'/' entries are rejected by miniz's writer (add fails), so
     // absolute-path coverage for the zip path is exercised via extract_targz
     // below (safe_extract_path is shared).
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 TEST_CASE("extract_zip: valid nested entry extracts correctly", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_zip_ok_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
     auto z = tmp / "ok.zip";
     write_zip_with_entry(z, "dir/sub/file.txt", "hello");
-    ezmk::util::extract_zip(z, dest);
+    ezmk::common::extract_zip(z, dest);
     REQUIRE(fs::exists(dest / "dir" / "sub" / "file.txt"));
-    REQUIRE(ezmk::util::file_read(dest / "dir" / "sub" / "file.txt") == "hello");
-    ezmk::util::remove_all(tmp);
+    REQUIRE(ezmk::common::file_read(dest / "dir" / "sub" / "file.txt") == "hello");
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.4.6 Q-01: an extraction failure used to fclose() the archive FILE twice
@@ -1123,7 +1123,7 @@ TEST_CASE("extract_zip: blocked output path fails cleanly", "[util][1.4.6]") {
     // A directory sits where the entry file would be written.
     fs::create_directories(dest / "file.txt");
 
-    REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
+    REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
     // The archive is intact and still readable afterwards (no dangling FILE).
     REQUIRE(fs::exists(z));
     REQUIRE(fs::file_size(z) > 0);
@@ -1139,7 +1139,7 @@ TEST_CASE("extract_targz: non-octal size field is rejected", "[util][1.4.6]") {
     std::string entry = make_tar_entry("file.txt", '0', "data");
     for (int i = 124; i < 136; ++i) entry[static_cast<size_t>(i)] = static_cast<char>(0xff);
     write_gzip(t, entry + std::string(1024, '\0'));
-    REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+    REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
     REQUIRE_FALSE(fs::exists(dest / "file.txt"));
 }
 
@@ -1153,7 +1153,7 @@ TEST_CASE("extract_targz: truncated gzip stream is rejected", "[util][1.4.6]") {
     std::string gz = make_gzip(make_tar_entry("file.txt", '0', "data") + std::string(1024, '\0'));
     gz.resize(gz.size() / 2);
     { std::ofstream f(t, std::ios::binary); f.write(gz.data(), static_cast<std::streamsize>(gz.size())); }
-    REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+    REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
 }
 
 // 1.4.6 Q-22: a gzip FEXTRA field longer than the file must be rejected (the old
@@ -1168,7 +1168,7 @@ TEST_CASE("extract_targz: truncated gzip FEXTRA header is rejected", "[util][1.4
     out += std::string("\xff\xff", 2);         // xlen = 65535, but no extra data
     out += "not-enough-data";
     { std::ofstream f(t, std::ios::binary); f.write(out.data(), static_cast<std::streamsize>(out.size())); }
-    REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+    REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
 }
 
 // 1.4.6 Q-25: a blocked output path (a directory where the file should go) must
@@ -1180,7 +1180,7 @@ TEST_CASE("extract_targz: blocked output path fails cleanly", "[util][1.4.6]") {
     auto t = tmp.path / "blocked.tar.gz";
     write_gzip(t, make_tar_entry("file.txt", '0', "data") + std::string(1024, '\0'));
     fs::create_directories(dest / "file.txt");
-    REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+    REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
 }
 
 // 1.4.6 Q-24: create_zip publishes atomically and replaces a stale output.
@@ -1192,11 +1192,11 @@ TEST_CASE("create_zip -> extract_zip round trip", "[util][1.4.6]") {
     { std::ofstream f(src / "sub" / "b.txt"); f << "bbbb"; }
     auto z = tmp.path / "out.zip";
     { std::ofstream f(z, std::ios::binary); f << "stale"; }
-    ezmk::util::create_zip(src, z);
+    ezmk::common::create_zip(src, z);
     auto dest = tmp.path / "dest";
-    ezmk::util::extract_zip(z, dest);
-    REQUIRE(ezmk::util::file_read(dest / "a.txt") == "aaa");
-    REQUIRE(ezmk::util::file_read(dest / "sub" / "b.txt") == "bbbb");
+    ezmk::common::extract_zip(z, dest);
+    REQUIRE(ezmk::common::file_read(dest / "a.txt") == "aaa");
+    REQUIRE(ezmk::common::file_read(dest / "sub" / "b.txt") == "bbbb");
 }
 
 
@@ -1208,7 +1208,7 @@ TEST_CASE("list_files: returns a sorted, deterministic order", "[util][1.4.6]") 
         std::ofstream(tmp.path / n) << "x";
     }
     std::ofstream(tmp.path / "ignore.txt") << "x";
-    auto files = ezmk::util::list_files(tmp.path, {".cpp"});
+    auto files = ezmk::common::list_files(tmp.path, {".cpp"});
     REQUIRE(files.size() == 3);
     REQUIRE(files[0].filename().string() == "a.cpp");
     REQUIRE(files[1].filename().string() == "b.cpp");
@@ -1218,10 +1218,10 @@ TEST_CASE("list_files: returns a sorted, deterministic order", "[util][1.4.6]") 
 // 1.4.6 Q-15: an over-long numeric version component saturates instead of
 // throwing out_of_range.
 TEST_CASE("parse_version_component: saturates on overflow", "[util][1.4.6]") {
-    REQUIRE(ezmk::util::parse_version_component("17") == 17);
-    REQUIRE(ezmk::util::parse_version_component("") == 0);
-    REQUIRE(ezmk::util::parse_version_component("12a") == 12);
-    REQUIRE(ezmk::util::parse_version_component("999999999999999999999999999999") ==
+    REQUIRE(ezmk::common::parse_version_component("17") == 17);
+    REQUIRE(ezmk::common::parse_version_component("") == 0);
+    REQUIRE(ezmk::common::parse_version_component("12a") == 12);
+    REQUIRE(ezmk::common::parse_version_component("999999999999999999999999999999") ==
             std::numeric_limits<unsigned long>::max());
 }
 
@@ -1235,10 +1235,10 @@ TEST_CASE("parse_version_component: saturates on overflow", "[util][1.4.6]") {
 
 TEST_CASE("extract_zip: rejects oversized entry (zip-bomb)", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_zip_bomb_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
+    ezmk::common::create_directories(dest);
     auto z = tmp / "bomb.zip";
 
     // 真实小 zip（STORE，单条目 "x"）
@@ -1277,16 +1277,16 @@ TEST_CASE("extract_zip: rejects oversized entry (zip-bomb)", "[util]") {
         out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     }
 
-    REQUIRE_THROWS_AS(ezmk::util::extract_zip(z, dest), std::runtime_error);
-    ezmk::util::remove_all(tmp);
+    REQUIRE_THROWS_AS(ezmk::common::extract_zip(z, dest), std::runtime_error);
+    ezmk::common::remove_all(tmp);
 }
 
 TEST_CASE("extract_zip: valid multi-entry zip still extracts", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_zip_multi_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
+    ezmk::common::create_directories(dest);
     auto z = tmp / "multi.zip";
 
     // 总量累计（1.1.2 S1）不能误伤正常的多条目小 zip
@@ -1298,52 +1298,52 @@ TEST_CASE("extract_zip: valid multi-entry zip still extracts", "[util]") {
     mz_zip_writer_end(&zip);
     REQUIRE(ok);
 
-    ezmk::util::extract_zip(z, dest);
+    ezmk::common::extract_zip(z, dest);
     REQUIRE(fs::exists(dest / "a.txt"));
     REQUIRE(fs::exists(dest / "dir" / "b.txt"));
-    REQUIRE(ezmk::util::file_read(dest / "a.txt") == "aaa");
-    REQUIRE(ezmk::util::file_read(dest / "dir" / "b.txt") == "bbbb");
-    ezmk::util::remove_all(tmp);
+    REQUIRE(ezmk::common::file_read(dest / "a.txt") == "aaa");
+    REQUIRE(ezmk::common::file_read(dest / "dir" / "b.txt") == "bbbb");
+    ezmk::common::remove_all(tmp);
 }
 
 TEST_CASE("extract_targz: rejects path traversal / absolute entries", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_targz_slip_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
+    ezmk::common::create_directories(dest);
 
     SECTION("dotdot traversal") {
         auto t = tmp / "a.tar.gz";
         write_gzip(t, make_tar_entry("../evil.txt", '0', "x") + std::string(1024, '\0'));
-        REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
         REQUIRE_FALSE(fs::exists(tmp / "evil.txt"));
     }
     SECTION("absolute path") {
         auto t = tmp / "b.tar.gz";
         write_gzip(t, make_tar_entry("/evil.txt", '0', "x") + std::string(1024, '\0'));
-        REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
     }
     SECTION("backslash dotdot traversal") {
         auto t = tmp / "c.tar.gz";
         write_gzip(t, make_tar_entry("..\\..\\evil.txt", '0', "x") + std::string(1024, '\0'));
-        REQUIRE_THROWS_AS(ezmk::util::extract_targz(t, dest), std::runtime_error);
+        REQUIRE_THROWS_AS(ezmk::common::extract_targz(t, dest), std::runtime_error);
     }
 
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 TEST_CASE("extract_targz: valid nested entry extracts correctly", "[util]") {
     auto tmp = fs::temp_directory_path() / "ezmk_targz_ok_test";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp);
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp);
     auto dest = tmp / "out";
     auto t = tmp / "ok.tar.gz";
     write_gzip(t, make_tar_entry("dir/sub/file.txt", '0', "hello") + std::string(1024, '\0'));
-    ezmk::util::extract_targz(t, dest);
+    ezmk::common::extract_targz(t, dest);
     REQUIRE(fs::exists(dest / "dir" / "sub" / "file.txt"));
-    REQUIRE(ezmk::util::file_read(dest / "dir" / "sub" / "file.txt") == "hello");
-    ezmk::util::remove_all(tmp);
+    REQUIRE(ezmk::common::file_read(dest / "dir" / "sub" / "file.txt") == "hello");
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.2.0-dev.11: create_targz → extract_targz round trip — the packed archive
@@ -1352,61 +1352,61 @@ TEST_CASE("extract_targz: valid nested entry extracts correctly", "[util]") {
 // own extractor read size=0 and mis-parsed file content as the next header.
 TEST_CASE("create_targz → extract_targz round trip", "[util][1.2.0-dev.11]") {
     auto tmp = fs::temp_directory_path() / "ezmk_targz_roundtrip";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp / "src" / "pkg");
-    ezmk::util::create_directories(tmp / "src" / "include");
-    ezmk::util::file_write(tmp / "src" / "pkg" / "ezmk.toml",
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp / "src" / "pkg");
+    ezmk::common::create_directories(tmp / "src" / "include");
+    ezmk::common::file_write(tmp / "src" / "pkg" / "ezmk.toml",
                            "[project]\nname = \"x\"\nversion = \"1.0.0\"\n");
     std::string big(5000, 'a');  // > one 512-byte block
-    ezmk::util::file_write(tmp / "src" / "include" / "hdr.hpp",
+    ezmk::common::file_write(tmp / "src" / "include" / "hdr.hpp",
                            "#pragma once\n" + big);
 
     auto arc = tmp / "out.tar.gz";
-    ezmk::util::create_targz(tmp / "src", arc);
+    ezmk::common::create_targz(tmp / "src", arc);
 
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
-    ezmk::util::extract_targz(arc, dest);
+    ezmk::common::create_directories(dest);
+    ezmk::common::extract_targz(arc, dest);
 
-    REQUIRE(ezmk::util::file_read(dest / "pkg" / "ezmk.toml") ==
+    REQUIRE(ezmk::common::file_read(dest / "pkg" / "ezmk.toml") ==
             "[project]\nname = \"x\"\nversion = \"1.0.0\"\n");
-    REQUIRE(ezmk::util::file_read(dest / "include" / "hdr.hpp") ==
+    REQUIRE(ezmk::common::file_read(dest / "include" / "hdr.hpp") ==
             "#pragma once\n" + big);
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.4.11 Q4-47: a corrupted gzip CRC must be rejected, not silently parsed.
 TEST_CASE("extract_targz: gzip CRC mismatch is rejected", "[util][1.4.11]") {
     auto tmp = fs::temp_directory_path() / "ezmk_targz_crc";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp / "src");
-    ezmk::util::file_write(tmp / "src" / "a.txt", "hello world");
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp / "src");
+    ezmk::common::file_write(tmp / "src" / "a.txt", "hello world");
     auto arc = tmp / "a.tar.gz";
-    ezmk::util::create_targz(tmp / "src", arc);
+    ezmk::common::create_targz(tmp / "src", arc);
 
-    std::string bytes = ezmk::util::file_read(arc);
+    std::string bytes = ezmk::common::file_read(arc);
     REQUIRE(bytes.size() > 8);
     bytes[bytes.size() - 8] = static_cast<char>(bytes[bytes.size() - 8] ^ 0xFF);
-    ezmk::util::file_write(arc, bytes);
+    ezmk::common::file_write(arc, bytes);
 
     auto dest = tmp / "out";
-    REQUIRE_THROWS_AS(ezmk::util::extract_targz(arc, dest), std::runtime_error);
-    ezmk::util::remove_all(tmp);
+    REQUIRE_THROWS_AS(ezmk::common::extract_targz(arc, dest), std::runtime_error);
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.3.6: collect_stage_entries — the shared staging traversal behind both
 // archive writers (relative names, forward slashes, dirs trailing '/', sorted).
 TEST_CASE("collect_stage_entries: relative, slash-normalized, sorted", "[util][1.3.6]") {
     auto tmp = fs::temp_directory_path() / "ezmk_stage_entries";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp / "src" / "nested");
-    ezmk::util::file_write(tmp / "src" / "b.cpp", "int b() { return 2; }\n");
-    ezmk::util::file_write(tmp / "src" / "a.cpp", "int a() { return 1; }\n");
-    ezmk::util::file_write(tmp / "src" / "nested" / "c.cpp", "int c() { return 3; }\n");
-    ezmk::util::file_write(tmp / "src" / "empty.txt", "");  // empty file must be kept
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp / "src" / "nested");
+    ezmk::common::file_write(tmp / "src" / "b.cpp", "int b() { return 2; }\n");
+    ezmk::common::file_write(tmp / "src" / "a.cpp", "int a() { return 1; }\n");
+    ezmk::common::file_write(tmp / "src" / "nested" / "c.cpp", "int c() { return 3; }\n");
+    ezmk::common::file_write(tmp / "src" / "empty.txt", "");  // empty file must be kept
 
-    auto entries = ezmk::util::collect_stage_entries(tmp / "src");
-    ezmk::util::remove_all(tmp);
+    auto entries = ezmk::common::collect_stage_entries(tmp / "src");
+    ezmk::common::remove_all(tmp);
 
     // Sorted by name; forward slashes; directories carry a trailing '/'.
     std::vector<std::string> names;
@@ -1432,60 +1432,60 @@ TEST_CASE("collect_stage_entries: relative, slash-normalized, sorted", "[util][1
 // extract must read it back (previously truncated silently).
 TEST_CASE("create_targz → extract_targz round trip: long path via ustar prefix", "[util][1.2.0-dev.11]") {
     auto tmp = fs::temp_directory_path() / "ezmk_targz_longpath";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp / "src");
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp / "src");
     // Deep include tree: the full relative path exceeds the 100-byte ustar name.
     std::string deep = "include/very/long/chain/of/directories/that/easily/exceeds/"
                        "the/100/byte/ustar/name/limit/for/sure/header.hpp";
     REQUIRE(deep.size() > 100);
-    ezmk::util::file_write(tmp / "src" / deep, "long path content");
+    ezmk::common::file_write(tmp / "src" / deep, "long path content");
 
     auto arc = tmp / "out.tar.gz";
-    ezmk::util::create_targz(tmp / "src", arc);
+    ezmk::common::create_targz(tmp / "src", arc);
     auto dest = tmp / "out";
-    ezmk::util::create_directories(dest);
-    ezmk::util::extract_targz(arc, dest);
+    ezmk::common::create_directories(dest);
+    ezmk::common::extract_targz(arc, dest);
 
-    REQUIRE(ezmk::util::file_read(dest / deep) == "long path content");
-    ezmk::util::remove_all(tmp);
+    REQUIRE(ezmk::common::file_read(dest / deep) == "long path content");
+    ezmk::common::remove_all(tmp);
 }
 
 // 1.2.0-dev.11: cmd.exe argument escaping covers the metachars POSIX escaping
 // does not.
 TEST_CASE("escape_cmd_arg: escapes cmd metacharacters", "[util][1.2.0-dev.11]") {
-    REQUIRE(ezmk::util::escape_cmd_arg("a&b") == "a^&b");
-    REQUIRE(ezmk::util::escape_cmd_arg("a|b") == "a^|b");
-    REQUIRE(ezmk::util::escape_cmd_arg("a<b>c") == "a^<b^>c");
-    REQUIRE(ezmk::util::escape_cmd_arg("a^b") == "a^^b");
-    REQUIRE(ezmk::util::escape_cmd_arg("a%b") == "a^%b");
-    REQUIRE(ezmk::util::escape_cmd_arg("a\"b") == "a^\"b");
+    REQUIRE(ezmk::common::escape_cmd_arg("a&b") == "a^&b");
+    REQUIRE(ezmk::common::escape_cmd_arg("a|b") == "a^|b");
+    REQUIRE(ezmk::common::escape_cmd_arg("a<b>c") == "a^<b^>c");
+    REQUIRE(ezmk::common::escape_cmd_arg("a^b") == "a^^b");
+    REQUIRE(ezmk::common::escape_cmd_arg("a%b") == "a^%b");
+    REQUIRE(ezmk::common::escape_cmd_arg("a\"b") == "a^\"b");
     // ordinary characters pass through
-    REQUIRE(ezmk::util::escape_cmd_arg("C:\\Program Files\\x") == "C:\\Program Files\\x");
+    REQUIRE(ezmk::common::escape_cmd_arg("C:\\Program Files\\x") == "C:\\Program Files\\x");
 }
 
 // 1.2.0-dev.11: deterministic package-archive pick — lib<name>.* preferred,
 // else lexicographically smallest.
 TEST_CASE("find_package_archive: canonical name preferred, else sorted", "[util][1.2.0-dev.11]") {
     auto tmp = fs::temp_directory_path() / "ezmk_find_archive";
-    ezmk::util::remove_all(tmp);
-    ezmk::util::create_directories(tmp / "build");
+    ezmk::common::remove_all(tmp);
+    ezmk::common::create_directories(tmp / "build");
     auto build = tmp / "build";
 
     SECTION("canonical lib<name>.a preferred") {
-        ezmk::util::file_write(build / "zfirst.a", "x");
-        ezmk::util::file_write(build / "libfoo.lib", "x");
-        ezmk::util::file_write(build / "libfoo.a", "x");
-        REQUIRE(ezmk::util::find_package_archive(build, "foo").filename() == "libfoo.a");
+        ezmk::common::file_write(build / "zfirst.a", "x");
+        ezmk::common::file_write(build / "libfoo.lib", "x");
+        ezmk::common::file_write(build / "libfoo.a", "x");
+        REQUIRE(ezmk::common::find_package_archive(build, "foo").filename() == "libfoo.a");
     }
     SECTION("no canonical → lexicographically smallest") {
-        ezmk::util::file_write(build / "b.a", "x");
-        ezmk::util::file_write(build / "a.lib", "x");
-        REQUIRE(ezmk::util::find_package_archive(build, "foo").filename() == "a.lib");
+        ezmk::common::file_write(build / "b.a", "x");
+        ezmk::common::file_write(build / "a.lib", "x");
+        REQUIRE(ezmk::common::find_package_archive(build, "foo").filename() == "a.lib");
     }
     SECTION("no archives → empty") {
-        REQUIRE(ezmk::util::find_package_archive(build, "foo").empty());
+        REQUIRE(ezmk::common::find_package_archive(build, "foo").empty());
     }
-    ezmk::util::remove_all(tmp);
+    ezmk::common::remove_all(tmp);
 }
 
 // ===================================================================
@@ -1493,12 +1493,12 @@ TEST_CASE("find_package_archive: canonical name preferred, else sorted", "[util]
 // ===================================================================
 
 TEST_CASE("detect_platform_tag: returns non-empty", "[util]") {
-    std::string tag = ezmk::util::detect_platform_tag();
+    std::string tag = ezmk::common::detect_platform_tag();
     REQUIRE(!tag.empty());
 }
 
 TEST_CASE("detect_platform_tag: format is os-arch", "[util]") {
-    std::string tag = ezmk::util::detect_platform_tag();
+    std::string tag = ezmk::common::detect_platform_tag();
     // Must contain exactly one dash
     auto dash_pos = tag.find('-');
     REQUIRE(dash_pos != std::string::npos);
@@ -1512,8 +1512,8 @@ TEST_CASE("detect_platform_tag: format is os-arch", "[util]") {
 }
 
 TEST_CASE("detect_platform_tag: consistent on repeated calls", "[util]") {
-    std::string t1 = ezmk::util::detect_platform_tag();
-    std::string t2 = ezmk::util::detect_platform_tag();
+    std::string t1 = ezmk::common::detect_platform_tag();
+    std::string t2 = ezmk::common::detect_platform_tag();
     REQUIRE(t1 == t2);
 }
 
@@ -1523,24 +1523,24 @@ TEST_CASE("detect_platform_tag: consistent on repeated calls", "[util]") {
 
 TEST_CASE("locate_project_root: finds ezmk.toml at the start directory (level 0)", "[util][1.2.0-dev.7]") {
     auto base = fs::temp_directory_path() / "ezmk_lpr_l0";
-    ezmk::util::remove_all(base);
-    ezmk::util::create_directories(base);
+    ezmk::common::remove_all(base);
+    ezmk::common::create_directories(base);
     std::ofstream(base / "ezmk.toml") << "[project]\nname=\"x\"\ntype=\"executable\"\nversion=\"0.1.0\"\n";
 
     auto found = locate_project_root(base);
     REQUIRE(found.has_value());
     REQUIRE(found.value() == base);
 
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
 }
 
 TEST_CASE("locate_project_root: finds ezmk.toml up to 5 parent levels, not beyond", "[util][1.2.0-dev.7]") {
     auto base = fs::temp_directory_path() / "ezmk_lpr_up";
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
     // base/ezmk.toml with 5 nested levels below it
     fs::path deep = base;
     for (int i = 0; i < 5; ++i) deep = deep / ("lvl" + std::to_string(i));
-    ezmk::util::create_directories(deep);
+    ezmk::common::create_directories(deep);
     std::ofstream(base / "ezmk.toml") << "[project]\nname=\"x\"\ntype=\"executable\"\nversion=\"0.1.0\"\n";
 
     // level 1 → found
@@ -1549,27 +1549,27 @@ TEST_CASE("locate_project_root: finds ezmk.toml up to 5 parent levels, not beyon
     REQUIRE(locate_project_root(deep).value_or(fs::path()) == base);
     // level 6 (beyond) → beyond max_up → not found
     fs::path beyond = deep / "lvl5";
-    ezmk::util::create_directories(beyond);
+    ezmk::common::create_directories(beyond);
     REQUIRE_FALSE(locate_project_root(beyond).has_value());
 
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
 }
 
 TEST_CASE("locate_project_root: no ezmk.toml anywhere returns nullopt", "[util][1.2.0-dev.7]") {
     auto base = fs::temp_directory_path() / "ezmk_lpr_none";
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
     fs::path nested = base / "a" / "b" / "c";
-    ezmk::util::create_directories(nested);
+    ezmk::common::create_directories(nested);
 
     REQUIRE_FALSE(locate_project_root(nested).has_value());
 
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
 }
 
 TEST_CASE("locate_project_root: max_up override controls the search depth", "[util][1.2.0-dev.7]") {
     auto base = fs::temp_directory_path() / "ezmk_lpr_max";
-    ezmk::util::remove_all(base);
-    ezmk::util::create_directories(base / "sub");
+    ezmk::common::remove_all(base);
+    ezmk::common::create_directories(base / "sub");
     std::ofstream(base / "ezmk.toml") << "[project]\nname=\"x\"\ntype=\"executable\"\nversion=\"0.1.0\"\n";
 
     // max_up = 0 → only the start directory is checked
@@ -1577,7 +1577,7 @@ TEST_CASE("locate_project_root: max_up override controls the search depth", "[ut
     // max_up = 1 → the parent is within range
     REQUIRE(locate_project_root(base / "sub", 1).value_or(fs::path()) == base);
 
-    ezmk::util::remove_all(base);
+    ezmk::common::remove_all(base);
 }
 
 // ===================================================================

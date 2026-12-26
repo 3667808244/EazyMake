@@ -1,8 +1,8 @@
 // Unit tests for lua_api.cpp — Lua interpreter integration and API bindings
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/lua_api.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/lua_rt/lua_api.hpp"
+#include "ezmk/common/util.hpp"
 
 #include "lua.h"
 #include "lualib.h"
@@ -15,7 +15,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace ezmk::lua;
+using namespace ezmk::lua_rt;
 
 // ===================================================================
 // Test helpers
@@ -1117,7 +1117,7 @@ end
 // ===================================================================
 
 TEST_CASE("find_utils_script: returns empty path for nonexistent tool", "[lua][utils]") {
-    auto result = ezmk::util::find_utils_script("nonexistent_tool_xyz_123");
+    auto result = ezmk::common::find_utils_script("nonexistent_tool_xyz_123");
     REQUIRE(result.empty());
 }
 
@@ -1132,7 +1132,7 @@ TEST_CASE("find_utils_script: finds script in project dev pkg dir", "[lua][utils
     auto old_cwd = fs::current_path();
     fs::current_path(tmp.path);
 
-    auto result = ezmk::util::find_utils_script("mytool");
+    auto result = ezmk::common::find_utils_script("mytool");
     REQUIRE(!result.empty());
     REQUIRE(result.filename() == "mytool.lua");
 

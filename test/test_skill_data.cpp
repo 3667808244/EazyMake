@@ -1,7 +1,7 @@
 // Unit tests for the embedded user-project skill table (1.5.0-dev.8).
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/skill_data.hpp"
+#include "ezmk/common/skills/skill_data.hpp"
 
 #include <cstring>
 #include <set>
@@ -10,7 +10,7 @@
 TEST_CASE("embedded agent skills: four ezmk-user-* entries",
           "[skill][1.5.0-dev.8]") {
     std::size_t count = 0;
-    const ezmk::skills::Skill* skills = ezmk::skills::all(count);
+    const ezmk::common::skills::Skill* skills = ezmk::common::skills::all(count);
     REQUIRE(skills != nullptr);
     REQUIRE(count == 4);
 
