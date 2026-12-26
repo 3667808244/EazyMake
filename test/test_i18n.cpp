@@ -539,13 +539,18 @@ TEST_CASE("0.2.6 i18n: cli error templates format correctly", "[i18n][0.2.6]") {
 // inheritance (variant → base → English fallback chain).
 // ===================================================================
 
-// RAII: remove a file on scope exit (variant-inheritance test writes a temp
-// runtime variant next to the test binary).
+// RAII: remove a temporary file on scope exit. The variant-inheritance test
+// writes its runtime variant next to the test binary and removes the locale
+// directory afterwards when the test created it.
 struct FileGuard {
 		fs::path path;
+		bool remove_parent_if_empty = false;
 		~FileGuard() {
 			std::error_code ec;
 			fs::remove(path, ec);
+			if (remove_parent_if_empty) {
+				fs::remove(path.parent_path(), ec);
+			}
 		}
 };
 
@@ -614,16 +619,19 @@ TEST_CASE("init(zh-CN) has no variant file → falls back to the zh base (1.3.0-
 }
 
 TEST_CASE("variant inheritance: missing keys fall back to the base language (1.3.0-dev.4)", "[i18n][1.3.0-dev.4]") {
-	// Drop a PARTIAL runtime variant (few keys) next to the test binary — the
-	// runtime file takes priority over embedded data. Keys it declares must
+	// Drop a PARTIAL runtime variant (few keys) under the test binary's directory —
+	// the runtime file takes priority over embedded data. Keys it declares must
 	// override the base; keys it omits must inherit the base (zh).
-	fs::path variant_file = ezmk::common::get_exe_dir() / ".." / "locale" / "zh-HK.json";
+	fs::path locale_dir = ezmk::common::get_exe_dir() / "locale";
+	bool locale_dir_existed = fs::exists(locale_dir);
+	fs::create_directories(locale_dir);
+	fs::path variant_file = locale_dir / "zh-HK.json";
 	REQUIRE_FALSE(fs::exists(variant_file));  // must not clobber a real file
 	ezmk::common::file_write(variant_file,
 							 "{\"meta\":{\"language\":\"zh-HK\",\"language_name\":\"測試變體\","
 							 "\"version\":\"1\",\"extends\":\"zh\"},\"strings\":{"
 							 "\"build_success\":\"建置成功: {path}\"}}\n");
-	FileGuard guard{ variant_file };
+	FileGuard guard{ variant_file, !locale_dir_existed };
 
 	init("zh-HK");
 	// Override key: declared by the variant.
