@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check_docs_sync.sh — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
+# check-docs-sync.sh — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
 # Exit 1 if any mismatch is found.
 
 set -euo pipefail

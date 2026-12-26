@@ -3201,7 +3201,7 @@ TEST_CASE("logging: off keeps only fatal; info_line stays visible",
         ezmk::common::warn("hidden-warn");
         ezmk::common::error("hidden-error");
         ezmk::common::info_line("data-line");
-        REQUIRE_THROWS_AS(ezmk::common::fatal("boom-fatal"), ezmk::defines::fatal_error);
+        REQUIRE_THROWS_AS(ezmk::common::fatal("boom-fatal"), ezmk::defines::FatalError);
         text = cap.str();
     }
     REQUIRE(text.find("hidden-info") == std::string::npos);

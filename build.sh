@@ -19,9 +19,9 @@ mkdir -p src/common/i18n src/example src/common/skills include/ezmk
 
 # Generate embedded locale data (compile-time JSON → C++ strings)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_locale.py res/locale/ > src/common/i18n/locale_data.cpp
+    python3 scripts/embed-locale.py res/locale/ > src/common/i18n/locale_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_locale.py res/locale/ > src/common/i18n/locale_data.cpp
+    python scripts/embed-locale.py res/locale/ > src/common/i18n/locale_data.cpp
 else
     echo "Warning: Python not found — locale data will be empty (English fallback only)" >&2
     # Must be inside ezmk::i18n namespace to match the declaration in i18n.cpp
@@ -31,17 +31,17 @@ else
 #include <map>
 #include <string>
 namespace ezmk::common::i18n {
-extern const bool g_has_embedded_locales = false;
-extern const std::map<std::string, std::string> embedded_locales = {};
+extern const bool HAS_EMBEDDED_LOCALES = false;
+extern const std::map<std::string, std::string> EMBEDDED_LOCALES = {};
 }
 CPPEOF
 fi
 
 # 0.9.6+: Generate embedded ASCII logo header from res/static-embed/logo.txt
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
+    python3 scripts/embed-logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
 elif command -v python &> /dev/null; then
-    python scripts/embed_logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
+    python scripts/embed-logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
 else
     echo "Warning: Python not found — ASCII logo will be empty" >&2
     cat > include/ezmk/logo.gen.h << 'CPPEOF'
@@ -55,9 +55,9 @@ fi
 
 # 1.2.3: Generate embedded example data (res/examples/ → C++ table for `ezmk example`)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_examples.py res/examples/ > src/example/example_data.cpp
+    python3 scripts/embed-examples.py res/examples/ > src/example/example_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_examples.py res/examples/ > src/example/example_data.cpp
+    python scripts/embed-examples.py res/examples/ > src/example/example_data.cpp
 else
     echo "Warning: Python not found — example data will be empty" >&2
     cat > src/example/example_data.cpp << 'CPPEOF'
@@ -74,9 +74,9 @@ fi
 
 # 1.5.0-dev.8: Generate embedded user-project skill data (.agents/skills/ezmk-user-*)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_skills.py .agents/skills/ > src/common/skills/skill_data.cpp
+    python3 scripts/embed-skills.py .agents/skills/ > src/common/skills/skill_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_skills.py .agents/skills/ > src/common/skills/skill_data.cpp
+    python scripts/embed-skills.py .agents/skills/ > src/common/skills/skill_data.cpp
 else
     echo "Warning: Python not found — agent skills will be empty" >&2
     cat > src/common/skills/skill_data.cpp << 'CPPEOF'

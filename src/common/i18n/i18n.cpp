@@ -19,26 +19,26 @@
 
 // nlohmann/json — single-header, already vendored
 #include "nlohmann_json.hpp"
-using json = nlohmann::json;
+using Json = nlohmann::json;
 
 namespace ezmk::common::i18n
 {
 
     // Forward declaration — strong definition in locale_data.cpp.
-    extern const std::map<std::string, std::string> embedded_locales;
+    extern const std::map<std::string, std::string> EMBEDDED_LOCALES;
 
     // 0.2.4+: Weak flag to detect if locale_data.cpp was linked (GCC 16+ compat).
     // The map itself is NOT weak to avoid double-destruction of std::map with
     // initializer_list under GCC 16+.
 #if defined(__GNUC__) || defined(__clang__)
-    __attribute__((weak)) extern const bool g_has_embedded_locales;
+    __attribute__((weak)) extern const bool HAS_EMBEDDED_LOCALES;
 #else
-    extern const bool g_has_embedded_locales;
+    extern const bool HAS_EMBEDDED_LOCALES;
 #endif
 
     const std::map<std::string, std::string>& get_embedded_locales() {
-        if (&g_has_embedded_locales && g_has_embedded_locales) {
-            return embedded_locales;
+        if (&HAS_EMBEDDED_LOCALES && HAS_EMBEDDED_LOCALES) {
+            return EMBEDDED_LOCALES;
         }
         static const std::map<std::string, std::string> empty;
         return empty;
@@ -48,17 +48,17 @@ namespace ezmk::common::i18n
     {
 
         // ---- key_name mapping ----
-        // Generated from include/ezmk/i18n_keys.def so it can never drift out
+        // Generated from include/ezmk/i18n-keys.def so it can never drift out
         // of sync with the I18nKey enum (single source of truth, 0.2.6+).
         const char *key_name(I18nKey key)
         {
             switch (key)
             {
-#define EZMK_I18N_KEY(name) case I18nKey::name: return #name;
-#include "ezmk/i18n_keys.def"
+#define EZMK_I18N_KEY(enum_name, json_key) case I18nKey::enum_name: return json_key;
+#include "ezmk/i18n-keys.def"
 #undef EZMK_I18N_KEY
             default:
-                break; // I18nKey::count sentinel
+                break; // I18nKey::Count sentinel
             }
             return "???"; // unreachable — all enum values are generated above
         }
@@ -74,16 +74,16 @@ namespace ezmk::common::i18n
         std::string load_runtime_locale_file(const std::string &lang)
         {
             namespace fs = std::filesystem;
-            fs::path exeDir = ezmk::common::get_exe_dir();
+            fs::path exe_directory = ezmk::common::get_exe_dir();
             // Installed layout: <exe_dir>/../locale/<lang>.json
-            fs::path candidate = exeDir / ".." / "locale" / (lang + ".json");
+            fs::path candidate = exe_directory / ".." / "locale" / (lang + ".json");
             std::error_code ec;
             if (fs::exists(candidate, ec))
             {
                 return ezmk::common::file_read(candidate);
             }
             // Also try: <exe_dir>/locale/<lang>.json (same-dir layout)
-            candidate = exeDir / "locale" / (lang + ".json");
+            candidate = exe_directory / "locale" / (lang + ".json");
             if (fs::exists(candidate, ec))
             {
                 return ezmk::common::file_read(candidate);
@@ -103,7 +103,7 @@ namespace ezmk::common::i18n
         {
             try
             {
-                auto root = json::parse(json_text);
+                auto root = Json::parse(json_text);
 
                 // Check meta version for compatibility (accepts both "1" and 1)
                 if (root.contains("meta") && root["meta"].contains("version"))
@@ -174,7 +174,7 @@ namespace ezmk::common::i18n
                 g_current_lang = expected_lang;
                 return true;
             }
-            catch (const json::exception &e)
+            catch (const Json::exception &e)
             {
                 ezmk::common::warn(std::string("failed to parse locale '") + expected_lang +
                            "': " + e.what());
@@ -223,14 +223,14 @@ namespace ezmk::common::i18n
         // Development-time aid (0.2.6+): warn once if any I18nKey has no entry
         // in the loaded locale (i.e. the JSON is missing a translation). This
         // is distinct from an enum/key_name mismatch, which the X-macro single
-        // source of truth (i18n_keys.def) makes impossible. Silent in release
+        // source of truth (i18n-keys.def) makes impossible. Silent in release
         // builds to avoid noise for end users.
         void audit_missing_keys()
         {
 #ifndef NDEBUG
             static const char *const all_keys[] = {
-#define EZMK_I18N_KEY(name) #name,
-#include "ezmk/i18n_keys.def"
+#define EZMK_I18N_KEY(enum_name, json_key) json_key,
+#include "ezmk/i18n-keys.def"
 #undef EZMK_I18N_KEY
             };
             for (const char *k : all_keys)
@@ -454,10 +454,10 @@ namespace ezmk::common::i18n
         // 2. Platform-specific system language detection (also normalized).
 #ifdef EZMK_WIN
         // Windows: GetUserDefaultLocaleName (already BCP 47, e.g. "zh-TW").
-        wchar_t localeName[LOCALE_NAME_MAX_LENGTH]{};
-        if (GetUserDefaultLocaleName(localeName, LOCALE_NAME_MAX_LENGTH) > 0)
+        wchar_t locale_name[LOCALE_NAME_MAX_LENGTH]{};
+        if (GetUserDefaultLocaleName(locale_name, LOCALE_NAME_MAX_LENGTH) > 0)
         {
-            std::wstring wlang(localeName);
+            std::wstring wlang(locale_name);
             std::string lang(wlang.begin(), wlang.end());
             std::string tag = normalize_locale_tag(lang);
             if (has_data(tag))

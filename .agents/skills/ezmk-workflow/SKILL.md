@@ -21,7 +21,7 @@ description: EazyMake 开发发布工作流 —— dev / pre / 正式发布三�
             1. `bash build.sh` 编译通过（生成 res/locale/logo/version 头后编译全部源文件）
             2. `bash build.sh test` 跑快速测试（跳过 `[integration]`）
             3. 测试未通过则修正后重跑，直到通过才算完成该阶段
-        - **翻译变更（i18n）**：三处同步 —— `include/ezmk/i18n_keys.def`（X-macro 键）+ `res/locale/en.json` + `res/locale/zh.json`，改完 `bash build.sh` 重建
+        - **翻译变更（i18n）**：三处同步 —— `include/ezmk/i18n-keys.def`（X-macro 键）+ `res/locale/en.json` + `res/locale/zh.json`，改完 `bash build.sh` 重建
         - **文档变更**：
             1. 检查文档间相互引用（链接、命令示例、路径、版本号）是否一致
             2. 检查内容是否有错谬（与实现对齐）
@@ -41,7 +41,7 @@ description: EazyMake 开发发布工作流 —— dev / pre / 正式发布三�
 3. **全量文档检查**：
     1. 逐份核对 `docs/online/en|zh/`、`README.md`、tutorial、skill 与实现是否一致
     2. 检查命令示例、路径、版本号、配置节引用是否可复现
-    3. i18n 三向一致性：`scripts/check_i18n.py`（`i18n_keys.def` + 两份 JSON）
+    3. i18n 三向一致性：`scripts/check-i18n.py`（`i18n-keys.def` + 两份 JSON）
 4. **缺陷收集与未实现项补全**：
     1. 系统性排查代码/文档缺陷，汇总成带优先级/状态的清单
     2. 修复测试系统、工具、文档缺陷；补 CI 测试工作流

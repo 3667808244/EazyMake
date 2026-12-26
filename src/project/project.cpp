@@ -18,7 +18,7 @@ namespace {
 // skeleton plus a cheerful "project created" message.
 void must_write(const fs::path& p, std::string_view content) {
     if (!ezmk::common::file_write(p, content)) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::project_err_write_failed,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrWriteFailed,
                     {{"path", p.string()}});
     }
 }
@@ -57,7 +57,7 @@ std::size_t write_agent_skills(const fs::path& root,
             if (ezmk::common::file_exists(dst)) continue;
             fs::create_directories(dst.parent_path());
             if (!ezmk::common::file_write(dst, embedded[i].content)) {
-                ezmk::common::fatal(ezmk::common::i18n::I18nKey::project_err_write_failed,
+                ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrWriteFailed,
                             {{"path", dst.string()}});
             }
         }
@@ -139,17 +139,17 @@ void create_project(const std::string& name, const std::string& project_type,
     const std::string effective_type =
         project_type.empty() ? settings.default_project_type : project_type;
     if (!is_valid_project_name(name)) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::project_err_invalid_name,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrInvalidName,
                     {{"name", name}});
     }
     fs::path root = fs::current_path() / name;
 
     if (ezmk::common::file_exists(root)) {
-        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::project_dir_exists,
+        ezmk::common::fatal(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ProjectDirExists,
                                     {{"path", root.string()}}));
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::creating_project,
+    ezmk::common::info(ezmk::common::i18n::I18nKey::CreatingProject,
                {{"name", name}, {"type", effective_type}});
 
     // Directory structure
@@ -252,14 +252,14 @@ int main(int argc, char **argv){
     // git init (1.5.0-dev.3: [settings].auto_init_git; only if git available)
     if (!disable_git_init && settings.auto_init_git) {
         if (ezmk::common::git_available()) {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::init_git);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::InitGit);
             std::ostringstream cmd;
             // 1.4.11 Q4-04: platform-correct quoting (Windows has no shell).
             cmd << ezmk::common::quote_cli_arg(ezmk::common::git_executable()) << " init "
                 << ezmk::common::quote_cli_arg(root.string());
             auto res = ezmk::common::run_command(cmd.str());
             if (res.exit_code == 0) {
-                ezmk::common::info(ezmk::common::i18n::I18nKey::git_initialized);
+                ezmk::common::info(ezmk::common::i18n::I18nKey::GitInitialized);
                 if (settings.initial_commit_enabled) {
                     const std::string git =
                         ezmk::common::quote_cli_arg(ezmk::common::git_executable());
@@ -284,16 +284,16 @@ int main(int argc, char **argv){
                     }
                 }
             } else {
-                ezmk::common::warn(ezmk::common::i18n::I18nKey::git_init_failed,
+                ezmk::common::warn(ezmk::common::i18n::I18nKey::GitInitFailed,
                            {{"code", std::to_string(res.exit_code)}});
                 if (!res.err.empty()) ezmk::common::warn(res.err);
             }
         } else {
-            ezmk::common::info(ezmk::common::i18n::I18nKey::git_not_found);
+            ezmk::common::info(ezmk::common::i18n::I18nKey::GitNotFound);
         }
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::project_created, {{"path", root.string()}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ProjectCreated, {{"path", root.string()}});
 }
 
 } // namespace ezmk::project

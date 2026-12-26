@@ -61,13 +61,13 @@ std::vector<std::vector<size_t>> select_layers(
                 if (i > 0) list += ", ";
                 list += ws.members[i].name;
             }
-            ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::workspace_err_unknown_member,
+            ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::WorkspaceErrUnknownMember,
                                         {{"name", name}}));
         }
         // 1.5.0: an invalid member never appears in topo_layers, so selecting
         // it produced a 0-task run that exited 0. Fail loudly instead.
         if (!ws.members[*idx].valid) {
-            ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::workspace_err_member_invalid,
+            ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::WorkspaceErrMemberInvalid,
                                   {{"member", ws.members[*idx].name},
                                    {"reason", ws.members[*idx].error}}));
         }
@@ -141,12 +141,12 @@ bool confirm(std::string_view msg, bool assume_yes) {
     // 1.5.1: CI mode denies implicit prompts; -y is explicit and honored.
     if (!assume_yes &&
         config::runtime_config().settings.ci_mode != config::CiMode::Off) {
-        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ci_prompt_denied,
+        ezmk::common::error(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::CiPromptDenied,
                                     {{"msg", std::string(msg)}}));
         return false;
     }
     if (assume_yes) {
-        ezmk::common::info(std::string(msg) + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::auto_yes));
+        ezmk::common::info(std::string(msg) + ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::AutoYes));
         return true;
     }
     std::cerr << "[ezmk] " << msg << " [y/N] ";
@@ -160,7 +160,7 @@ bool confirm(std::string_view msg, bool assume_yes) {
 // by `workspace test` — running `ezmk test` on them would fatal on "no test
 // source files".
 bool member_has_tests(const fs::path& member_dir, const config::EzConfig& cfg) {
-    static const std::vector<std::string> kTestSourceExts = {".c", ".cc", ".cpp", ".cxx"};
+    static const std::vector<std::string> k_test_source_exts = {".c", ".cc", ".cpp", ".cxx"};
     for (size_t i = 0; i < cfg.test.dirs.size(); ++i) {
         const std::string& d = cfg.test.dirs[i];
         const bool rec = i < cfg.test.dirs_recursive.size() && cfg.test.dirs_recursive[i];
@@ -171,12 +171,12 @@ bool member_has_tests(const fs::path& member_dir, const config::EzConfig& cfg) {
             auto hits = ezmk::common::expand_glob(member_dir, d);
             for (const auto& hit : hits) {
                 if (hit.is_dir) {
-                    if (!ezmk::common::list_files(hit.path, kTestSourceExts).empty()) return true;
+                    if (!ezmk::common::list_files(hit.path, k_test_source_exts).empty()) return true;
                     continue;
                 }
                 std::string ext = hit.path.extension().string();
-                if (std::find(kTestSourceExts.begin(), kTestSourceExts.end(), ext) !=
-                    kTestSourceExts.end()) {
+                if (std::find(k_test_source_exts.begin(), k_test_source_exts.end(), ext) !=
+                    k_test_source_exts.end()) {
                     return true;
                 }
             }
@@ -186,8 +186,8 @@ bool member_has_tests(const fs::path& member_dir, const config::EzConfig& cfg) {
         if (dir.is_relative()) dir = member_dir / dir;
         if (!ezmk::common::file_exists(dir)) continue;
         // 1.4.10: a "/**" test dir may hold its sources in subdirectories.
-        auto files = rec ? ezmk::common::list_files_recursive(dir, kTestSourceExts)
-                         : ezmk::common::list_files(dir, kTestSourceExts);
+        auto files = rec ? ezmk::common::list_files_recursive(dir, k_test_source_exts)
+                         : ezmk::common::list_files(dir, k_test_source_exts);
         if (!files.empty()) return true;
     }
     return false;
@@ -204,7 +204,7 @@ bool run_member(const workspace::Member& m, const std::string& action,
                 const std::string& extra_flags = {}) {
     {
         std::lock_guard<std::mutex> lk(print_mutex);
-        ezmk::common::info(I18nKey::workspace_member_start,
+        ezmk::common::info(I18nKey::WorkspaceMemberStart,
                    {{"member", m.name}, {"action", action}});
     }
 
@@ -249,7 +249,7 @@ int run_workspace_action(const workspace::Workspace& ws,
             fs::path rp(opts.test_report.substr(colon + 1));
             if (rp.is_absolute()) {
                 throw std::runtime_error(
-                    ezmk::common::i18n::fmt(I18nKey::workspace_err_report_absolute,
+                    ezmk::common::i18n::fmt(I18nKey::WorkspaceErrReportAbsolute,
                               {{"report", opts.test_report}}));
             }
         }
@@ -260,8 +260,8 @@ int run_workspace_action(const workspace::Workspace& ws,
 
     size_t total = 0;
     for (const auto& l : sel) total += l.size();
-    ezmk::common::info(action == "build" ? I18nKey::workspace_build_start
-                                 : I18nKey::workspace_test_start,
+    ezmk::common::info(action == "build" ? I18nKey::WorkspaceBuildStart
+                                 : I18nKey::WorkspaceTestStart,
                {{"count", std::to_string(total)}, {"jobs", std::to_string(jobs)}});
 
     // Members that failed validation are skipped with a warning (dev.1:
@@ -301,7 +301,7 @@ int run_workspace_action(const workspace::Workspace& ws,
                     // on it; only the test run is skipped.
                     member_action = "build";
                     std::lock_guard<std::mutex> lk(print_mutex);
-                    ezmk::common::info(I18nKey::workspace_test_no_tests,
+                    ezmk::common::info(I18nKey::WorkspaceTestNoTests,
                                {{"member", m.name}});
                 }
             }
@@ -339,11 +339,11 @@ int run_workspace_action(const workspace::Workspace& ws,
 
     // Warn about invalid members (they are not in any layer).
     for (const auto* m : invalid) {
-        ezmk::common::warn(I18nKey::workspace_list_invalid,
+        ezmk::common::warn(I18nKey::WorkspaceListInvalid,
                    {{"name", m->name}, {"reason", m->error}});
     }
 
-    ezmk::common::info(I18nKey::workspace_summary,
+    ezmk::common::info(I18nKey::WorkspaceSummary,
                {{"action", action},
                 {"succeeded", std::to_string(succeeded.load())},
                 {"failed", std::to_string(failed.load())},
@@ -398,13 +398,13 @@ fs::path ezmk_exe_path() {
 
 void list_workspace(const workspace::Workspace& ws) {
     ezmk::common::info_line(ezmk::common::i18n::fmt(
-        I18nKey::workspace_list_header,
+        I18nKey::WorkspaceListHeader,
         {{"count", std::to_string(ws.members.size())},
          {"root", ws.root.string()}}));
     for (const auto& m : ws.members) {
         if (m.valid) {
             ezmk::common::info_line(ezmk::common::i18n::fmt(
-                I18nKey::workspace_list_member,
+                I18nKey::WorkspaceListMember,
                 {{"name", m.name},
                  {"type", m.type.empty() ? "?" : m.type}}));
             if (!m.ws_deps.empty()) {
@@ -413,12 +413,12 @@ void list_workspace(const workspace::Workspace& ws) {
                     if (i > 0) deps += ", ";
                     deps += m.ws_deps[i];
                 }
-                ezmk::common::info_line(ezmk::common::i18n::fmt(I18nKey::workspace_list_deps,
+                ezmk::common::info_line(ezmk::common::i18n::fmt(I18nKey::WorkspaceListDeps,
                                                 {{"deps", deps}}));
             }
         } else {
             ezmk::common::info_line(ezmk::common::i18n::fmt(
-                I18nKey::workspace_list_invalid,
+                I18nKey::WorkspaceListInvalid,
                 {{"name", m.name}, {"reason", m.error}}));
         }
     }
@@ -438,7 +438,7 @@ int run_clean(const workspace::Workspace& ws, const ezmk::common::cli::Workspace
 
     size_t total = 0;
     for (const auto& l : sel) total += l.size();
-    ezmk::common::info(I18nKey::workspace_clean_start,
+    ezmk::common::info(I18nKey::WorkspaceCleanStart,
                {{"count", std::to_string(total)}});
 
     int cleaned = 0;
@@ -447,7 +447,7 @@ int run_clean(const workspace::Workspace& ws, const ezmk::common::cli::Workspace
     for (auto it = sel.rbegin(); it != sel.rend(); ++it) {
         for (auto rit = it->rbegin(); rit != it->rend(); ++rit) {
             const auto& m = ws.members[*rit];
-            ezmk::common::info(I18nKey::workspace_member_start,
+            ezmk::common::info(I18nKey::WorkspaceMemberStart,
                        {{"member", m.name}, {"action", "clean"}});
             // 1.5.0-pre.1 (C-09): platform-correct quoting.
             std::string cmd = ezmk::common::quote_cli_arg(ezmk_exe_path().string()) + " clean";
@@ -460,14 +460,14 @@ int run_clean(const workspace::Workspace& ws, const ezmk::common::cli::Workspace
                 ++cleaned;
             } else {
                 ++failed;
-                ezmk::common::info(I18nKey::workspace_member_fail,
+                ezmk::common::info(I18nKey::WorkspaceMemberFail,
                            {{"member", m.name},
                             {"code", std::to_string(res.exit_code)}});
             }
         }
     }
 
-    ezmk::common::info(I18nKey::workspace_clean_done,
+    ezmk::common::info(I18nKey::WorkspaceCleanDone,
                {{"count", std::to_string(cleaned)}});
     return failed == 0 ? 0 : 1;
 }
@@ -501,7 +501,7 @@ int run_watch(const workspace::Workspace& ws, const ezmk::common::cli::Workspace
     }
 
     size_t total = order.size();
-    ezmk::common::info(I18nKey::workspace_watch_start,
+    ezmk::common::info(I18nKey::WorkspaceWatchStart,
                {{"count", std::to_string(total)}, {"jobs", std::to_string(jobs)}});
 
     // SIGINT: member watchers handle their own SIGINT (they exit cleanly); the
@@ -566,13 +566,13 @@ int run_watch(const workspace::Workspace& ws, const ezmk::common::cli::Workspace
 
     // Warn about invalid members (they are not in any layer).
     for (const auto* m : invalid) {
-        ezmk::common::warn(I18nKey::workspace_list_invalid,
+        ezmk::common::warn(I18nKey::WorkspaceListInvalid,
                    {{"name", m->name}, {"reason", m->error}});
     }
 
     size_t succeeded = total - static_cast<size_t>(failed.load()) -
                        static_cast<size_t>(skipped.load());
-    ezmk::common::info(I18nKey::workspace_summary,
+    ezmk::common::info(I18nKey::WorkspaceSummary,
                {{"action", "watch"},
                 {"succeeded", std::to_string(succeeded)},
                 {"failed", std::to_string(failed.load())},
@@ -597,7 +597,7 @@ int run_scan(const ezmk::common::cli::WorkspaceScanOptions& opts) {
     fs::path start = opts.dir.empty() ? fs::current_path() : fs::path(opts.dir);
     std::error_code ec;
     if (!fs::is_directory(start, ec)) {
-        ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::workspace_err_scan_dir,
+        ezmk::common::fatal(ezmk::common::i18n::fmt(I18nKey::WorkspaceErrScanDir,
                                     {{"dir", start.string()}}));
     }
 
@@ -628,11 +628,11 @@ int run_scan(const ezmk::common::cli::WorkspaceScanOptions& opts) {
     }
     auto scan = workspace::scan_projects(root, scan_skip);
     for (const auto& [path, reason] : scan.skipped) {
-        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::workspace_scan_skip,
+        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::WorkspaceScanSkip,
                                    {{"path", path}, {"reason", reason}}));
     }
     if (scan.members.empty()) {
-        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::workspace_scan_none,
+        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::WorkspaceScanNone,
                                    {{"dir", root.string()}}));
         return 0;
     }
@@ -642,14 +642,14 @@ int run_scan(const ezmk::common::cli::WorkspaceScanOptions& opts) {
     if (!existing) {
         if (opts.dry_run) {
             ezmk::common::info(ezmk::common::i18n::fmt(
-                I18nKey::workspace_scan_would_create,
+                I18nKey::WorkspaceScanWouldCreate,
                 {{"file", file.string()},
                  {"count", std::to_string(scan.members.size())}}));
             return 0;
         }
         workspace::write_workspace_file(root, scan.members);
         ezmk::common::info(ezmk::common::i18n::fmt(
-            I18nKey::workspace_scan_created,
+            I18nKey::WorkspaceScanCreated,
             {{"file", file.string()},
              {"count", std::to_string(scan.members.size())}}));
         return 0;
@@ -684,27 +684,27 @@ int run_scan(const ezmk::common::cli::WorkspaceScanOptions& opts) {
     }
     if (added == 0) {
         ezmk::common::info(ezmk::common::i18n::fmt(
-            I18nKey::workspace_scan_no_change,
+            I18nKey::WorkspaceScanNoChange,
             {{"file", file.string()},
              {"count", std::to_string(merged.size())}}));
         return 0;
     }
     if (opts.dry_run) {
         ezmk::common::info(ezmk::common::i18n::fmt(
-            I18nKey::workspace_scan_would_update,
+            I18nKey::WorkspaceScanWouldUpdate,
             {{"file", file.string()}, {"added", std::to_string(added)},
              {"count", std::to_string(merged.size())}}));
         return 0;
     }
 
     // Merge confirmation (same pattern as pkg's confirm; -y auto-accepts).
-    if (!confirm(ezmk::common::i18n::fmt(I18nKey::workspace_scan_confirm_update,
+    if (!confirm(ezmk::common::i18n::fmt(I18nKey::WorkspaceScanConfirmUpdate,
                                  {{"file", file.string()},
                                   {"added", std::to_string(added)},
                                   {"count",
                                    std::to_string(existing_members.size())}}),
                  opts.assume_yes)) {
-        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::workspace_scan_aborted,
+        ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::WorkspaceScanAborted,
                                    {{"file", file.string()}}));
         return 0;
     }
@@ -715,7 +715,7 @@ int run_scan(const ezmk::common::cli::WorkspaceScanOptions& opts) {
         ezmk::common::fatal(std::string("workspace scan: ") + e.what());
     }
     ezmk::common::info(ezmk::common::i18n::fmt(
-        I18nKey::workspace_scan_updated,
+        I18nKey::WorkspaceScanUpdated,
         {{"file", file.string()}, {"count", std::to_string(merged.size())},
          {"added", std::to_string(added)}}));
     return 0;

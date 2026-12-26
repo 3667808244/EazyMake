@@ -12,7 +12,7 @@ struct PkgAlias {
     const char* target; // 关联的 CMake imported target
 };
 
-inline const PkgAlias kPkgAliases[] = {
+inline const PkgAlias PKG_ALIASES[] = {
     {"catch2",          "Catch2",             "Catch2::Catch2"},
     {"openssl",         "OpenSSL",            "OpenSSL::SSL"},
     {"libcurl",         "CURL",               "CURL::libcurl"},
@@ -30,7 +30,7 @@ inline const PkgAlias kPkgAliases[] = {
 
 // 反向查询：find_package(<find>) 名 → ezmk 包名（找不到返回空串）。
 inline const char* pkg_alias_from_find(const std::string& find_name) {
-    for (const auto& a : kPkgAliases)
+    for (const auto& a : PKG_ALIASES)
         if (find_name == a.find) return a.pkg;
     return "";
 }

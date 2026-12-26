@@ -15,7 +15,7 @@ All dependencies below, except for the compiler and MSYS2, are embedded and do n
 | toml++                                 | header-only      | **Embedded**        | TOML parsing (`include/vendor/toml.hpp`)          |
 | Catch2                                 | v3.16            | **Test only**       | Unit test framework                               |
 | miniz                                  | embedded (vendor version string 3.1.2 / `MZ_VERSION` 11.3.2) | **Embedded**        | ZIP extraction (`src/vendor/miniz*.c` + `include/vendor/miniz*.h`) |
-| Python                                 | ≥ 3.6            | **Build only**      | Locale data embedding (`scripts/embed_locale.py`) |
+| Python                                 | ≥ 3.6            | **Build only**      | Locale data embedding (`scripts/embed-locale.py`) |
 | MSYS2 (Windows)                        | —                | **Build & runtime** | Provides g++ and bash environment                 |
 
 > **Why embed every dependency?** So `ezmk` is one self-contained binary that runs
@@ -49,9 +49,9 @@ g++ -std=c++17 $(ls src/*.cpp | grep -v ezmk_lua_main.cpp) src/vendor/*.c src/ve
 
 > **Run the generators first.** These recipes assume the generated sources
 > already exist; a fresh clone does not have three of them (they are
-> `.gitignore`d). Run the scripts to produce them: `scripts/embed_locale.py` →
-> `src/common/i18n/locale_data.cpp`, `scripts/embed_examples.py` → `src/example/example_data.cpp`,
-> `scripts/embed_logo.py` → `include/ezmk/logo.gen.h`, and `build.sh` →
+> `.gitignore`d). Run the scripts to produce them: `scripts/embed-locale.py` →
+> `src/common/i18n/locale_data.cpp`, `scripts/embed-examples.py` → `src/example/example_data.cpp`,
+> `scripts/embed-logo.py` → `include/ezmk/logo.gen.h`, and `build.sh` →
 > `include/ezmk/version.hpp`.
 
 > **Why a bash script for building?** All first-class build environments — Linux,
@@ -195,7 +195,7 @@ Windows (native, without MSYS2) has no `man` command and ships no pages: the Pow
 installer and the Windows zip are intentionally untouched; MSYS2 users get the pages
 through `install.sh`.
 
-**Keeping them in sync.** `scripts/check_man_sync.py` compares the pages against the CLI
+**Keeping them in sync.** `scripts/check-man-sync.py` compares the pages against the CLI
 option specs (`src/common/cli/cli.cpp`), the configuration parser (`src/config/config.cpp`) and the
 environment variables in both directions; CI additionally renders both pages with
 `groff -man -Tutf8 -z -ww`. See [CONTRIBUTING](../../../CONTRIBUTING.md#man-pages) before

@@ -250,7 +250,7 @@ TEST_CASE("pkg list: all scopes listable", "[pkg][0.2.3]") {
 // 1.4.11 Q4-20: a not-found update is an error (non-zero exit).
 TEST_CASE("pkg update: non-existent package throws", "[pkg][0.2.3][1.4.11]") {
     REQUIRE_THROWS_AS(update("nonexistent_pkg_xyz_12345", {Scope::Project}),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
 }
 
 // ===================================================================
@@ -602,7 +602,7 @@ TEST_CASE("compile_package: no source files is a fatal error", "[pkg][1.2.0-dev.
         "[project]\nname = \"nosrc\"\ntype = \"static\"\nversion = \"1.0.0\"\n";
 
     REQUIRE_THROWS_AS(compile_package(pkg, {}, ezmk::common::build::Toolchain{}),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     fs::remove_all(pkg);
 }
 
@@ -779,7 +779,7 @@ TEST_CASE("precompiled: strict mode turns degradation into fatal", "[pkg][1.2.0-
     auto lib = dev10_lib("strict");
     dev10_touch(lib / "libex.linux-x64.a");
     REQUIRE_THROWS_AS(select_precompiled_variant(lib, "ex", "linux-x64", "gcc13", "abi11", true),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     fs::remove_all(lib);
 }
 
@@ -1061,7 +1061,7 @@ TEST_CASE("std compat: strict_std_check makes mismatch fatal (source pkg)", "[pk
     bool threw = false;
     try {
         compile_package(pkg, {}, ezmk::common::build::Toolchain{});
-    } catch (const ezmk::defines::fatal_error&) {
+    } catch (const ezmk::defines::FatalError&) {
         threw = true;
     } catch (...) {
         fs::remove_all(pkg);
@@ -1077,7 +1077,7 @@ TEST_CASE("std compat: strict_std_check makes mismatch fatal (precompiled pkg)",
     bool threw = false;
     try {
         compile_package(pkg, {}, ezmk::common::build::Toolchain{});
-    } catch (const ezmk::defines::fatal_error&) {
+    } catch (const ezmk::defines::FatalError&) {
         threw = true;
     } catch (...) {
         fs::remove_all(pkg);

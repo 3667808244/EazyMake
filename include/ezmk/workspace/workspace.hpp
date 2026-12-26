@@ -52,14 +52,14 @@ struct Workspace {
 // ---- Root location (symmetric to ezmk::common::locate_project_root) ----
 
 // Upward workspace-root search limit — mirrors ezmk::common::kProjectRootMaxUp.
-inline constexpr int kWorkspaceRootMaxUp = 5;
+inline constexpr int WORKSPACE_ROOT_MAX_UP = 5;
 
 // Starting from `start_dir` (itself level 0), walk up at most `max_up` parent
 // directories looking for one that contains an `ezmk-workspace.toml`. Returns
 // that directory if found, otherwise nullopt. Independent from project-root
 // location: a directory may be both a project root and a workspace root.
 std::optional<fs::path> locate_workspace_root(const fs::path& start_dir,
-                                              int max_up = kWorkspaceRootMaxUp);
+                                              int max_up = WORKSPACE_ROOT_MAX_UP);
 
 // ---- Loading & validation ----
 

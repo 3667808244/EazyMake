@@ -70,19 +70,19 @@
 | `ezmk::config::VersionConstraint`、`ezmk::config::LanguageInfo` | `ezmk::defines::VersionConstraint`、`ezmk::defines::LanguageInfo` |
 
 - 新增 `include/ezmk/defines.hpp`（`ezmk::defines`）；不保留旧命名空间别名或 `using` 兼容层。
-- `include/ezmk/<module>.hpp` 按归属迁入 `include/ezmk/common`、`project`、`pkg`、`config`、`lua_rt`、`workspace`、`repo`、`example` 等对应目录（如 `ezmk/build.hpp` → `ezmk/common/build/build.hpp`）；`i18n_keys.def`、`logo.gen.h`、`version.hpp`、`test_assert.h` 保留原位。
+- `include/ezmk/<module>.hpp` 按归属迁入 `include/ezmk/common`、`project`、`pkg`、`config`、`lua_rt`、`workspace`、`repo`、`example` 等对应目录（如 `ezmk/build.hpp` → `ezmk/common/build/build.hpp`）；`i18n-keys.def`、`logo.gen.h`、`version.hpp`、`test-assert.h` 保留原位。
 
 ### 入口与源码布局
 
 - 入口分为根 `main` → `ezmk::<group>::main` → `ezmk::<group>::cmd_*`；顶层 `help` / `version` / `utils` 使用 `ezmk::cmd_help` / `cmd_version` / `cmd_utils`。各组声明位于新 `include/ezmk/<group>/commands.hpp`，顶层声明在 `include/ezmk/commands.hpp`。
 - 原 `main.cpp` 的命令业务体、组级 helper 和配置专用 helper 搬到各组 `src/<group>/commands.cpp`；`generate_compile_db_entry` 下沉 `ezmk::common::build`。根入口只保留启动初始化、清理与第一层分派。
-- 源码按 `src/common/{i18n,cli,build,skills}`、`src/project/export`、`src/pkg`、`src/config`、`src/lua_rt`、`src/workspace`、`src/repo`、`src/example` 归位；同步 `build.sh` 的递归源文件收集、生成文件/stale 检查、`scripts/embed_*.py`、`check_config_docs.py`、`check_man_sync.py`、测试 include 与活动文档路径。`CXXFLAGS` 默认 `-std=c++17` 未改，`src/vendor/` 不动。
+- 源码按 `src/common/{i18n,cli,build,skills}`、`src/project/export`、`src/pkg`、`src/config`、`src/lua_rt`、`src/workspace`、`src/repo`、`src/example` 归位；同步 `build.sh` 的递归源文件收集、生成文件/stale 检查、`scripts/embed_*.py`、`check-config-docs.py`、`check-man-sync.py`、测试 include 与活动文档路径。`CXXFLAGS` 默认 `-std=c++17` 未改，`src/vendor/` 不动。
 
 ### 验证
 
 - `bash build.sh` 成功（`build/ezmk`、`build/ezmk-lua`）。
 - `bash build.sh test`：1145 用例（1141 通过 / 4 跳过）、7906 断言全部通过；`bash build.sh test-all`：1282 用例（1276 通过 / 6 跳过）、8819 断言全部通过，与开工前本地实测一致（发布的 1.5.6 记录为 1282/8807 / 8 跳过）。
-- `scripts/check_i18n.py`（472 键）、`scripts/check_man_sync.py`、`scripts/check_config_docs.py` 通过。代码提交 `dcdd6a5`；`2ed4cdf` 修复全新 checkout 的生成目录创建。
+- `scripts/check-i18n.py`（472 键）、`scripts/check-man-sync.py`、`scripts/check-config-docs.py` 通过。代码提交 `dcdd6a5`；`2ed4cdf` 修复全新 checkout 的生成目录创建。
 - GitHub Actions [CI run 51910008533](https://github.com/3667808244/EazyMake/actions/runs/51910008533) 全绿：Ubuntu test-all 1282 用例（1276 通过 / 6 跳过）/ 8830 断言；Windows unit 1145 用例（1140 通过 / 5 跳过）/ 7905 断言；man pages、zsh completions 成功。首次 CI run 51909299657 发现 `src/common/skills` 只含被忽略的生成文件、全新 checkout 中不存在；修复后 `build.sh` 在生成前用 `mkdir -p` 创建各生成目录，本地删除该目录后重建及全量回归通过。
 
 ## 1.5.6 (2026-12-22) — 精简根帮助与命令组 help 入口
@@ -99,7 +99,7 @@
 ### 测试与文档
 
 - `test/test_cli.cpp` 新增 5 个 TEST_CASE：默认根帮助内容与负向断言、`help --all`、五组全部命令/选项、帮助目标解析与错误尾参、中文/繁中组页本地化；同步旧 truecolor 断言到精简后的短选项说明。
-- 同步 `docs/{en,zh}/cli.md`、`README.md`、`README_ZH.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`（472 键）、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
+- 同步 `docs/{en,zh}/cli.md`、`README.md`、`README_ZH.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check-i18n.py`（472 键）、`check-man-sync.py`、`check-config-docs.py`、`check-docs-sync.sh` 通过。
 - 单元/集成构建 `bash build.sh test`：1145 用例（1141 通过 / 4 跳过）、7906 断言全过。全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`（Windows，UTF-8 控制台）：**1282 用例 / 1274 通过 / 8 跳过 / 0 失败；8807 断言全过**（基线 1.5.5：1277/8489，8 跳过）。
 
 ### 发布
@@ -134,7 +134,7 @@
 ### 测试与文档
 
 - 新增 `test/test_config_cli.cpp` 并扩展 `test/test_cli.cpp`：解析矩阵、show 合并/顺序/可解析/无 ANSI、editor 优先级与平台候选、edit 模板/CI no-op/退出码、reset 备份不覆盖/no_backup/缺失/全局只删/权限失败。
-- 同步 `docs/{en,zh}/cli.md`、`user_config.md`、`faq.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check_i18n.py`、`check_man_sync.py`、`check_config_docs.py`、`check_docs_sync.sh` 通过。
+- 同步 `docs/{en,zh}/cli.md`、`user-config.md`、`faq.md`、`man/ezmk.1`、`res/ezmk.zsh`；`check-i18n.py`、`check-man-sync.py`、`check-config-docs.py`、`check-docs-sync.sh` 通过。
 - 全量离线 `EZMK_TEST_OFFLINE=1 bash build.sh test-all`：**1277 用例 / 1269 通过 / 8 跳过 / 0 失败；8489 断言全部通过**（基线 1.5.4：1264/8087，8 跳过）。
 
 ### 发布
@@ -359,9 +359,9 @@
 
 ### 文档与用户触达
 
-- **`[project].name` 必填**：`docs/{en,zh}/project_config.md` 改为「Yes / 是」并注明缺失时解析期报错；1.5.0 前缺 name 的配置需补 `name`（见「行为变更」）。
-- **`network_timeout` 语义**：`docs/{en,zh}/user_config.md` 明确 HTTP 下载 0 = 不超时，而 **git clone/pull 在 0 时兜底 300 s**、非 TTY 设置 `GIT_TERMINAL_PROMPT=0`；`retries` / `proxy` 明确覆盖 git 操作。
-- **MSVC shared 导出**：`docs/{en,zh}/default_create.md` 注明 shared 模板不含 `__declspec(dllexport)`，MSVC 需自行导出才生成导入库。
+- **`[project].name` 必填**：`docs/{en,zh}/project-config.md` 改为「Yes / 是」并注明缺失时解析期报错；1.5.0 前缺 name 的配置需补 `name`（见「行为变更」）。
+- **`network_timeout` 语义**：`docs/{en,zh}/user-config.md` 明确 HTTP 下载 0 = 不超时，而 **git clone/pull 在 0 时兜底 300 s**、非 TTY 设置 `GIT_TERMINAL_PROMPT=0`；`retries` / `proxy` 明确覆盖 git 操作。
+- **MSVC shared 导出**：`docs/{en,zh}/default-create.md` 注明 shared 模板不含 `__declspec(dllexport)`，MSVC 需自行导出才生成导入库。
 - **README / README_ZH**：1.5.0 新增 `[settings]` 能力速览（输出策略、agent skills、工具链、缓存/网络、install prefix）与首次运行模板开关。
 
 ### 行为变更
@@ -473,12 +473,12 @@
 
 - **`[settings].gen_agent_skills`**：bool / string，默认 `false`。`true` 分发到全部受支持目录；字符串支持 `claude` / `copilot` / `agents` / `all`（别名 `claude-code` / `github` / `codex` / `gemini`）的逗号列表；空串关闭，未知值加载期报错。
 - **项目级技能分发**：`ezmk project new` 将 4 个 `ezmk-user-*` 技能按 profile 写入 `.claude/skills/`、`.github/skills/`、`.agents/skills/`；每个技能保持 `SKILL.md` 原样。
-- **构建期嵌入**：新增 `scripts/embed_skills.py` 生成 `src/skill_data.cpp`，安装后的二进制不依赖源码树。
+- **构建期嵌入**：新增 `scripts/embed-skills.py` 生成 `src/skill_data.cpp`，安装后的二进制不依赖源码树。
 - **AGENTS.md 联动**：`gen_agent_md` 与 `gen_agent_skills` 同时开启时，`AGENTS.md` 追加 `## Agent skills`，列出技能名称、frontmatter 描述与实际生成的目录；单独开启 `gen_agent_md` 时输出保持原样。
 
 ### 文档
 
-- `docs/{zh,en}/user_config.md` 与 `man/ezmk.toml.5` 增加 `gen_agent_skills` 的 bool/string 语义与目录说明。
+- `docs/{zh,en}/user-config.md` 与 `man/ezmk.toml.5` 增加 `gen_agent_skills` 的 bool/string 语义与目录说明。
 - GitHub Copilot 支持 `.github/skills` / `.claude/skills` / `.agents/skills` 三种 `SKILL.md` 项目技能目录。
 
 ## 1.5.0-dev (2026-10-25) — 用户/全局配置层（开发中，未发布）
@@ -505,8 +505,8 @@
 
 ### 文档
 
-- `docs/{zh,en}/config_file.md` 重命名为 `project_config.md`（项目级 `ezmk.toml`）。
-- 新增 `docs/{zh,en}/user_config.md` 与 `docs/{zh,en}/global_config.md`（用户级 / 全局级 `config.toml`）。
+- `docs/{zh,en}/config_file.md` 重命名为 `project-config.md`（项目级 `ezmk.toml`）。
+- 新增 `docs/{zh,en}/user-config.md` 与 `docs/{zh,en}/global-config.md`（用户级 / 全局级 `config.toml`）。
 - README / man / tutorial / package_authoring 的引用同步更新；man 增加配置键与全局选项。
 - 审查修复：`--config` 缺失、pack 暂存目录冲突、Catch2 超时、output_name 跨模块一致性、日志加载期 debug、`off` 下异常静默、严格类型/basename 校验、全局/项目边界统一。
 
@@ -536,8 +536,8 @@
 
 - 用户/全局/项目配置文档修正 `build_dir` 相对路径、`test_timeout` Catch2 语义、`jobs`/`timeout` 内部 -1 哨兵、watch/pack 数组追加语义、editor 参数限制与畸形配置逃生口。
 - `docs/zh/utils.md` 对齐 1.4.11 全命令逐段审计；新增 sandbox 不暴露 `coroutine` 说明。
-- `.claude/skills/ezmk-codebase` 更新为 `project_config.md` + 两级配置 + 1.5.0 项目键；`plans/2.0.x/REMOVALS.md` 重命名引用同步。
-- 新增 `scripts/check_config_docs.py`（settings 键 ↔ 文档/man 闸门），CI 增加 i18n 与配置文档检查。
+- `.claude/skills/ezmk-codebase` 更新为 `project-config.md` + 两级配置 + 1.5.0 项目键；`plans/2.0.x/removals.md` 重命名引用同步。
+- 新增 `scripts/check-config-docs.py`（settings 键 ↔ 文档/man 闸门），CI 增加 i18n 与配置文档检查。
 
 ### 已知限制
 
@@ -611,7 +611,7 @@
 
 ### 后续（2.0.0）
 
-- 默认创建（`ezmk project new` 的 `write_default_config()`）与默认扫描语义在 1.x 保持 `src` **扁平**，本版不改；**2.0.0 起改为 `src/**`（递归默认化）**——已登记为 [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) 的决策项 **D-10**（方向已定）。
+- 默认创建（`ezmk project new` 的 `write_default_config()`）与默认扫描语义在 1.x 保持 `src` **扁平**，本版不改；**2.0.0 起改为 `src/**`（递归默认化）**——已登记为 [`plans/2.0.x/removals.md`](docs/plans/2.0.x/removals.md) 的决策项 **D-10**（方向已定）。
 
 ### 文档
 
@@ -621,7 +621,7 @@
 
 ## 1.4.9 (2026-10-07) — 构建钩子 profile 解析修复 + 按 profile 导出对象归档
 
-> **状态：✅ 已发布（2026-10-07，tag `v1.4.9`；Release run `37591083442` success，7 资产 digest 核对一致、`macos-x64` skipped）** —— 阶段零~四落地；全量 **1137 用例 / 6622 断言 / 4 跳过 / 0 失败**（立项基线 1133/6541）；i18n **418** 键三向一致；`check_man_sync.py` + groff 零告警 + docs-sync 通过。**零命令新增、公共 API 无破坏性变更。** 三渠道：Homebrew tap `d839e9d` / winget PR [#448100](https://github.com/microsoft/winget-pkgs/pull/448100) / pacman `eazymake-1.4.9-1-x86_64.pkg.tar.zst`（sha256 `2f14ce05…`）。
+> **状态：✅ 已发布（2026-10-07，tag `v1.4.9`；Release run `37591083442` success，7 资产 digest 核对一致、`macos-x64` skipped）** —— 阶段零~四落地；全量 **1137 用例 / 6622 断言 / 4 跳过 / 0 失败**（立项基线 1133/6541）；i18n **418** 键三向一致；`check-man-sync.py` + groff 零告警 + docs-sync 通过。**零命令新增、公共 API 无破坏性变更。** 三渠道：Homebrew tap `d839e9d` / winget PR [#448100](https://github.com/microsoft/winget-pkgs/pull/448100) / pacman `eazymake-1.4.9-1-x86_64.pkg.tar.zst`（sha256 `2f14ce05…`）。
 
 ### 构建钩子
 
@@ -637,10 +637,10 @@
 
 ### 文档
 
-- `docs/{zh,en}/config_file.md`（profile 字段表 + 说明 + 示例 + 钩子 `ctx.profile` 语义）、`docs/{zh,en}/default_create.md`、`docs/{zh,en}/cli.md`、`man/ezmk.toml.5`。
+- `docs/{zh,en}/config_file.md`（profile 字段表 + 说明 + 示例 + 钩子 `ctx.profile` 语义）、`docs/{zh,en}/default-create.md`、`docs/{zh,en}/cli.md`、`man/ezmk.toml.5`。
 ## 1.4.8 (2026-10-04) — 内嵌依赖与 CI 依赖更新
 
-> **状态：已发布（2026-10-04，tag `v1.4.8`；Release run `37165812937` success，7 资产 digest 核对一致，`macos-x64` skipped）** —— 阶段零~五全部落地；全量 **1133 用例 / 6525 断言**，失败集合与立项基线**完全一致**（9 个 `test_integration_git.cpp` 环境性失败：ezmk 生成的 `file:///D:/...` URL 被 MSYS2 git 当 POSIX 路径，与本版无关）；`check_man_sync.py` 通过、groff 4 页零告警、i18n **412** 键三向一致、docs-sync（en↔zh 文件配对）通过。**零功能新增、公共 API 无破坏性变更。**
+> **状态：已发布（2026-10-04，tag `v1.4.8`；Release run `37165812937` success，7 资产 digest 核对一致，`macos-x64` skipped）** —— 阶段零~五全部落地；全量 **1133 用例 / 6525 断言**，失败集合与立项基线**完全一致**（9 个 `test_integration_git.cpp` 环境性失败：ezmk 生成的 `file:///D:/...` URL 被 MSYS2 git 当 POSIX 路径，与本版无关）；`check-man-sync.py` 通过、groff 4 页零告警、i18n **412** 键三向一致、docs-sync（en↔zh 文件配对）通过。**零功能新增、公共 API 无破坏性变更。**
 >
 > 来源：1.4.7 发布后的依赖盘点——内嵌库普遍落后上游，CI action 落后 3 个大版本（Node 20 → Node 24 运行时迁移）。
 
@@ -774,9 +774,9 @@
 
 ### 文档
 
-- `docs/{en,zh}` 7 个文件（`config_file.md` 的 Lockfile 小节整块换成 JSON 示例 + 迁移/降级说明 + 补 `scope` 语义、`repo.md` 注册表 JSON 示例 + 迁移说明、`cli.md`、`technical.md`、`glossary.md`、`pkg.md`、`package_authoring.md`）、`tutorial/{en,zh}/packages/02-version-lockfile.md`、`README.md` / `README_ZH.md`、`man/ezmk.1` 与 `man/ezmk.toml.5`、`.claude/skills` 5 个文件。
+- `docs/{en,zh}` 7 个文件（`config_file.md` 的 Lockfile 小节整块换成 JSON 示例 + 迁移/降级说明 + 补 `scope` 语义、`repo.md` 注册表 JSON 示例 + 迁移说明、`cli.md`、`technical.md`、`glossary.md`、`pkg.md`、`package-authoring.md`）、`tutorial/{en,zh}/packages/02-version-lockfile.md`、`README.md` / `README_ZH.md`、`man/ezmk.1` 与 `man/ezmk.toml.5`、`.claude/skills` 5 个文件。
 - `source` 的文档口径修正为"**来源类型**（`repo` / `url` / `local` / `archive` / `git`），具体来源（仓库名或 URL）在 `source_url`"（与 `src/pkg.cpp` 实现一致）。
-- [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) 登记 **R-03**（旧格式读取回退 → 2.0.0 移除并给明确迁移报错）与 **R-04**（`repo::list_toml_path()` → 2.0.0 删除）。
+- [`plans/2.0.x/removals.md`](docs/plans/2.0.x/removals.md) 登记 **R-03**（旧格式读取回退 → 2.0.0 移除并给明确迁移报错）与 **R-04**（`repo::list_toml_path()` → 2.0.0 删除）。
 
 ### 测试
 
@@ -785,15 +785,15 @@
 - **缓存签名用例**：旧 TOML 状态下命中 → 迁移到 JSON 后旧签名失效（**恰一次**重编）→ 按新文件重新签名后再次命中。
 - **双读回退 / 迁移写入 / 双文件共存 / 空字段不写出 / 损坏 JSON** 各有用例；注册表侧 F-24 在**两条路径**都有覆盖。
 - **夹具纪律**：`test/test_integration.cpp` 的旧 TOML lockfile 夹具**刻意保留**（strict 模式读旧格式的端到端回归，不得"顺手统一"为 JSON）。
-- **附加门槛**：`python scripts/check_man_sync.py` 通过；`groff -man -Tutf8 -z -ww` 4 页零告警；i18n **412** 键三向一致；`bash scripts/check_docs_sync.sh` 通过（docs 15/15、tutorial 16/16）。
+- **附加门槛**：`python scripts/check-man-sync.py` 通过；`groff -man -Tutf8 -z -ww` 4 页零告警；i18n **412** 键三向一致；`bash scripts/check-docs-sync.sh` 通过（docs 15/15、tutorial 16/16）。
 
 ### 发布门槛
 
-- ⛔ ① 阶段清单全部完成或明确收口 ② 公共 API **无破坏性变更**（纯新增 + 生成物格式）③ 全量测试**零回归**（1113/6491，基线 1099/6349）④ 附加门槛：`check_man_sync.py` / groff 4 页 / i18n 412 键 / docs-sync 全通过。
+- ⛔ ① 阶段清单全部完成或明确收口 ② 公共 API **无破坏性变更**（纯新增 + 生成物格式）③ 全量测试**零回归**（1113/6491，基线 1099/6349）④ 附加门槛：`check-man-sync.py` / groff 4 页 / i18n 412 键 / docs-sync 全通过。
 
 ### 发布（2026-10-02，tag `v1.4.5`）
 
-> **⚠️ tag 曾在同日回退一次（首次发布作废）**：首次定稿 commit `e29ae82` 用 PowerShell（Windows PowerShell 5.1 的 `Set-Content -Encoding UTF8`）改 4 页 man 的 `.TH` 日期时写入了 **UTF-8 BOM**。CI 的 man 静态 lint 抓到（本地 `groff -z -ww` 与 `scripts/check_man_sync.py` 都不报），且实测 `groff -man` 渲染会在标题前多出一行 `ï»¿`——即已发布 tar 包 / pacman 包里的 `man ezmk`（及另 3 页）会带一行乱码。按 workflow §3.5「任一不满足 → 回退 tag 并修复，禁止带病发布」，删除 Release + tag，在修复 commit `65c7af3`（4 页 man 去 BOM，LF 与其他字节不变；本地按 CI 的 6 项 grep 复现全部 0 命中，CI run `36996122783` 全绿）上重建 tag 并**重做三渠道**（产物 digest 全部变化）。**下表 digest / sha 均为回退后的最终产物。**
+> **⚠️ tag 曾在同日回退一次（首次发布作废）**：首次定稿 commit `e29ae82` 用 PowerShell（Windows PowerShell 5.1 的 `Set-Content -Encoding UTF8`）改 4 页 man 的 `.TH` 日期时写入了 **UTF-8 BOM**。CI 的 man 静态 lint 抓到（本地 `groff -z -ww` 与 `scripts/check-man-sync.py` 都不报），且实测 `groff -man` 渲染会在标题前多出一行 `ï»¿`——即已发布 tar 包 / pacman 包里的 `man ezmk`（及另 3 页）会带一行乱码。按 workflow §3.5「任一不满足 → 回退 tag 并修复，禁止带病发布」，删除 Release + tag，在修复 commit `65c7af3`（4 页 man 去 BOM，LF 与其他字节不变；本地按 CI 的 6 项 grep 复现全部 0 命中，CI run `36996122783` 全绿）上重建 tag 并**重做三渠道**（产物 digest 全部变化）。**下表 digest / sha 均为回退后的最终产物。**
 >
 > 根因是流程顺序：首次先建 Release、后查 CI（§3.1 要求在 tag 前确认最近一次 push 的 CI 为绿）。后续发布应把「CI 绿」作为打 tag 的前置检查。
 
@@ -813,7 +813,7 @@
 ### 明确不做
 
 - `index.toml`（仓库侧索引，作者手写、生态已固化）、`ezmk.toml` / `ezmk-workspace.toml`（人写配置保留 TOML，`toml++` 依赖不退役）。
-- lockfile 字段语义（`sha256` 别名、`version = 1`、`lib_sha256` / `archive_sha256` 分工）——`sha256` 别名的存废仍归 2.0.0 决策（[`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) D-01）。
+- lockfile 字段语义（`sha256` 别名、`version = 1`、`lib_sha256` / `archive_sha256` 分工）——`sha256` 别名的存废仍归 2.0.0 决策（[`plans/2.0.x/removals.md`](docs/plans/2.0.x/removals.md) D-01）。
 - `pkg remove` 不重写 lockfile 的既有行为；两处硬编码英文解析失败消息的 i18n 化（留作后续收口）。
 
 ---
@@ -836,7 +836,7 @@
 ### CI 与发布流程
 
 - **`release.yml` 的 `macos-x64` 默认跳过（M-05）**：加 `if: vars.ENABLE_MACOS_X64 == 'true'`。该 job 声明 `runs-on: macos-13`，而 free tier 长期不分配该 runner，常驻会让**整轮 Release 长期 `queued`**（v1.2.x~v1.4.3 均如此，24h 后被取消），发布者与 `gh run watch --exit-status` 都被假信号干扰。未设变量 → skipped，run 正常结束；需要 Intel 包时把仓库变量设为 `true`。资产集合不变（本就无 x64 资产）。
-- **docs-sync 接入 CI（M-06）**：ubuntu job 在 man 漂移闸门之后新增 `Docs: en/zh file parity` → `bash scripts/check_docs_sync.sh`（秒级；当前 `docs` 15/15、`tutorial` 16/16）；`CONTRIBUTING.md` 把该检查从人工清单改为「CI 已接线、本地可预检」，并把 windows `-DryRun` 冒烟写入测试说明。
+- **docs-sync 接入 CI（M-06）**：ubuntu job 在 man 漂移闸门之后新增 `Docs: en/zh file parity` → `bash scripts/check-docs-sync.sh`（秒级；当前 `docs` 15/15、`tutorial` 16/16）；`CONTRIBUTING.md` 把该检查从人工清单改为「CI 已接线、本地可预检」，并把 windows `-DryRun` 冒烟写入测试说明。
 
 ### 文档
 
@@ -846,15 +846,15 @@
 
 - **全量回归零失败**：`bash build.sh test-all` → **1099 用例 / 6349 断言**（0 失败，4 跳过）。文档记录的 1.4.3 基线为 1099/6348；把 `test/` 回退到 1.4.3 状态在本机复跑同样得到 **6349**（4 跳过：2 个符号链接相关、2 个网络相关集成用例），即 ±1 来自运行环境的条件断言，**非本版引入**；本版用例数与断言数均未改变。
 - **严格旗标零告警**：`CXXFLAGS='-std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wformat=2' bash build.sh test` → 首方代码 0 告警（唯一非 vendor 命中为 `test_workspace.cpp:301` 的 Catch2 运行期 `WARN`，刻意保留）。
-- **附加门槛**：`python scripts/check_man_sync.py` 通过；`groff -man -Tutf8 -z -ww` 4 页零告警；i18n **406** 键三向一致（`scripts/check_i18n.py`）；新增 docs-sync 检查本地通过（`docs` 15/15、`tutorial` 16/16）。
+- **附加门槛**：`python scripts/check-man-sync.py` 通过；`groff -man -Tutf8 -z -ww` 4 页零告警；i18n **406** 键三向一致（`scripts/check-i18n.py`）；新增 docs-sync 检查本地通过（`docs` 15/15、`tutorial` 16/16）。
 
 ### 已知限制 / 明确不做
 
-- `locale/zh-TW.json` 的未译键补齐（变体继承是既定设计，缺键回落基础语言）、`[install].sharedir`（新功能或 2.0.0 决策项）、2.0.0 弃用面与兼容垫片（见 [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md)）、本地残留文件清理（未被跟踪，不属仓库内容）、`test_file_watcher.cpp` 的 7 处环境相关 SKIP、`test_workspace.cpp:301` 的运行期 `WARN`——均不在本版（详见 [`plans/1.4.x/1.4.4.md`](docs/plans/1.4.x/1.4.4.md) §3.8）。
+- `locale/zh-TW.json` 的未译键补齐（变体继承是既定设计，缺键回落基础语言）、`[install].sharedir`（新功能或 2.0.0 决策项）、2.0.0 弃用面与兼容垫片（见 [`plans/2.0.x/removals.md`](docs/plans/2.0.x/removals.md)）、本地残留文件清理（未被跟踪，不属仓库内容）、`test_file_watcher.cpp` 的 7 处环境相关 SKIP、`test_workspace.cpp:301` 的运行期 `WARN`——均不在本版（详见 [`plans/1.4.x/1.4.4.md`](docs/plans/1.4.x/1.4.4.md) §3.8）。
 
 ### 发布门槛
 
-- ⛔ ① 计划清单全部完成或明确收口 ② 公共 API **无破坏性变更**（唯一 CLI 相关改动是源码注释）③ 全量测试**零回归**（基线 1.4.3 发布态 1099/6348）④ 附加门槛：`check_man_sync.py` 通过、`groff` 4 页零告警、i18n 406 键三向一致、新增 docs-sync CI 步通过。
+- ⛔ ① 计划清单全部完成或明确收口 ② 公共 API **无破坏性变更**（唯一 CLI 相关改动是源码注释）③ 全量测试**零回归**（基线 1.4.3 发布态 1099/6348）④ 附加门槛：`check-man-sync.py` 通过、`groff` 4 页零告警、i18n 406 键三向一致、新增 docs-sync CI 步通过。
 
 ### 发布（2026-09-26，tag `v1.4.4`）
 
@@ -878,7 +878,7 @@
 ### 新增
 
 - **手册页（`man/`，手写 roff，共 4 页）**：`ezmk(1)`（12 节：命令表、选项组、scope flags、28 个简写、GNU 选项语法、环境变量、退出码、FILES、SEE ALSO）、`ezmk.toml(5)`（13 个小节字段表 + 版本约束 + 确定性构建 + 示例）、`ezmk-workspace.toml(5)`（`[workspace]` / `[workspace.options]` 字段表、成员依赖与产物注入规则）与 `ezmk-lua(1)`（独立钩子运行时：选项、`run(ctx)` 契约、无沙箱环境的边界与退出码）。仅英文，定位为"精简速查"，细节仍以 `docs/` 为准。
-- **防漂移闸门 `scripts/check_man_sync.py`（零依赖 Python 3）**：从 `src/cli.cpp` / `src/config.cpp` / `src/workspace.cpp` / `src/ezmk_lua_main.cpp` / `src/*.cpp` 提取长/短选项、简写、顶层别名、命令、环境变量、配置键、workspace 键与 `ezmk-lua` 选项，与 4 份 man 双向比对；含"提取基线断言"（提取数低于基线即失败并提示更新提取器），环境变量做三分法（文档化 / 内部 / 未归类即失败）。`CONTRIBUTING.md` 新增「Man pages」流程。
+- **防漂移闸门 `scripts/check-man-sync.py`（零依赖 Python 3）**：从 `src/cli.cpp` / `src/config.cpp` / `src/workspace.cpp` / `src/ezmk_lua_main.cpp` / `src/*.cpp` 提取长/短选项、简写、顶层别名、命令、环境变量、配置键、workspace 键与 `ezmk-lua` 选项，与 4 份 man 双向比对；含"提取基线断言"（提取数低于基线即失败并提示更新提取器），环境变量做三分法（文档化 / 内部 / 未归类即失败）。`CONTRIBUTING.md` 新增「Man pages」流程。
 - **CI 闸门**：ubuntu job 增装 `groff man-db`，新增静态 lint（`groff -z -ww` + CRLF / 未转义 `-` / 裸 `^`~` / 宏参数 `\\` / `\"` / 标签内裸引号 6 条 grep 陷阱）与 CLI 漂移检查，插在构建前快速失败；新增 `man pages (1.4.3)` job（渲染 4 页 + 分发断言 + 安装冒烟：临时 `PREFIX` 后 `man ezmk` / `man 1 ezmk-lua` / `man 5 ezmk.toml` / `man 5 ezmk-workspace.toml` 均可命中）。
 - **三渠道分发**：`install.sh` 安装 4 页到 `$PREFIX/share/man/man{1,5}`（新增 `EZMK_NO_MAN=1` 跳过，非标准前缀打印 `MANPATH` 提示）；`publish/arch/PKGBUILD` 四条 `install -Dm644 man/…`；Release 的 linux-x64 / macos-arm64 资产含 `man/`（Windows zip 不含），`publish/homebrew/ezmk.rb` 经四条 `man1.install` / `man5.install` 安装。
 
@@ -983,7 +983,7 @@
 - 每阶段独立 commit + 阶段间全量回归（阶段一 1028/5990 → 二 1034/6006 → 三 1048/6068 → 四 1062/6133 → 五 1071/6177 → 六 1084/6239 → 七 1089/6279 → 八 1099/6342）
 - 每个修复均配单测/集成锁定（防「单测锁死错误行为」重演）；F-20 非 ASCII 目录集成测试在 MSYS2 GCC 下显式 SKIP 编译段（已用直接 `g++` 复现确认与 EazyMake 无关）
 - 告警门：`-Wall -Wextra -Wpedantic -Wshadow -Wformat=2` 下**首方代码零告警**（`src/*.cpp`、`include/ezmk/`）；剩余告警全部来自第三方 vendor（Lua 的 `-Wpedantic` computed goto 与 `-Wformat-nonliteral`），vendor 不修改
-- i18n 三向一致：`scripts/check_i18n.py` 通过（键数 402 → **405**：`watch_watching` / `workspace_scan_skip_loop` / `cache_record_newer`；zh-TW 继承 zh）
+- i18n 三向一致：`scripts/check-i18n.py` 通过（键数 402 → **405**：`watch_watching` / `workspace_scan_skip_loop` / `cache_record_newer`；zh-TW 继承 zh）
 
 ### 已知限制 / 跟进项
 
@@ -1018,7 +1018,7 @@
 - **ref 定位**：URL 片段 `#<ref>` + 新可选 flag `--branch <ref>`（优先级：flag > 片段 > 默认分支）；分支/标签/默认分支浅克隆 `--depth 1`，commit SHA 全量克隆 + 检出
 - **lockfile 记录 git 源**：`LockedPackage` 新增可选 `commit` 字段（旧 lockfile 无字段正常解析，`lockfile version` 保持 1）；git 源记录 `source = "git"` + `source_url` + `commit`（sha256 留空，commit 为指纹）；`--locked` 按记录的 source_url + commit 重新克隆，克隆后 HEAD 与 lockfile commit 不一致 → fatal（`lock_commit_mismatch`，防分支/标签 force-push 漂移）；`--locked` 不重写 lockfile（既有约束保持）
 - **完整性语义**：git 源以 commit SHA 为指纹，无 sha256 归档校验；显式 `--sha256` 提示跳过；`git://` 明文协议警告 + 确认（`-y` 跳过）
-- **i18n 三向**：5 个新 key（`pkg_git_cloning` / `pkg_git_not_available` / `pkg_git_sha256_skipped` / `pkg_git_plain_confirm` / `lock_commit_mismatch`），`check_i18n.py` 通过（键数 397 → 402）
+- **i18n 三向**：5 个新 key（`pkg_git_cloning` / `pkg_git_not_available` / `pkg_git_sha256_skipped` / `pkg_git_plain_confirm` / `lock_commit_mismatch`），`check-i18n.py` 通过（键数 397 → 402）
 
 ### 测试
 
@@ -1026,7 +1026,7 @@
 - lockfile 单测：commit 字段 round-trip + 旧格式（无 commit）兼容解析
 - 集成测试（离线本地 git fixture）：`file://` 端到端安装（lockfile 记录 `source = "git"` + commit）、`#tag` / `#<sha>` / `--branch` / 默认分支四形态（`--branch` 胜 `#ref`）、`--locked` commit 匹配成功 / 篡改后失败、`--sha256` 跳过提示、`git://` 明文确认（取消 / `-y` 跳过）
 - 全量回归：**1020 用例 / 5970 断言零失败**（1.4.0 基线 1003/5835，+17 用例/+135 断言；3 跳过为既有环境限制）
-- i18n 三向一致（`check_i18n.py`，402 键 × en/zh + zh-TW 变体）
+- i18n 三向一致（`check-i18n.py`，402 键 × en/zh + zh-TW 变体）
 
 ### 已知限制 / 跟进项
 
@@ -1065,7 +1065,7 @@
 ### 测试
 
 - 全量回归：**1003 用例 / 5835 断言零失败**（dev.7 基线 988/5770，pre.1 +15 用例/+65 断言；2 跳过为既有环境限制）
-- i18n 三向一致（`check_i18n.py`，397 键 × en/zh + zh-TW 变体）
+- i18n 三向一致（`check-i18n.py`，397 键 × en/zh + zh-TW 变体）
 
 ### 已知限制 / 跟进项
 
@@ -1128,7 +1128,7 @@
 - **共享 cl 版本解析**：`msvc_toolset_tag` 的「Version <major>.<minor>」解析抽取为 `parse_msvc_cl_version`，新增 `msvc_msc_ver()`（cl 版本行 → `_MSC_VER`），两表共用不复制逻辑
 - **`[pkg]` 配置节**（`config.hpp` `PkgSection` + `config.cpp`）：`strict_std_check` 布尔默认 `false`（纯新增可选节/字段，既有配置零影响）
 - **`check_std_compat` 两态**（`pkg.cpp`）：`consumer_std_min()` 重构为 `consumer_std_ctx()`（min + strict + 消费者声明语言一次解析，不再二次 parse）；不匹配时 strict → `util::fatal`（新 i18n key `pkg_fatal_std_mismatch`），非 strict → 现状 warn（`pkg_warn_std_mismatch*` 保留）
-- **i18n**：新增 `pkg_fatal_std_mismatch`（en/zh/zh-TW 三向一致，`check_i18n.py` 通过）
+- **i18n**：新增 `pkg_fatal_std_mismatch`（en/zh/zh-TW 三向一致，`check-i18n.py` 通过）
 
 ### 文档
 
@@ -1165,7 +1165,7 @@
 ### 文档
 
 - `docs/en|zh/config_file.md`：区间语法节补「编译协商（1.4.0-dev.3+）」——公式、区间 max 为承诺边界、完整语义指向包编写指南
-- `docs/en|zh/package_authoring.md`：新增「编译协商」小节——公式、触发条件、cap 到能力表/包上界、预编译不参与、缓存/共享语义
+- `docs/en|zh/package-authoring.md`：新增「编译协商」小节——公式、触发条件、cap 到能力表/包上界、预编译不参与、缓存/共享语义
 - `CHANGES.md` 本条目；`plan.md` 1.4.0-dev.3 执行计划（详见 `plans/1.4.x/1.4.0-dev.3.md`）
 
 ### 测试
@@ -1385,7 +1385,7 @@
 
 - CLI 解析：`--format zip`/`ZIP`/`tar.gz`/缺省 + 非法（`deb`/`tgz`）拒绝
 - 集成：① zip 端到端（`pack --format zip` → `pkg install <zip>` 消费者侧编译成功）② 等价性（同项目 tar.gz/zip 解包后文件清单 + 内容 sha256 一致）③ 默认回归（无 `--format` → `.tar.gz`，不产 `.zip`）④ 非法格式 fatal ⑤ 边车（两种格式 `.sha256` 与 `crypto::sha256_file` 一致、含文件名）
-- i18n：新增 `cli_err_invalid_format` 三向一致；`check_i18n.py` 通过（374 keys）
+- i18n：新增 `cli_err_invalid_format` 三向一致；`check-i18n.py` 通过（374 keys）
 
 ### 已知限制 / 跟进项
 
@@ -1417,7 +1417,7 @@
 
 - CLI 解析：`watch --run` / `-r` / 默认关闭 / 与 `--no-build-on-start` 正交
 - 集成：① executable + `--run`：改源 → 轮询断言标记输出出现（两次变更 → 运行两次；初始构建不运行）② 编译错误 → 不运行、watch 存活、修复后恢复运行 ③ 非 executable + `--run` → 启动 fatal ④ 无 `--run` → 只有构建输出、无程序输出
-- i18n：新增 `cli_err_run_needs_executable` / `watch_run_exit_nonzero` 三向一致；`check_i18n.py` 通过（373 keys）
+- i18n：新增 `cli_err_run_needs_executable` / `watch_run_exit_nonzero` 三向一致；`check-i18n.py` 通过（373 keys）
 
 ### 已知限制 / 跟进项
 
@@ -1446,7 +1446,7 @@
 ### 测试
 
 - CLI 解析：4 个展开断言（→ `Command::WorkspaceList/Build/Test/Clean`）+ flag/positional 透传（`--report`/`--member`/`-j`）+ 命令位置限定（`workspace wb` 报错）+ `--verbose` 展开记录 + 既有 p/k/r/u/h/v 简写回归
-- i18n：三向一致性零改动（`check_i18n.py` 仍通过，371 keys）
+- i18n：三向一致性零改动（`check-i18n.py` 仍通过，371 keys）
 
 ### 已知限制 / 跟进项
 
@@ -1487,7 +1487,7 @@
 - CLI 解析：`--report junit` / `--report junit:路径` / 空格式拒绝 / `-w` 透传 / build/clean 拒绝
 - EZMK 发射器单测：PASS/FAIL/TIMEOUT/编译失败/链接失败 → XML 内容断言；转义（`& < > " '`）；4KB 截断；原子写（无 `.tmp` 残留）；文件名转义
 - 集成：EZMK 框架 `--report junit`（含失败用例 → 报告先于失败门禁写出 + 控制台摘要不变）、全过、自定义路径、非 junit 报错提示；Catch2 路径（离线跳过）；workspace 双成员各写各的报告
-- i18n：新增 `cli_err_invalid_report` / `cli_report_test_only` / `test_report_not_supported` 三向一致；`check_i18n.py` 通过（371 keys）
+- i18n：新增 `cli_err_invalid_report` / `cli_report_test_only` / `test_report_not_supported` 三向一致；`check-i18n.py` 通过（371 keys）
 
 ### 已知限制 / 跟进项
 
@@ -1511,7 +1511,7 @@
 ### 文档
 
 - `docs/config_file.md`（zh/en）：`language` 新增「区间语法」小节（语法表 + 语义 + 非法形式）；`language` 字段说明更新
-- `docs/package_authoring.md` / `docs/pkg.md`（zh/en）：包作者应声明**最低**兼容标准（区间写法）
+- `docs/package-authoring.md` / `docs/pkg.md`（zh/en）：包作者应声明**最低**兼容标准（区间写法）
 - `docs/faq.md`（zh/en）：「invalid language format」补区间正例与语义；修正无版本号写法（`"C++"` → C++17 / `"C"` → C11 按默认值）
 - `CHANGES.md` 本条目
 
@@ -1520,7 +1520,7 @@
 - 解析层：区间合法/非法/精确值回归单测（含 `>=GNUCPP11` / `>=C` 默认 11 / `C++03` min=3）
 - 安装校验：高/低/无消费者项目三态 + 区间声明参与 + 预编译 ABI 措辞（stderr 捕获断言）
 - 导出：区间导出 `CXX_STANDARD 11`（防 1117）+ 精确值导出不变回归
-- i18n：新增 `config_err_invalid_lang_range` / `pkg_warn_std_mismatch` / `pkg_warn_std_mismatch_precompiled` 三向一致 + `config_err_invalid_lang` 文案更新；`check_i18n.py` 通过
+- i18n：新增 `config_err_invalid_lang_range` / `pkg_warn_std_mismatch` / `pkg_warn_std_mismatch_precompiled` 三向一致 + `config_err_invalid_lang` 文案更新；`check-i18n.py` 通过
 
 ### 已知限制 / 跟进项
 
@@ -1538,7 +1538,7 @@
 ### 新增 / 行为变更（dev 汇总）
 
 - **Workspace（工作区）**：`ezmk-workspace.toml`（`[workspace] members` + `[workspace.options]`）声明成员集合；`ezmk workspace list/build/test/clean` 批量管理；Kahn 拓扑分层 + 层内并行；`-w` 重定向（`ezmk build -w` ≡ `ezmk workspace build`）、`--member` 含依赖闭包、`--stop-on-error` 停派发；成员 `[depends] workspace` 声明**单向非循环依赖**，构建时兄弟产物**自发现注入**（`-I/-L/-l` 存在性门控、零环境变量）；编译/链接命令 >16K 走 GCC 响应文件兜底；跨成员增量（库 `.cpp` → 依赖者只重链、库 `.h` → 依赖者经 depfile 重编）
-- **i18n 语言变体**：BCP 47 标签归一化（`zh_CN`/`zh-CN`/`zh_CN.UTF-8` → `zh-CN`）；`locale/zh-TW.json` 繁体变体（继承式，只写差异键）；回退链 变体 → 基础 → 英文；`check_i18n.py` 变体校验（子集合法 / 多余键报错 / extends 校验）
+- **i18n 语言变体**：BCP 47 标签归一化（`zh_CN`/`zh-CN`/`zh_CN.UTF-8` → `zh-CN`）；`locale/zh-TW.json` 繁体变体（继承式，只写差异键）；回退链 变体 → 基础 → 英文；`check-i18n.py` 变体校验（子集合法 / 多余键报错 / extends 校验）
 - **消费命令总是自动构建**：`ezmk test` / `pack --precompiled` 移除产物存在性门控，一律先增量构建再消费（消除陈旧产物陷阱）
 - 各 dev 子版本的详细条目见下（dev.1 ~ dev.5）
 
@@ -1553,7 +1553,7 @@
 
 ### 测试
 
-- 全量回归：**863 用例 / 5007 断言零失败**（dev.5 基线；3 跳过为既有环境限制）；i18n 三向一致（`check_i18n.py`，365 键 × en/zh + zh-TW 变体）
+- 全量回归：**863 用例 / 5007 断言零失败**（dev.5 基线；3 跳过为既有环境限制）；i18n 三向一致（`check-i18n.py`，365 键 × en/zh + zh-TW 变体）
 - dev 各子版本测试汇总：workspace 单测 42 用例（解析/定位/校验/拓扑/注入/响应文件）+ 集成 15 用例 + i18n 变体 8 用例 + 陈旧产物陷阱 2 用例
 
 ### 已知限制 / 跟进项
@@ -1578,7 +1578,7 @@
 - **`ezmk-workspace.toml` 解析**（`src/workspace.cpp`）：复用 toml11；`[workspace]`（`name` 可选、`members` 必填非空字符串数组）+ `[workspace.options]`（`default_jobs` 非负整数缺省 0、`stop_on_error` 布尔缺省 false）；非法格式（缺/空 members、非字符串数组、负 jobs、未知节/键）→ 明确报错（含文件路径与字段名）
 - **成员安全校验**：相对路径、无 `..` 逃逸、无绝对/盘符/UNC；`weakly_canonical` 解析后仍在根内（符号链接出根 → 拒绝）；成员目录不存在 / 无 `ezmk.toml` / 内含 `ezmk-workspace.toml`（嵌套）→ 标记 invalid（执行时跳过不阻断）
 - **`[depends] workspace` 新字段**（`include/ezmk/config.hpp` `DependsSection` + `src/config.cpp`）：成员 `ezmk.toml` 可声明对兄弟成员的依赖（末段或完整相对路径）；未声明时为空向量，既有解析/构建零影响
-- **i18n**：新增 `workspace_err_*` 16 键（X-macro 三向一致，`check_i18n.py` 通过）
+- **i18n**：新增 `workspace_err_*` 16 键（X-macro 三向一致，`check-i18n.py` 通过）
 
 ### 测试
 
@@ -1610,7 +1610,7 @@
 - **兄弟产物注入 = 成员自发现**（`src/build.cpp` `resolve_ws_injection`）：成员 `[depends] workspace` 非空时，构建进程自行 locate/load workspace → 注入 `-I <ws>/<m>/include`（存在才加）+ `-L <ws>/<m>/build -l<m>`（`lib<m>.a` 存在才加；MSVC 走完整 `<m>.lib` 路径）；**零环境变量**（长度与 workspace 规模无关，大型项目不炸，坑 1）；注入 `-I` 进入 `extra_includes` → **编译签名含注入参数**（注入变化 → 依赖者自动重编）；兄弟产物缺失 → 提示「先 `ezmk workspace build`」后继续（链接失败自然报错）
 - **命令行长度兜底**（`src/cache.cpp` `join_args_with_response_file`）：编译/链接命令 >16K 字符 → 改写为 GCC 响应文件 `@<rsp>`（参数逐行写入 `<tmp>/ezmk-<n>.rsp.tmp`，一行一个参数、含空格路径天然安全）；`<compiler> @<rsp>` 保持命令短小；使用后删除、残留由既有 stale-temp 清理兜底；MSVC 侧不触发（其响应文件语法不同，见 dev.2 §3.5）
 - **增量语义验证**（2.6）：库 `.cpp` 变 → 库重编 + 依赖者**重新链接**（main.o 缓存命中不重编）；库 `.h` 变 → 依赖者**重新编译**（注入 `-I` 进入预处理器，depfile `-MD` 自动收录兄弟头文件，头哈希驱动重编）
-- **i18n**：新增 `workspace_*`/`help_*` 命令相关 28 键（X-macro 三向一致，`check_i18n.py` 通过）
+- **i18n**：新增 `workspace_*`/`help_*` 命令相关 28 键（X-macro 三向一致，`check-i18n.py` 通过）
 
 ### 测试
 
@@ -1698,12 +1698,12 @@
 - **`init()` 继承加载**：目标标签拆分为**基础语言 + 变体**——先加载基础语言（runtime > embedded，优先级不变），再叠加变体文件（`locale/<tag>.json` 存在则逐键覆盖，缺键继承基础；不存在 → 纯回退不报错）；`g_current_lang` 记录实际生效标签（纯回退时记基础语言）；未知基础语言 → 英文兜底
 - **`parse_locale_json` 覆盖模式**（overlay 参数）：变体加载时不 `g_strings.clear()`，逐键覆盖；新增 `meta.language` 与加载标签一致性校验（变体文件必须声明自己的标签）
 - **`locale/zh-TW.json`**（365 键全量繁体转写）：术语对齐（構建/編譯/連結/快取/封存/標頭檔/原始碼/原始檔/依賴/專案/測試/執行/監聽/偵測/組態/範圍/使用者/全域/鉤子/巨集/字串/陣列/布林值/函式/回傳/指令/儲存庫/套件/範例/預設/建立/產生/旗標/指令碼/執行緒 等），占位符/路径/命令名/代码记号原样保留；`meta.extends = "zh"` 继承式
-- **`check_i18n.py` 变体规则**：自动发现 `locale/*.json` 中除 en/zh 外的变体——键**只允许子集**（缺键=继承，合法）/ **多余键报错**（防漂移）/ `meta.language` 必须等于文件名 / `meta.extends` 缺省取标签首段、显式声明时基文件必须存在
+- **`check-i18n.py` 变体规则**：自动发现 `locale/*.json` 中除 en/zh 外的变体——键**只允许子集**（缺键=继承，合法）/ **多余键报错**（防漂移）/ `meta.language` 必须等于文件名 / `meta.extends` 缺省取标签首段、显式声明时基文件必须存在
 
 ### 测试
 
 - 新增 `test/test_i18n.cpp` **8 用例**：归一化（规范形/下划线/编码后缀/大小写/前导尾随分隔符宽容/非法含脚本标签）+ detect 全路径（`zh-TW` 完整标签 / `zh_CN.UTF-8` 归一化 / 未知标签回退不粘滞）+ 继承加载（`zh-TW` 覆写 `zh` 且互异 / `zh-CN` 无变体文件回退 `zh`（含下划线拼写）/ 临时部分变体 `zh-HK.json` 验证缺键继承基础 + 占位符可格式化 / `xx` 英文兜底）+ **穷举回归扩到 en/zh/zh-TW 三语言**（365 键 × 3 语言零 `{???}`）
-- `check_i18n.py` 通过（365 键 × 2 基础 + 1 变体）；负向验证：变体多键 → 报漂移错误
+- `check-i18n.py` 通过（365 键 × 2 基础 + 1 变体）；负向验证：变体多键 → 报漂移错误
 - 全量回归：**861 用例 / 4990 断言零失败**（dev.3 基线 853 / 4229，+8 用例 / +761 断言——穷举回归新增 zh-TW 语言 365 键；3 跳过为既有环境限制）
 
 ### 已知限制 / 跟进项
@@ -1716,13 +1716,13 @@
 
 ## 1.2.5 (2026-08-19) — 测试缓存签名修复 + 默认包格式改为源码包
 
-1.2.x 稳定线补丁，合并两项：① 合入 1.2.4 之后 main 上未发布的修复（`ezmk test` 测试源缓存签名校验、`embed_examples.py` 剪枝）；② **`ezmk project pack` 默认包格式改为源码包**——`src/`（按 `[compile].src_dirs`）+ `include/` + `ezmk.toml`（原样），平台无关、消费者侧编译；旧预编译行为收敛为显式 `--precompiled`（产物逐字节等价）。**公共 API 无破坏性变更**（新 flag 纯新增；默认值调整以 `--precompiled` 显式兼容）。
+1.2.x 稳定线补丁，合并两项：① 合入 1.2.4 之后 main 上未发布的修复（`ezmk test` 测试源缓存签名校验、`embed-examples.py` 剪枝）；② **`ezmk project pack` 默认包格式改为源码包**——`src/`（按 `[compile].src_dirs`）+ `include/` + `ezmk.toml`（原样），平台无关、消费者侧编译；旧预编译行为收敛为显式 `--precompiled`（产物逐字节等价）。**公共 API 无破坏性变更**（新 flag 纯新增；默认值调整以 `--precompiled` 显式兼容）。
 
 ### 新增 / 行为变更
 
 - **`ezmk project pack` 默认源码包**（`src/build.cpp`）：默认产出源码包（`src_dirs` + `include/` + `ezmk.toml` 原样、无 `precompiled` 标记）；类型校验放宽为任意类型（安装侧本就按静态库编译）；不要求先构建；打包前剪枝 `build/` / `.ezmk/` / `.git` 与二进制残留
 - **`--precompiled`**（`src/cli.cpp` + `include/ezmk/cli.hpp`）：保留旧行为——仅 `static` 项目、产物缺失自动构建、归档 `include/` + `lib/` + 追加 `precompiled = true` 标记（与旧默认逐字节等价）；`-v` 的 index.toml 片段 `platform` 字段仅预编译包输出（源码包平台无关）
-- **修复（合入 01807bb，随本版发布）**：`ezmk test` 测试源缓存从未做编译选项签名校验（`record.compile_options_signature` 永空 → 每次全量重编译）——新增 `validate_test_cache_signature`（Catch2 与 ezmk 框架两路径），第二次 `ezmk test` 即缓存命中；`embed_examples.py` 剪枝构建残留与二进制扩展名（UnicodeDecodeError）
+- **修复（合入 01807bb，随本版发布）**：`ezmk test` 测试源缓存从未做编译选项签名校验（`record.compile_options_signature` 永空 → 每次全量重编译）——新增 `validate_test_cache_signature`（Catch2 与 ezmk 框架两路径），第二次 `ezmk test` 即缓存命中；`embed-examples.py` 剪枝构建残留与二进制扩展名（UnicodeDecodeError）
 - 同批祖先修复随行：CI 双失败修复（.gitattributes eol=lf / embed 字节精确输出 / bootstrap repo add）、pkg `expected_sha256` string_view 悬垂 UB 修复
 
 ### 测试
@@ -1764,13 +1764,13 @@
 
 ## 1.2.3 (2026-08-18) — `ezmk example` 命令组 + 内置示例
 
-1.2.x 稳定线补丁：新增顶层命令组 `ezmk example`（`list` / `<name>` / `-o`），内置 6 个示例（hello / greeter / with-packages / with-tests / with-hooks / cmake-interop），与教程章节一一对应。示例内容以**构建期嵌入资源**存储（`examples/` 源目录为单一事实源，`scripts/embed_examples.py` 生成 `src/example_data.cpp` 嵌入二进制）——装好即用、离线可用、与版本同源。**纯新增命令组，公共 API 无破坏性变更**。
+1.2.x 稳定线补丁：新增顶层命令组 `ezmk example`（`list` / `<name>` / `-o`），内置 6 个示例（hello / greeter / with-packages / with-tests / with-hooks / cmake-interop），与教程章节一一对应。示例内容以**构建期嵌入资源**存储（`examples/` 源目录为单一事实源，`scripts/embed-examples.py` 生成 `src/example_data.cpp` 嵌入二进制）——装好即用、离线可用、与版本同源。**纯新增命令组，公共 API 无破坏性变更**。
 
 ### 新增 / 行为变更
 
 - **`ezmk example` 顶层命令组**：`ezmk example` / `example list` 列出全部内置示例（名称 + 一句话说明）；`ezmk example <name> [-o <dir>]` 生成到 `./<name>/`（或 `<dir>/<name>/`）；目标目录已存在 / 示例名未知 → fatal 并列出可用项；无别名
 - **6 个内置示例**（中文注释，对应教程）：`hello` 最简可执行 · `greeter` 静态库骨架（对齐 1.2.1 库模板）· `with-packages` 依赖 + 版本约束（`fmt^10.0`）+ lockfile · `with-tests` Catch2 测试（`[test] framework="catch2"`）· `with-hooks` pre/post Lua 钩子 · `cmake-interop` export/import 互操作
-- **构建期嵌入管线**：`examples/` 源目录 = 单一事实源 → `scripts/embed_examples.py` → `src/example_data.cpp`（对齐 embed_locale/embed_logo 机制；python 缺失时空表 stub；加入 `.gitignore`）
+- **构建期嵌入管线**：`examples/` 源目录 = 单一事实源 → `scripts/embed-examples.py` → `src/example_data.cpp`（对齐 embed_locale/embed_logo 机制；python 缺失时空表 stub；加入 `.gitignore`）
 - **示例索引**：`examples/README.md`（每项一句话 + 对应教程 + 运行方式）；教程对应章节尾部加「运行 `ezmk example <name>`」指引
 
 ### 测试
@@ -1876,7 +1876,7 @@
   - `13-third-party-repos.md`：`repo add`（git/本地目录、`-p/-u/-g`、`--name/--branch`）+ `repo update` + index.toml `[platform]` 平台映射
   - `14-precompiled-packages.md`：dev.10 命名 `lib<name>.<os>-<arch>[-<compiler>][-<abi>].<ext>` + 4 级匹配 + **ABI 兼容性警告**（libstdc++ CXX11 / MSVC 工具集）+ 失败案例 + 源码分发优先立场
 - **教程索引**（中英）：追加 11/12/13/14（顺带修复既有缺漏——`11-import-cmake` 存在但未入索引）
-- **`package_authoring.md` §3.3 警告加强**（中英）：兼容性**四层维度**（OS+架构 / 编译器族 / 工具链版本+标准库 ABI / MSVC 运行时）+ 失败案例（`std::__cxx11` 叙事）+ 最佳实践声明（同一包内 `os-arch[-compiler][-abi]` 并排多产物，源码分发仍远优于预编译）
+- **`package-authoring.md` §3.3 警告加强**（中英）：兼容性**四层维度**（OS+架构 / 编译器族 / 工具链版本+标准库 ABI / MSVC 运行时）+ 失败案例（`std::__cxx11` 叙事）+ 最佳实践声明（同一包内 `os-arch[-compiler][-abi]` 并排多产物，源码分发仍远优于预编译）
 - **文档缺陷修复**：README 高级特性表版本约束示例改为 `[depends]` 配置语法（设计文档示例 `ezmk pkg install fmt@1.2.3` 与实现不符——CLI `pkg install` 单位置参数不接受 `name@` 约束，约束在配置层解析）
 
 ### 测试
@@ -1959,9 +1959,9 @@
 ### 文档
 
 - `docs/en|zh/pkg.md`：`[compile]` 对包生效（`src_dirs` / `include_dirs` 语义、空源 fatal）、utils 门控 src_dirs 感知、目录安装校验按 `src_dirs`
-- `docs/en|zh/package_authoring.md`：§2.3 `[compile]` 补充包语义说明；§3.1 静态库编译来源改为 `src_dirs`
+- `docs/en|zh/package-authoring.md`：§2.3 `[compile]` 补充包语义说明；§3.1 静态库编译来源改为 `src_dirs`
 - `docs/en|zh/config_file.md`：`include_dirs` / `src_dirs` 字段补充对包生效说明
-- 新增 i18n key `pkg_info_src_dirs`（en/zh），`check_i18n.py` 三向一致（302 keys）
+- 新增 i18n key `pkg_info_src_dirs`（en/zh），`check-i18n.py` 三向一致（302 keys）
 
 ### 测试
 
@@ -1988,9 +1988,9 @@
 
 ### 文档
 
-- `docs/en|zh/package_authoring.md` §3.3：命名约定 `os-arch[-compiler][-abi]`、编译器/ABI 标签表、4 级优先级、ABI 降级警告、严格模式、已知局限（Apple Clang / clang-cl / 旧 ABI 覆盖）
+- `docs/en|zh/package-authoring.md` §3.3：命名约定 `os-arch[-compiler][-abi]`、编译器/ABI 标签表、4 级优先级、ABI 降级警告、严格模式、已知局限（Apple Clang / clang-cl / 旧 ABI 覆盖）
 - `docs/en|zh/pkg.md`、`config_file.md`：`precompiled_strict` 字段
-- 新增 i18n key 3 个（en/zh），`check_i18n.py` 三向一致（306 keys）
+- 新增 i18n key 3 个（en/zh），`check-i18n.py` 三向一致（306 keys）
 
 ### 测试
 
@@ -2018,7 +2018,7 @@
 
 - `docs/en|zh/config_file.md`：`[test]` 节新增 `default_profile` / `include_dirs` / `link_targets` 字段，`flags` 标弃用
 - `docs/en|zh/cli.md`：`ezmk test` 新增 `--profile <name>` 标志
-- 新增 i18n key `test_flags_deprecated`（en/zh），`check_i18n.py` 三向一致（303 keys）
+- 新增 i18n key `test_flags_deprecated`（en/zh），`check-i18n.py` 三向一致（303 keys）
 
 ### 测试
 
@@ -2042,7 +2042,7 @@
 ### 文档
 
 - `docs/en|zh/cli.md` 新增 `ezmk-lua` 伴侣运行时用法；`docs/en|zh/config_file.md` hooks 节补充 CMake 导出映射说明
-- 新增 i18n key `export_hook_note` + `ezmk_lua_usage`/`ezmk_lua_missing_script`/`ezmk_lua_need_value`/`ezmk_lua_unknown_option`/`ezmk_lua_extra_arg`（en/zh），`check_i18n.py` 三向一致（301 keys）
+- 新增 i18n key `export_hook_note` + `ezmk_lua_usage`/`ezmk_lua_missing_script`/`ezmk_lua_need_value`/`ezmk_lua_unknown_option`/`ezmk_lua_extra_arg`（en/zh），`check-i18n.py` 三向一致（301 keys）
 
 ### 测试
 
@@ -2068,7 +2068,7 @@
 
 - `docs/en|zh/pkg.md` 新增「从文件夹安装」小节 + 查找顺序前置目录分支
 - `docs/en|zh/cli.md`、README/README_ZH 说明 `ezmk.toml` 向上查找行为（5 层边界）
-- 新增 i18n key `pkg_install_from_dir` / `pkg_sha256_skipped_dir` / `config_not_found_upward`（en/zh），`check_i18n.py` 三向一致
+- 新增 i18n key `pkg_install_from_dir` / `pkg_sha256_skipped_dir` / `config_not_found_upward`（en/zh），`check-i18n.py` 三向一致
 
 ### 测试
 
@@ -2092,7 +2092,7 @@
 ### 文档
 
 - `docs/en|zh/cli.md` 补充 build 耗时明细触发规则（`-v` 全量 / 慢构建自动 top-N）
-- 新增 i18n key `build_time_header` / `build_time_entry` / `build_time_truncated`（en/zh），`check_i18n.py` 三向一致
+- 新增 i18n key `build_time_header` / `build_time_entry` / `build_time_truncated`（en/zh），`check-i18n.py` 三向一致
 
 ### 测试
 
@@ -2299,7 +2299,7 @@
 - **测试系统**：`ezmk test`（Catch2 + ezmk 内置框架）、`[test]` 配置节、30s 超时
 - **包生态**：硬依赖前置检查 + 自动安装、`want` 可选依赖交互询问
 - **开发体验**：顶层别名、`--help` 重组、Agent Skills、`stdlib`/`lang` 泛化、GNU 扩展、`ezmk-official-utils`
-- **质量与 CI**：`.github/workflows/ci.yml`（push/PR）、测试系统缺陷修复、zsh 补全修正、`check_i18n.py` 三向校验
+- **质量与 CI**：`.github/workflows/ci.yml`（push/PR）、测试系统缺陷修复、zsh 补全修正、`check-i18n.py` 三向校验
 - **发布与分发**：`v1.1.0` GitHub Release（`release.yml` 首次真实运行：linux-x64 / windows-x64 / macos-arm64 + 独立 `ezmk.exe`）、Homebrew formula（`homebrew-eazymake`）、README 安装脚本回归（修复 release.yml 缺独立 exe 依赖）
 
 ### 发布后跟进项
@@ -2333,8 +2333,8 @@
 
 ### 工具/文档缺陷修正
 
-- **`package_authoring.md`（en/zh）**：删除对不存在的 `ezmk utils sha256` 的引用（文档已有 `sha256sum` / `Get-FileHash` 替代）
-- **`scripts/check_i18n.py`（新增）**：i18n 三向一致性校验（`i18n_keys.def` ↔ `locale/en.json` ↔ `locale/zh.json`），273 key 三方一致
+- **`package-authoring.md`（en/zh）**：删除对不存在的 `ezmk utils sha256` 的引用（文档已有 `sha256sum` / `Get-FileHash` 替代）
+- **`scripts/check-i18n.py`（新增）**：i18n 三向一致性校验（`i18n-keys.def` ↔ `locale/en.json` ↔ `locale/zh.json`），273 key 三方一致
 - **过时测试基线修正**：`ezmk-test` skill（538/2440 → 546/2617、集成 7 → 8）、`copilot-instructions`（~538/2440 → 546/2617）、`technical.md`（en/zh 545 → 546）
 
 ### 发布流水线文档
@@ -2471,7 +2471,7 @@
 ### ezmk 内置框架模式
 
 - **零依赖**：每个 `.cpp` 独立编译为可执行文件，`return 0` = PASS，非 0 = FAIL
-- **轻量断言宏**：`include/ezmk/test_assert.h` — `EZMK_ASSERT` / `EZMK_ASSERT_EQ` / `EZMK_ASSERT_NEQ`
+- **轻量断言宏**：`include/ezmk/test-assert.h` — `EZMK_ASSERT` / `EZMK_ASSERT_EQ` / `EZMK_ASSERT_NEQ`
 - **独立运行**：每个测试以子进程运行，捕获 stdout/stderr + 退出码
 
 ### 测试
@@ -2489,8 +2489,8 @@
 | `include/ezmk/build.hpp` | 修改：`run_tests()` 声明 |
 | `src/build.cpp` | 修改：`run_tests()` 实现（~500 行） |
 | `src/main.cpp` | 修改：`Command::ProjectTest` 分发 |
-| `include/ezmk/test_assert.h` | **新建**：轻量断言宏 |
-| `include/ezmk/i18n_keys.def` | 修改：新增 4 个 i18n key |
+| `include/ezmk/test-assert.h` | **新建**：轻量断言宏 |
+| `include/ezmk/i18n-keys.def` | 修改：新增 4 个 i18n key |
 | `locale/en.json`、`locale/zh.json` | 修改：中英文翻译 |
 
 ---
@@ -2574,7 +2574,7 @@
 - **Build Skill** (`.claude/skills/ezmk-build.md`)：编译命令（`build.sh` + 手动 g++ MSYS2/Linux）、关键 flag 解释、平台差异
 - **Test Skill** (`.claude/skills/ezmk-test.md`)：测试运行（Catch2 v3）、测试文件组织、新增测试指南、当前基线数据
 - **Codebase Skill** (`.claude/skills/ezmk-codebase.md`)：源码架构（16 个模块职责）、数据流（CLI→config→build→cache→toolchain）、关键设计模式、子系统详解
-- **i18n Skill** (`.claude/skills/ezmk-i18n.md`)：X-macro 机制（`i18n_keys.def` → 枚举 + 映射）、添加翻译完整步骤
+- **i18n Skill** (`.claude/skills/ezmk-i18n.md`)：X-macro 机制（`i18n-keys.def` → 枚举 + 映射）、添加翻译完整步骤
 - **Planning Skill** (`.claude/skills/ezmk-planning.md`)：`plans/` 目录结构、plan 文档格式约定
 - **Repo Skill** (`.claude/skills/ezmk-repo.md`)：官方仓库结构、包制作流程、`index.toml` 格式
 
@@ -2754,7 +2754,7 @@
 - **22 个新包**：5 个独立包（`cli11`/`zlib`/`glfw`/`sdl2`/`yaml-cpp`）+ 1 个 `imgui` 核心 + 16 个 imgui 后端（7 平台 + 9 渲染器）
 - **Header-only 包支持**：`ezmk.toml` 新增 `header_only = true`，安装时跳过编译步骤，仅复制头文件
 - **预编译包支持**：`ezmk.toml` 新增 `precompiled = true`，支持分发预编译 `.a`/`.lib` 文件
-- **包制作指南**：新增 `docs/en/package_authoring.md` + `docs/zh/package_authoring.md`
+- **包制作指南**：新增 `docs/en/package-authoring.md` + `docs/zh/package-authoring.md`
 
 ---
 
@@ -2765,7 +2765,7 @@
 ### 新增功能
 - **依赖版本锁定**：`ezmk.toml` 中 `[depends]` 支持 `pkg@1.2.3`（精确）、`pkg^1.0`（兼容）、`pkg~1.2`（近似）、`pkg>=1.0`（GTE）、`pkg>1.0`（GT）五种版本约束语法；纯字符串格式（无约束）向后兼容
 - **构建进度显示**：并行编译（`-j > 1`）时显示 `[N/M] src/file.cpp` 逐文件进度 + `(cached)` 缓存命中标记 + 构建耗时摘要
-- **ASCII Logo**：`ezmk` 裸运行时显示彩色 Logo（外部资源 `res/logo.txt`，编译期由 `scripts/embed_logo.py` 嵌入）
+- **ASCII Logo**：`ezmk` 裸运行时显示彩色 Logo（外部资源 `res/logo.txt`，编译期由 `scripts/embed-logo.py` 嵌入）
 - **.clang-format**：项目根目录新增 `.clang-format` 配置（LLVM 风格 + 项目定制）
 
 ### 数据结构变更
@@ -2923,7 +2923,7 @@ Windows 原生安装体验、端到端集成测试、三平台冒烟测试准备
 - **POSIX `run_command()` stderr 捕获修复**：用花括号组 `{ cmd ; } 1>out 2>err` 包裹重定向，确保被调命令自身的 fd 重定向（如 `>&2`）不污染 stdout/stderr 捕获（修复 Linux 上暴露的 2 个既有 `test_util` 失败）
 
 ### 新增
-- **i18n 单一数据源（X-macro）**：新增 `include/ezmk/i18n_keys.def`，`I18nKey` 枚举与 `key_name()` 映射均由它生成，从结构上杜绝三处失配。新增键 = `.def` 加一行 + 两份 JSON 各加一条
+- **i18n 单一数据源（X-macro）**：新增 `include/ezmk/i18n-keys.def`，`I18nKey` 枚举与 `key_name()` 映射均由它生成，从结构上杜绝三处失配。新增键 = `.def` 加一行 + 两份 JSON 各加一条
 - **开发期缺失键审计**：`i18n::init()` 末尾的 `audit_missing_keys()`（仅 `NDEBUG` 未定义时启用），对枚举有键但 JSON 缺翻译的情况逐一告警一次
 - **命令简写**：顶层别名在 `cli::parse()` 分发前展开 —— `pn/pb/pr/pc/pw`（project）、`ki/kr/ks/kn/kl/ku`（pkg）、`ra/rr/rl/ru/ri`（repo）、`u/h/v`（utils/help/version）。仅在命令位生效，不进 zsh 补全，仅在帮助页展示
 - **全局 `--color=<mode>`**：`always`/`enable`、`auto`/`default`、`never`/`disable`（大小写不敏感）。显式 `always`/`never` 覆盖 `NO_COLOR`，仅 `auto` 尊重之（对齐 git/ls）；`always` 亦尝试开启 Windows VT100
@@ -3103,7 +3103,7 @@ Windows 原生安装体验、端到端集成测试、三平台冒烟测试准备
 - **i18n 模块** (`include/ezmk/i18n.hpp`, `src/i18n.cpp`)：编译期 JSON 嵌入 + I18nKey 枚举方案
 - **85 个 I18nKey**，覆盖 build / cache / pkg / repo / project / run / editor / general 全部模块
 - **locale/en.json** + **locale/zh.json**：英文和中文资源文件，占位符使用 `{key}` 格式
-- **`scripts/embed_locale.py`**：将 `locale/*.json` 编译期嵌入二进制（零外部文件依赖）
+- **`scripts/embed-locale.py`**：将 `locale/*.json` 编译期嵌入二进制（零外部文件依赖）
 - **`include/ezmk/version.hpp`**：由 `build.sh` 自动生成版本号头文件
 - **`test/test_i18n.cpp`**：19 个测试用例覆盖 key 一致性 / fmt 替换 / 语言检测 / fallback 行为
 
@@ -3116,7 +3116,7 @@ Windows 原生安装体验、端到端集成测试、三平台冒烟测试准备
 - **repo.cpp**：10 处字符串迁移（cloning / pulling / repo_added 等）
 - **project.cpp**：6 处字符串迁移（creating_project / init_git 等）
 - **util.cpp**：7 处迁移（I18nKey 日志重载 + no_editor / opening_editor / editor_error）
-- **build.sh**：编译前自动运行 `embed_locale.py`，生成 `version.hpp`，支持 `EZMK_VERSION` 环境变量
+- **build.sh**：编译前自动运行 `embed-locale.py`，生成 `version.hpp`，支持 `EZMK_VERSION` 环境变量
 - **test_main.cpp**：全局 `i18n::init("en")` 初始化，测试输出使用英文
 
 ### 语言检测

@@ -15,7 +15,7 @@
 | toml++                                  | 仅头文件         | **内嵌**             | TOML 解析（`include/vendor/toml.hpp`）                      |
 | Catch2                                  | v3.16            | **仅测试**           | 单元测试框架                                                |
 | miniz                                   | 内嵌（vendor 内版本串 3.1.2 / `MZ_VERSION` 11.3.2） | **内嵌**             | ZIP 解压（`src/vendor/miniz*.c` + `include/vendor/miniz*.h`） |
-| Python                                  | ≥ 3.6            | **仅构建**           | locale 数据嵌入（`scripts/embed_locale.py`）                |
+| Python                                  | ≥ 3.6            | **仅构建**           | locale 数据嵌入（`scripts/embed-locale.py`）                |
 | MSYS2（Windows）                        | —                | **构建与运行时**     | 提供 g++ 与 bash 环境                                       |
 
 > **为什么把所有依赖都内嵌？** 这样 `ezmk` 就是一个自包含的二进制，运行时只需一个编译器。
@@ -47,8 +47,8 @@ g++ -std=c++17 $(ls src/*.cpp | grep -v ezmk_lua_main.cpp) src/vendor/*.c src/ve
 ```
 
 > **先跑生成脚本。** 这些命令假设生成文件已存在；新克隆里没有其中三个（被 `.gitignore` 忽略）。
-> 用脚本生成它们：`scripts/embed_locale.py` → `src/common/i18n/locale_data.cpp`、
-> `scripts/embed_examples.py` → `src/example/example_data.cpp`、`scripts/embed_logo.py` →
+> 用脚本生成它们：`scripts/embed-locale.py` → `src/common/i18n/locale_data.cpp`、
+> `scripts/embed-examples.py` → `src/example/example_data.cpp`、`scripts/embed-logo.py` →
 > `include/ezmk/logo.gen.h`，以及 `build.sh` → `include/ezmk/version.hpp`。
 
 > **为什么用 bash 脚本来构建？** 所有一等构建环境——Linux、macOS、MSYS2——都自带 POSIX shell，
@@ -179,4 +179,4 @@ man -l docs/unix-man/ezmk-workspace.toml.5
 
 Windows（原生、无 MSYS2）没有 `man` 命令、也不分发手册页：PowerShell 安装脚本与 Windows 压缩包刻意保持不变；MSYS2 用户通过 `install.sh` 获得手册页。
 
-**防漂移。** `scripts/check_man_sync.py` 把手册页与 CLI 选项规格（`src/common/cli/cli.cpp`）、配置解析器（`src/config/config.cpp`）及环境变量做双向比对；CI 另用 `groff -man -Tutf8 -z -ww` 渲染两页。改动手册页前请先阅读 [CONTRIBUTING](../../../CONTRIBUTING.md#man-pages)。
+**防漂移。** `scripts/check-man-sync.py` 把手册页与 CLI 选项规格（`src/common/cli/cli.cpp`）、配置解析器（`src/config/config.cpp`）及环境变量做双向比对；CI 另用 `groff -man -Tutf8 -z -ww` 渲染两页。改动手册页前请先阅读 [CONTRIBUTING](../../../CONTRIBUTING.md#man-pages)。

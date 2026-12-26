@@ -18,7 +18,7 @@ fs::path test_root() { return fs::path("import_proj"); }
 
 } // namespace
 
-using ezmk::defines::fatal_error;
+using ezmk::defines::FatalError;
 
 TEST_CASE("import: project fields (name/version/type/language)", "[import][1.2.0]") {
     auto t = ezmk::project::import_cmake_text(
@@ -175,7 +175,7 @@ TEST_CASE("import: reject custom commands transactionally", "[import][1.2.0]") {
                         "add_executable(app main.cpp)\n"
                         "add_custom_command(TARGET app POST_BUILD COMMAND echo hi)\n",
                         test_root()),
-                    ezmk::defines::fatal_error);
+                    ezmk::defines::FatalError);
 }
 
 TEST_CASE("import: reject generator expressions transactionally", "[import][1.2.0]") {
@@ -184,7 +184,7 @@ TEST_CASE("import: reject generator expressions transactionally", "[import][1.2.
                         "add_executable(app main.cpp)\n"
                         "target_compile_options(app PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Werror>)\n",
                         test_root()),
-                    ezmk::defines::fatal_error);
+                    ezmk::defines::FatalError);
 }
 
 TEST_CASE("import: reject function/macro definitions transactionally", "[import][1.2.0]") {
@@ -193,7 +193,7 @@ TEST_CASE("import: reject function/macro definitions transactionally", "[import]
                         "add_executable(app main.cpp)\n"
                         "function(foo) add_executable(bar main.cpp) endfunction()\n",
                         test_root()),
-                    ezmk::defines::fatal_error);
+                    ezmk::defines::FatalError);
 }
 
 // ===================================================================

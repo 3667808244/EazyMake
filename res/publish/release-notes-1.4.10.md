@@ -18,9 +18,9 @@
 
 ### 后续（2.0.0）
 
-- 默认创建（`ezmk project new`）与默认扫描在 1.x 保持 `src` **扁平**；**2.0.0 起改为 `src/**`**（`plans/2.0.x/REMOVALS.md` 决策项 D-10，方向已定）。
+- 默认创建（`ezmk project new`）与默认扫描在 1.x 保持 `src` **扁平**；**2.0.0 起改为 `src/**`**（`plans/2.0.x/removals.md` 决策项 D-10，方向已定）。
 
-**测试**：全量 **1156 用例 / 6675 断言 / 5 跳过 / 0 失败**；`check_i18n.py`（418 键）、`check_man_sync.py`、`check_docs_sync.sh` 通过，groff 4 页零告警。
+**测试**：全量 **1156 用例 / 6675 断言 / 5 跳过 / 0 失败**；`check-i18n.py`（418 键）、`check-man-sync.py`、`check-docs-sync.sh` 通过，groff 4 页零告警。
 
 **安装**：`install.sh`（Linux/macOS）、`install.ps1`（Windows）、`winget install EazyMake.EazyMake`、`brew install 3667808244/eazymake/ezmk`、`publish/arch/PKGBUILD`（Arch/MSYS2）。
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-check_i18n.py — i18n consistency check (1.1.0-pre.3, 3.2.4; 1.3.0-dev.4 variant rules).
+check-i18n.py — i18n consistency check (1.1.0-pre.3, 3.2.4; 1.3.0-dev.4 variant rules).
 
-The single source of truth for translatable strings is include/ezmk/i18n_keys.def
+The single source of truth for translatable strings is include/ezmk/i18n-keys.def
 (X-macro). Every key declared there MUST exist in both base locale files
 (res/locale/en.json, res/locale/zh.json) under the top-level "strings" object, and
 neither base file may contain keys that are not declared in the .def —
@@ -18,8 +18,8 @@ inheritance rules (1.3.0-dev.4):
     declared explicitly the referenced base file must exist.
 
 Usage:
-  python scripts/check_i18n.py            # from the repo root (auto-detected)
-  python scripts/check_i18n.py <repo_root>  # explicit root
+  python scripts/check-i18n.py            # from the repo root (auto-detected)
+  python scripts/check-i18n.py <repo_root>  # explicit root
 
 Exit code 0 = consistent, 1 = mismatch found. Intended to be wired into CI
 alongside the build.sh test workflow.
@@ -30,18 +30,18 @@ import re
 import sys
 from pathlib import Path
 
-DEF_PATH = "include/ezmk/i18n_keys.def"
+DEF_PATH = "include/ezmk/i18n-keys.def"
 BASE_LOCALES = ["en", "zh"]
 
 
 def load_def_keys(root: Path):
-    """Extract all EZMK_I18N_KEY(...) names from the X-macro .def file."""
+    """Extract all JSON key names from the two-argument EZMK_I18N_KEY X-macro .def file."""
     def_file = root / DEF_PATH
     if not def_file.is_file():
         raise FileNotFoundError(f"i18n key definition not found: {def_file}")
 
     keys = set()
-    pat = re.compile(r"EZMK_I18N_KEY\(([A-Za-z0-9_]+)\)")
+    pat = re.compile(r'EZMK_I18N_KEY\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*"([^"]+)"\s*\)')
     for line in def_file.read_text(encoding="utf-8").splitlines():
         # Skip `//` comment lines — header docs contain EZMK_I18N_KEY(name)
         # examples that must not be counted as real keys.
@@ -74,10 +74,10 @@ def diff_report(label, only_def, only_locale, name):
     problems = False
     if only_def:
         problems = True
-        print(f"  [{name}] in i18n_keys.def but missing from locale: {sorted(only_def)}")
+        print(f"  [{name}] in i18n-keys.def but missing from locale: {sorted(only_def)}")
     if only_locale:
         problems = True
-        print(f"  [{name}] in locale but not declared in i18n_keys.def: {sorted(only_locale)}")
+        print(f"  [{name}] in locale but not declared in i18n-keys.def: {sorted(only_locale)}")
     return problems
 
 
@@ -105,7 +105,7 @@ def check_variant(root: Path, tag: str, def_keys: set):
     extra = keys - def_keys
     if extra:
         problems = True
-        print(f"  [{tag}] keys not in i18n_keys.def (drift — variants may only "
+        print(f"  [{tag}] keys not in i18n-keys.def (drift — variants may only "
               f"inherit, never add): {sorted(extra)}")
 
     # meta.extends: optional; default = first segment of the tag; if declared,
@@ -127,7 +127,7 @@ def check_variant(root: Path, tag: str, def_keys: set):
 
 def main():
     if len(sys.argv) > 2:
-        print("Usage: python check_i18n.py [repo_root]", file=sys.stderr)
+        print("Usage: python check-i18n.py [repo_root]", file=sys.stderr)
         return 2
 
     root = Path(sys.argv[1]) if len(sys.argv) == 2 else Path(__file__).resolve().parent.parent
@@ -138,7 +138,7 @@ def main():
     # Base locales: full three-way consistency (existing rule).
     base_keys = {}
     problems = False
-    print(f"i18n_keys.def  : {len(def_keys)} keys")
+    print(f"i18n-keys.def  : {len(def_keys)} keys")
     for lang in BASE_LOCALES:
         try:
             _, keys = load_locale(root, lang)
@@ -167,7 +167,7 @@ def main():
     if problems:
         print("\nFAIL: i18n files are NOT consistent.", file=sys.stderr)
         return 1
-    print(f"\nOK: i18n_keys.def, base locales and {len(variants)} variant(s) are "
+    print(f"\nOK: i18n-keys.def, base locales and {len(variants)} variant(s) are "
           f"consistent ({len(def_keys)} keys).")
     return 0
 

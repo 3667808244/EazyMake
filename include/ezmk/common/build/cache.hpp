@@ -138,7 +138,7 @@ struct JoinedCommand {
 // support; each line is one literal arg, so paths with spaces survive
 // without shell quoting). Only used on the GCC/Clang path (MSVC has its own
 // response-file syntax and is out of scope — see dev.2 §3.5).
-inline constexpr size_t kResponseFileThreshold = 16 * 1024;
+inline constexpr size_t RESPONSE_FILE_THRESHOLD = 16 * 1024;
 JoinedCommand join_args_with_response_file(const std::vector<std::string>& args,
                                            const fs::path& rsp_dir);
 

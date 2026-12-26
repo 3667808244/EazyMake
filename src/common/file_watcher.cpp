@@ -48,8 +48,8 @@ static std::string fold_case(std::string s) {
 // ===================================================================
 
 FileWatcher::FileWatcher(Callback cb, int debounce_ms)
-    : callback_(std::move(cb))
-    , debounce_ms_(debounce_ms) {
+    : _callback(std::move(cb))
+    , _debounce_ms(debounce_ms) {
 }
 
 FileWatcher::~FileWatcher() {
@@ -71,8 +71,8 @@ void FileWatcher::add_directory(const fs::path& dir, bool recursive) {
     }
     const fs::path abs = fs::absolute(dir);
     const std::string key = fold_case(path_key(abs));
-    if (!watch_keys_.insert(key).second) return;   // already watched
-    dirs_.push_back(abs);
+    if (!_watch_keys.insert(key).second) return;   // already watched
+    _dirs.push_back(abs);
 
     // 1.5.0-dev.12 (A-03): Windows watches the subtree with one handle, so
     // only the root is registered. Linux/macOS need one watch per directory —
@@ -80,7 +80,7 @@ void FileWatcher::add_directory(const fs::path& dir, bool recursive) {
     // discovered by refresh_recursive_dirs().
 #if !defined(EZMK_FILEWATCHER_WIN)
     if (recursive) {
-        recursive_roots_.push_back(abs);
+        _recursive_roots.push_back(abs);
         std::error_code ec;
         for (fs::recursive_directory_iterator it(
                  abs, fs::directory_options::skip_permission_denied, ec), end;
@@ -95,8 +95,8 @@ void FileWatcher::add_directory(const fs::path& dir, bool recursive) {
                 it.disable_recursion_pending();
                 continue;
             }
-            if (watch_keys_.insert(fold_case(path_key(it->path()))).second) {
-                dirs_.push_back(it->path());
+            if (_watch_keys.insert(fold_case(path_key(it->path()))).second) {
+                _dirs.push_back(it->path());
             }
         }
     }
@@ -107,7 +107,7 @@ void FileWatcher::add_directory(const fs::path& dir, bool recursive) {
 
 void FileWatcher::refresh_recursive_dirs() {
 #if !defined(EZMK_FILEWATCHER_WIN)
-    for (const auto& root : recursive_roots_) {
+    for (const auto& root : _recursive_roots) {
         if (!ezmk::common::file_exists(root)) continue;
         std::error_code ec;
         for (fs::recursive_directory_iterator it(
@@ -124,23 +124,23 @@ void FileWatcher::refresh_recursive_dirs() {
                 continue;
             }
             const std::string key = fold_case(path_key(it->path()));
-            if (!watch_keys_.insert(key).second) continue;
+            if (!_watch_keys.insert(key).second) continue;
             fs::path p = it->path();
             bool added = false;
 #if defined(EZMK_FILEWATCHER_LINUX)
             {
-                std::lock_guard<std::mutex> lock(platform_mutex_);
+                std::lock_guard<std::mutex> lock(_platform_mutex);
                 added = linux_add_watch(p);
-                if (added) dirs_.push_back(p);
+                if (added) _dirs.push_back(p);
             }
 #elif defined(EZMK_FILEWATCHER_MACOS)
             {
-                std::lock_guard<std::mutex> lock(platform_mutex_);
+                std::lock_guard<std::mutex> lock(_platform_mutex);
                 added = macos_add_watch(p);
-                if (added) dirs_.push_back(p);
+                if (added) _dirs.push_back(p);
             }
 #endif
-            if (!added) watch_keys_.erase(key);   // retry on the next pass
+            if (!added) _watch_keys.erase(key);   // retry on the next pass
         }
     }
 #endif
@@ -157,18 +157,18 @@ void FileWatcher::add_ignore_prefix(const std::string& prefix) {
     std::string s = fold_case(p.lexically_normal().generic_string());
     if (s.empty()) return;
     if (s.back() != '/') s.push_back('/');
-    ignore_prefixes_.push_back(s);
+    _ignore_prefixes.push_back(s);
 }
 
 void FileWatcher::add_ignore_suffix(const std::string& suffix) {
     if (suffix.empty()) return;
-    ignore_suffixes_.push_back(fold_case(suffix));
+    _ignore_suffixes.push_back(fold_case(suffix));
 }
 
 bool FileWatcher::is_ignored(const std::string& abs_generic) const {
     if (abs_generic.empty()) return false;
     std::string s = fold_case(abs_generic);
-    for (const auto& p : ignore_prefixes_) {
+    for (const auto& p : _ignore_prefixes) {
         if (p.empty()) continue;
         if (s.size() >= p.size() && s.compare(0, p.size(), p) == 0) {
             return true;  // under the ignored directory
@@ -178,7 +178,7 @@ bool FileWatcher::is_ignored(const std::string& abs_generic) const {
             return true;
         }
     }
-    for (const auto& suf : ignore_suffixes_) {
+    for (const auto& suf : _ignore_suffixes) {
         if (!suf.empty() && s.size() >= suf.size() &&
             s.compare(s.size() - suf.size(), suf.size(), suf) == 0) {
             return true;
@@ -192,37 +192,37 @@ bool FileWatcher::is_ignored(const std::string& abs_generic) const {
 void FileWatcher::note_event(const fs::path& p) {
     std::string key = path_key(p);
     if (is_ignored(key)) return;
-    std::lock_guard<std::mutex> lock(pending_mutex_);
-    pending_paths_.insert(std::move(key));
-    last_event_ = std::chrono::steady_clock::now();
+    std::lock_guard<std::mutex> lock(_pending_mutex);
+    _pending_paths.insert(std::move(key));
+    _last_event = std::chrono::steady_clock::now();
 }
 
 // 1.4.2 F-05: record a platform-worker hard error so run() can exit.
 void FileWatcher::report_worker_error(const std::string& msg) {
     {
-        std::lock_guard<std::mutex> lock(worker_error_mutex_);
-        worker_error_msg_ = msg;
+        std::lock_guard<std::mutex> lock(_worker_error_mutex);
+        _worker_error_msg = msg;
     }
-    worker_error_.store(true);
+    _worker_error.store(true);
 }
 
 std::string FileWatcher::worker_error_message() const {
-    std::lock_guard<std::mutex> lock(worker_error_mutex_);
-    return worker_error_msg_;
+    std::lock_guard<std::mutex> lock(_worker_error_mutex);
+    return _worker_error_msg;
 }
 
 void FileWatcher::stop() {
-    stop_requested_ = true;
+    _stop_requested = true;
 }
 
 // Debounce: accumulate changed paths, fire callback after debounce_ms of silence
 void FileWatcher::flush_pending() {
     std::unordered_set<std::string> paths;
     {
-        std::lock_guard<std::mutex> lock(pending_mutex_);
-        if (pending_paths_.empty()) return;
-        paths.swap(pending_paths_);
-        last_event_ = std::chrono::steady_clock::time_point{};
+        std::lock_guard<std::mutex> lock(_pending_mutex);
+        if (_pending_paths.empty()) return;
+        paths.swap(_pending_paths);
+        _last_event = std::chrono::steady_clock::time_point{};
     }
 
     // Filter: only keep files that actually exist (ignore transient editor temp
@@ -252,7 +252,7 @@ void FileWatcher::flush_pending() {
         // thread) → std::terminate with platform resources never released.
         // A failed build is recoverable; keep watching.
         try {
-            callback_(fp);
+            _callback(fp);
         } catch (const std::exception& e) {
             ezmk::common::warn(std::string("FileWatcher: change callback failed: ") + e.what());
         } catch (...) {
@@ -265,13 +265,13 @@ void FileWatcher::flush_pending() {
 void FileWatcher::check_and_flush() {
     bool should_flush = false;
     {
-        std::lock_guard<std::mutex> lock(pending_mutex_);
-        if (!pending_paths_.empty() &&
-            last_event_ != std::chrono::steady_clock::time_point{}) {
+        std::lock_guard<std::mutex> lock(_pending_mutex);
+        if (!_pending_paths.empty() &&
+            _last_event != std::chrono::steady_clock::time_point{}) {
             auto now = std::chrono::steady_clock::now();
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                now - last_event_).count();
-            if (elapsed >= debounce_ms_) {
+                now - _last_event).count();
+            if (elapsed >= _debounce_ms) {
                 should_flush = true;
             }
         }
@@ -286,11 +286,11 @@ void FileWatcher::check_and_flush() {
 // was called or the platform worker died.
 void FileWatcher::main_loop() {
     auto next_repair = std::chrono::steady_clock::now() + std::chrono::seconds(2);
-    while (!stop_requested_) {
+    while (!_stop_requested) {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
         check_and_flush();
 
-        if (worker_error_.load()) {
+        if (_worker_error.load()) {
             ezmk::common::warn(std::string("FileWatcher: worker stopped: ") + worker_error_message());
             break;
         }
@@ -342,10 +342,10 @@ bool FileWatcher::win32_arm(WatchEntry& w) {
 }
 
 size_t FileWatcher::win32_index_of_overlapped(void* ov) const {
-    for (size_t i = 0; i < watches_.size(); ++i) {
-        if (watches_[i].overlapped == ov) return i;
+    for (size_t i = 0; i < _watches.size(); ++i) {
+        if (_watches[i].overlapped == ov) return i;
     }
-    return watches_.size();  // not found
+    return _watches.size();  // not found
 }
 
 bool FileWatcher::win32_add_watch(const fs::path& dir) {
@@ -360,7 +360,7 @@ bool FileWatcher::win32_add_watch(const fs::path& dir) {
     std::string dir_str = dir.string();
     std::wstring wdir = ezmk::common::utf8_to_wide(dir_str);
 
-    HANDLE hDir = CreateFileW(
+    HANDLE h_dir = CreateFileW(
         wdir.c_str(),
         FILE_LIST_DIRECTORY,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -370,41 +370,41 @@ bool FileWatcher::win32_add_watch(const fs::path& dir) {
         nullptr
     );
 
-    if (hDir == INVALID_HANDLE_VALUE) {
+    if (h_dir == INVALID_HANDLE_VALUE) {
         ezmk::common::warn(std::string("failed to open watch directory: ") + dir_str);
         return false;
     }
 
     // The completion key is the watch index — stable for the entry's lifetime
     // (repair re-opens the handle but keeps the same key).
-    size_t index = watches_.size();
-    if (CreateIoCompletionPort(hDir, static_cast<HANDLE>(iocp_), (ULONG_PTR)index, 0) == nullptr) {
-        CloseHandle(hDir);
+    size_t index = _watches.size();
+    if (CreateIoCompletionPort(h_dir, static_cast<HANDLE>(_iocp), (ULONG_PTR)index, 0) == nullptr) {
+        CloseHandle(h_dir);
         ezmk::common::warn(std::string("failed to associate directory with IOCP: ") + dir_str);
         return false;
     }
 
     WatchEntry entry;
     entry.dir_path = dir_str;
-    entry.dir_handle = hDir;
+    entry.dir_handle = h_dir;
     entry.buffer.resize(64 * 1024); // 64KB buffer
 
     // 1.1.3 C3: OVERLAPPED 生命周期归本实例（overlapped_pool_），不再共享文件级全局池
     auto* ov = new OVERLAPPED();
     memset(ov, 0, sizeof(OVERLAPPED));
     entry.overlapped = ov;
-    overlapped_pool_.push_back(ov);
+    _overlapped_pool.push_back(ov);
 
-    watches_.push_back(std::move(entry));
+    _watches.push_back(std::move(entry));
     return true;
 }
 
 void FileWatcher::win32_worker() {
     // Post initial ReadDirectoryChangesW for each watch
     {
-        std::lock_guard<std::mutex> lock(platform_mutex_);
-        for (size_t i = 0; i < watches_.size(); ++i) {
-            auto& w = watches_[i];
+        std::lock_guard<std::mutex> lock(_platform_mutex);
+        for (size_t i = 0; i < _watches.size(); ++i) {
+            auto& w = _watches[i];
             if (!win32_arm(w)) {
                 ezmk::common::warn(std::string("FileWatcher: initial watch failed for ") +
                            w.dir_path + " (error " + std::to_string(GetLastError()) + ")");
@@ -413,16 +413,16 @@ void FileWatcher::win32_worker() {
     }
 
     // Event loop
-    while (!stop_requested_) {
-        DWORD bytesTransferred = 0;
-        ULONG_PTR completionKey = 0;
+    while (!_stop_requested) {
+        DWORD bytes_transferred = 0;
+        ULONG_PTR completion_key = 0;
         OVERLAPPED* ov = nullptr;
 
         // Wait up to 500ms for IOCP events
         BOOL ok = GetQueuedCompletionStatus(
-            static_cast<HANDLE>(iocp_),
-            &bytesTransferred,
-            &completionKey,
+            static_cast<HANDLE>(_iocp),
+            &bytes_transferred,
+            &completion_key,
             &ov,
             500  // timeout ms
         );
@@ -437,9 +437,9 @@ void FileWatcher::win32_worker() {
                 // 1.4.2 F-31: a read failed — the watch died (e.g. the
                 // directory was removed). Drop the armed mark; run()'s repair
                 // pass re-opens the handle once the directory is back.
-                std::lock_guard<std::mutex> lock(platform_mutex_);
+                std::lock_guard<std::mutex> lock(_platform_mutex);
                 size_t idx = win32_index_of_overlapped(ov);
-                if (idx < watches_.size()) watches_[idx].armed = false;
+                if (idx < _watches.size()) _watches[idx].armed = false;
                 continue;
             }
             // 1.2.0-dev.11: a real IOCP error previously fell into the same
@@ -454,12 +454,12 @@ void FileWatcher::win32_worker() {
             continue;
         }
 
-        std::lock_guard<std::mutex> lock(platform_mutex_);
-        size_t idx = static_cast<size_t>(completionKey);
-        if (idx >= watches_.size()) continue;
-        auto& w = watches_[idx];
+        std::lock_guard<std::mutex> lock(_platform_mutex);
+        size_t idx = static_cast<size_t>(completion_key);
+        if (idx >= _watches.size()) continue;
+        auto& w = _watches[idx];
 
-        if (bytesTransferred == 0) {
+        if (bytes_transferred == 0) {
             // 1.5.0: an asynchronous ReadDirectoryChangesW that overflows its
             // buffer completes "successfully" with zero bytes and the whole
             // batch is discarded by the kernel. Treating that as "directory
@@ -505,9 +505,9 @@ void FileWatcher::win32_worker() {
 // Runs on run()'s thread; must hold platform_mutex_ (the worker arms reads
 // under the same lock, so no read can be in flight for an unarmed entry).
 void FileWatcher::win32_repair_watches() {
-    std::lock_guard<std::mutex> lock(platform_mutex_);
-    for (size_t i = 0; i < watches_.size(); ++i) {
-        auto& w = watches_[i];
+    std::lock_guard<std::mutex> lock(_platform_mutex);
+    for (size_t i = 0; i < _watches.size(); ++i) {
+        auto& w = _watches[i];
         if (w.armed) continue;
 
         fs::path dir(w.dir_path);
@@ -520,7 +520,7 @@ void FileWatcher::win32_repair_watches() {
         }
 
         std::wstring wdir = ezmk::common::utf8_to_wide(w.dir_path);
-        HANDLE hDir = CreateFileW(
+        HANDLE h_dir = CreateFileW(
             wdir.c_str(),
             FILE_LIST_DIRECTORY,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
@@ -529,7 +529,7 @@ void FileWatcher::win32_repair_watches() {
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED,
             nullptr
         );
-        if (hDir == INVALID_HANDLE_VALUE) {
+        if (h_dir == INVALID_HANDLE_VALUE) {
             if (!w.lost_warned) {
                 w.lost_warned = true;
                 ezmk::common::warn(std::string("FileWatcher: watch lost for ") + w.dir_path +
@@ -537,8 +537,8 @@ void FileWatcher::win32_repair_watches() {
             }
             continue;
         }
-        if (CreateIoCompletionPort(hDir, static_cast<HANDLE>(iocp_), (ULONG_PTR)i, 0) == nullptr) {
-            CloseHandle(hDir);
+        if (CreateIoCompletionPort(h_dir, static_cast<HANDLE>(_iocp), (ULONG_PTR)i, 0) == nullptr) {
+            CloseHandle(h_dir);
             if (!w.lost_warned) {
                 w.lost_warned = true;
                 ezmk::common::warn(std::string("FileWatcher: watch lost for ") + w.dir_path +
@@ -547,7 +547,7 @@ void FileWatcher::win32_repair_watches() {
             continue;
         }
 
-        w.dir_handle = hDir;
+        w.dir_handle = h_dir;
         if (win32_arm(w)) {
             if (w.lost_warned) {
                 ezmk::common::info(std::string("FileWatcher: re-established watch for ") + w.dir_path);
@@ -568,18 +568,18 @@ void FileWatcher::win32_cleanup() {
     // pending I/O for the handle, then we wait for exactly one completion per
     // armed read before closing handles / freeing OVERLAPPED and buffers.
     size_t pending = 0;
-    for (auto& w : watches_) {
+    for (auto& w : _watches) {
         if (!w.dir_handle) continue;
         if (w.armed) ++pending;
         CancelIoEx(static_cast<HANDLE>(w.dir_handle), nullptr);
     }
-    if (iocp_) {
+    if (_iocp) {
         size_t drained = 0;
         while (drained < pending) {
             DWORD bytes = 0;
             ULONG_PTR key = 0;
             OVERLAPPED* ov = nullptr;
-            if (!GetQueuedCompletionStatus(static_cast<HANDLE>(iocp_), &bytes,
+            if (!GetQueuedCompletionStatus(static_cast<HANDLE>(_iocp), &bytes,
                                            &key, &ov, INFINITE)) {
                 // A failed/cancelled completion still carries its OVERLAPPED;
                 // only a null OVERLAPPED means the queue itself failed.
@@ -589,19 +589,19 @@ void FileWatcher::win32_cleanup() {
             if (ov) ++drained;
         }
     }
-    for (auto& w : watches_) {
+    for (auto& w : _watches) {
         if (w.dir_handle) {
             CloseHandle(static_cast<HANDLE>(w.dir_handle));
             w.dir_handle = nullptr;
         }
     }
-    watches_.clear();
+    _watches.clear();
     // 1.1.3 C3: 释放本实例持有的 OVERLAPPED（仅清理自己的，不影响其他实例）
-    for (void* p : overlapped_pool_) delete static_cast<OVERLAPPED*>(p);
-    overlapped_pool_.clear();
-    if (iocp_) {
-        CloseHandle(static_cast<HANDLE>(iocp_));
-        iocp_ = nullptr;
+    for (void* p : _overlapped_pool) delete static_cast<OVERLAPPED*>(p);
+    _overlapped_pool.clear();
+    if (_iocp) {
+        CloseHandle(static_cast<HANDLE>(_iocp));
+        _iocp = nullptr;
     }
 }
 
@@ -631,7 +631,7 @@ bool FileWatcher::linux_add_watch(const fs::path& dir) {
 void FileWatcher::linux_worker() {
     char buf[4096 * 4] __attribute__((aligned(__alignof__(struct inotify_event))));
 
-    while (!stop_requested_) {
+    while (!_stop_requested) {
         struct pollfd pfd;
         pfd.fd = inotify_fd_;
         pfd.events = POLLIN;
@@ -665,7 +665,7 @@ void FileWatcher::linux_worker() {
             // path; run()'s repair pass re-adds the watch when the directory
             // returns.
             if (event->mask & IN_IGNORED) {
-                std::lock_guard<std::mutex> lock(platform_mutex_);
+                std::lock_guard<std::mutex> lock(_platform_mutex);
                 wd_to_path_.erase(event->wd);
                 ptr += sizeof(struct inotify_event) + event->len;
                 continue;
@@ -674,7 +674,7 @@ void FileWatcher::linux_worker() {
             if (event->len > 0) {
                 std::string dir;
                 {
-                    std::lock_guard<std::mutex> lock(platform_mutex_);
+                    std::lock_guard<std::mutex> lock(_platform_mutex);
                     auto it = wd_to_path_.find(event->wd);
                     if (it != wd_to_path_.end()) dir = it->second;
                 }
@@ -695,8 +695,8 @@ void FileWatcher::linux_worker() {
 
 // 1.4.2 F-31: re-add watches whose directory disappeared and came back.
 void FileWatcher::linux_repair_watches() {
-    std::lock_guard<std::mutex> lock(platform_mutex_);
-    for (auto& dir : dirs_) {
+    std::lock_guard<std::mutex> lock(_platform_mutex);
+    for (auto& dir : _dirs) {
         std::string path = dir.string();
 
         bool watched = false;
@@ -744,7 +744,7 @@ void FileWatcher::linux_cleanup() {
 bool FileWatcher::macos_add_watch(const fs::path& dir) {
     if (kq_ < 0) return false;
     const std::string path = dir.string();
-    for (const auto& w : watches_) {
+    for (const auto& w : _watches) {
         if (w.path == path) return true;
     }
     if (!ezmk::common::file_exists(dir)) return false;
@@ -757,7 +757,7 @@ bool FileWatcher::macos_add_watch(const fs::path& dir) {
         close(fd);
         return false;
     }
-    watches_.push_back(std::move(w));
+    _watches.push_back(std::move(w));
     return true;
 }
 
@@ -785,17 +785,17 @@ void FileWatcher::macos_worker() {
     //    a fixed 32 slots (which truncated events and overflowed `changes`).
     size_t n = 1;
     {
-        std::lock_guard<std::mutex> lock(platform_mutex_);
-        if (!watches_.empty()) n = watches_.size();
+        std::lock_guard<std::mutex> lock(_platform_mutex);
+        if (!_watches.empty()) n = _watches.size();
     }
     std::vector<struct kevent> events(n);
 
-    while (!stop_requested_) {
+    while (!_stop_requested) {
         // 1.5.0-dev.12 (A-03): refresh_recursive_dirs() can add watches at
         // runtime; grow the event array so new fds are never truncated.
         {
-            std::lock_guard<std::mutex> lock(platform_mutex_);
-            if (watches_.size() > events.size()) events.resize(watches_.size());
+            std::lock_guard<std::mutex> lock(_platform_mutex);
+            if (_watches.size() > events.size()) events.resize(_watches.size());
         }
         struct timespec ts;
         ts.tv_sec = 0;
@@ -812,8 +812,8 @@ void FileWatcher::macos_worker() {
         for (int i = 0; i < nev; ++i) {
             if (events[i].filter != EVFILT_VNODE) continue;
 
-            std::lock_guard<std::mutex> lock(platform_mutex_);
-            for (auto& w : watches_) {
+            std::lock_guard<std::mutex> lock(_platform_mutex);
+            for (auto& w : _watches) {
                 if (static_cast<uintptr_t>(events[i].ident) !=
                     static_cast<uintptr_t>(w.fd)) {
                     continue;
@@ -838,8 +838,8 @@ void FileWatcher::macos_worker() {
 
 // 1.4.2 F-31: reopen watches whose directory disappeared and came back.
 void FileWatcher::macos_repair_watches() {
-    std::lock_guard<std::mutex> lock(platform_mutex_);
-    for (auto& w : watches_) {
+    std::lock_guard<std::mutex> lock(_platform_mutex);
+    for (auto& w : _watches) {
         if (!w.lost) continue;
         fs::path dir(w.path);
         if (!ezmk::common::file_exists(dir)) continue;  // still gone — keep waiting
@@ -874,10 +874,10 @@ void FileWatcher::macos_repair_watches() {
 }
 
 void FileWatcher::macos_cleanup() {
-    for (auto& w : watches_) {
+    for (auto& w : _watches) {
         if (w.fd >= 0) close(w.fd);
     }
-    watches_.clear();
+    _watches.clear();
     if (kq_ >= 0) {
         close(kq_);
         kq_ = -1;
@@ -891,64 +891,64 @@ void FileWatcher::macos_cleanup() {
 // ===================================================================
 
 void FileWatcher::run() {
-    if (dirs_.empty()) {
+    if (_dirs.empty()) {
         ezmk::common::warn("FileWatcher: no directories to watch");
         return;
     }
 
-    running_ = true;
-    stop_requested_ = false;
-    worker_error_ = false;
+    _running = true;
+    _stop_requested = false;
+    _worker_error = false;
     {
-        std::lock_guard<std::mutex> lock(worker_error_mutex_);
-        worker_error_msg_.clear();
+        std::lock_guard<std::mutex> lock(_worker_error_mutex);
+        _worker_error_msg.clear();
     }
 
 #ifdef EZMK_FILEWATCHER_WIN
     // Create IOCP
-    iocp_ = CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 1);
-    if (!iocp_) {
+    _iocp = CreateIoCompletionPort(INVALID_HANDLE_VALUE, nullptr, 0, 1);
+    if (!_iocp) {
         ezmk::common::error("FileWatcher: failed to create IOCP");
-        running_ = false;
+        _running = false;
         return;
     }
 
     // Add all watches (each entry keeps its own handle/buffer/OVERLAPPED; the
     // worker posts the initial reads).
-    for (auto& dir : dirs_) {
+    for (auto& dir : _dirs) {
         win32_add_watch(dir);
     }
 
-    if (watches_.empty()) {
+    if (_watches.empty()) {
         ezmk::common::error("FileWatcher: no directories could be opened for watching");
-        CloseHandle(static_cast<HANDLE>(iocp_));
-        iocp_ = nullptr;
-        running_ = false;
+        CloseHandle(static_cast<HANDLE>(_iocp));
+        _iocp = nullptr;
+        _running = false;
         return;
     }
 
     // Start worker thread
-    worker_ = std::thread(&FileWatcher::win32_worker, this);
+    _worker = std::thread(&FileWatcher::win32_worker, this);
 
     // Main loop: debounce flushing + worker-death detection + watch repair
     main_loop();
 
     // Signal IOCP to wake up worker
-    PostQueuedCompletionStatus(static_cast<HANDLE>(iocp_), 0, 0, nullptr);
+    PostQueuedCompletionStatus(static_cast<HANDLE>(_iocp), 0, 0, nullptr);
 
-    if (worker_.joinable()) worker_.join();
+    if (_worker.joinable()) _worker.join();
     win32_cleanup();
-    running_ = false;
+    _running = false;
 
 #elif defined(EZMK_FILEWATCHER_LINUX)
     inotify_fd_ = inotify_init1(IN_NONBLOCK);
     if (inotify_fd_ < 0) {
         ezmk::common::error("FileWatcher: inotify_init failed");
-        running_ = false;
+        _running = false;
         return;
     }
 
-    for (auto& dir : dirs_) {
+    for (auto& dir : _dirs) {
         if (!ezmk::common::file_exists(dir)) {
             ezmk::common::warn(std::string("watch directory not found, skipping: ") + dir.string());
             continue;
@@ -962,30 +962,30 @@ void FileWatcher::run() {
         ezmk::common::error("FileWatcher: no directories could be opened for watching");
         close(inotify_fd_);
         inotify_fd_ = -1;
-        running_ = false;
+        _running = false;
         return;
     }
 
-    worker_ = std::thread(&FileWatcher::linux_worker, this);
+    _worker = std::thread(&FileWatcher::linux_worker, this);
 
     // Main loop: debounce flushing + worker-death detection + watch repair
     main_loop();
 
-    if (worker_.joinable()) worker_.join();
+    if (_worker.joinable()) _worker.join();
     linux_cleanup();
-    running_ = false;
+    _running = false;
 
 #elif defined(EZMK_FILEWATCHER_MACOS)
     kq_ = kqueue();
     if (kq_ < 0) {
         ezmk::common::error("FileWatcher: kqueue creation failed");
-        running_ = false;
+        _running = false;
         return;
     }
 
     // 1.5.0-dev.12 (A-03): macos_add_watch opens AND registers each directory
     // immediately (one kevent per fd); recursion is expanded into extra watches.
-    for (auto& dir : dirs_) {
+    for (auto& dir : _dirs) {
         if (!ezmk::common::file_exists(dir)) {
             ezmk::common::warn(std::string("watch directory not found, skipping: ") + dir.string());
             continue;
@@ -995,26 +995,26 @@ void FileWatcher::run() {
         }
     }
 
-    if (watches_.empty()) {
+    if (_watches.empty()) {
         ezmk::common::error("FileWatcher: no directories could be opened for watching");
         close(kq_);
         kq_ = -1;
-        running_ = false;
+        _running = false;
         return;
     }
 
-    worker_ = std::thread(&FileWatcher::macos_worker, this);
+    _worker = std::thread(&FileWatcher::macos_worker, this);
 
     // Main loop: debounce flushing + worker-death detection + watch repair
     main_loop();
 
-    if (worker_.joinable()) worker_.join();
+    if (_worker.joinable()) _worker.join();
     macos_cleanup();
-    running_ = false;
+    _running = false;
 
 #else
     ezmk::common::error("FileWatcher: unsupported platform");
-    running_ = false;
+    _running = false;
 #endif
 
     // Final flush of any remaining pending paths

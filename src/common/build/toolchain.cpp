@@ -554,7 +554,7 @@ static Toolchain detect_gcc_like(const std::string& cxx, const std::string& cc) 
     if (!cfg_linker.empty()) {
         if (!tool_probe_ok(cfg_linker)) {
             ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::toolchain_setting_not_executable,
+                ezmk::common::i18n::I18nKey::ToolchainSettingNotExecutable,
                 {{"setting", "settings.linker"}, {"value", cfg_linker}}));
         }
         tc.linker = fs::path(cfg_linker);
@@ -855,7 +855,7 @@ Toolchain detect_toolchain() {
         if (!cfg_cxx.empty()) {
             if (!tool_probe_ok(cfg_cxx)) {
                 ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                    ezmk::common::i18n::I18nKey::toolchain_setting_not_executable,
+                    ezmk::common::i18n::I18nKey::ToolchainSettingNotExecutable,
                     {{"setting", "settings.cxx"}, {"value", cfg_cxx}}));
             }
             std::string cc = cfg_cc;
@@ -863,7 +863,7 @@ Toolchain detect_toolchain() {
                 cc = (cfg_cxx.find("clang") != std::string::npos) ? "clang" : "gcc";
             } else if (!tool_probe_ok(cc)) {
                 ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                    ezmk::common::i18n::I18nKey::toolchain_setting_not_executable,
+                    ezmk::common::i18n::I18nKey::ToolchainSettingNotExecutable,
                     {{"setting", "settings.cc"}, {"value", cc}}));
             }
             cached = detect_gcc_like(cfg_cxx, cc);
@@ -875,7 +875,7 @@ Toolchain detect_toolchain() {
         if (!cfg_cc.empty()) {
             if (!tool_probe_ok(cfg_cc)) {
                 ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                    ezmk::common::i18n::I18nKey::toolchain_setting_not_executable,
+                    ezmk::common::i18n::I18nKey::ToolchainSettingNotExecutable,
                     {{"setting", "settings.cc"}, {"value", cfg_cc}}));
             }
             for (const char* cand : {"g++", "clang++"}) {
@@ -943,10 +943,10 @@ Toolchain detect_toolchain() {
 
         if (forced == "msvc") {
             auto tc = try_msvc();
-            if (!tc) ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::toolchain_msvc_not_found);
+            if (!tc) ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::ToolchainMsvcNotFound);
             cached = *tc;
             cached_valid = true;
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::toolchain_msvc_detected);
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::ToolchainMsvcDetected);
             return cached;
         }
         if (forced == "gcc" || forced == "clang") {
@@ -954,7 +954,7 @@ Toolchain detect_toolchain() {
             const std::string cc = (forced == "gcc") ? "gcc" : "clang";
             auto tc = try_gcc_like({only}, {cc}, only);
             if (!tc) ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-                ezmk::common::i18n::I18nKey::toolchain_forced_missing,
+                ezmk::common::i18n::I18nKey::ToolchainForcedMissing,
                 {{"tool", forced}}));
             cached = *tc;
             cached_valid = true;
@@ -971,7 +971,7 @@ Toolchain detect_toolchain() {
         if (auto tc = try_msvc()) {
             cached = *tc;
             cached_valid = true;
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::toolchain_msvc_detected);
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::ToolchainMsvcDetected);
             return cached;
         }
 
@@ -990,7 +990,7 @@ Toolchain detect_toolchain() {
 
     // 1.4.7 M-06: honour EZMK_TOOLCHAIN on POSIX too.
     if (forced == "msvc") {
-        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::toolchain_msvc_windows_only);
+        ::ezmk::common::fatal(ezmk::common::i18n::I18nKey::ToolchainMsvcWindowsOnly);
     }
 #ifdef EZMK_MACOS
     if (forced == "gcc")        { cxx_candidates = {"g++"};     c_candidates = {"gcc"}; }
@@ -1020,7 +1020,7 @@ Toolchain detect_toolchain() {
     // Nothing found
     if (!forced.empty()) {
         ::ezmk::common::fatal(ezmk::common::i18n::fmt(
-            ezmk::common::i18n::I18nKey::toolchain_forced_missing,
+            ezmk::common::i18n::I18nKey::ToolchainForcedMissing,
             {{"tool", forced}}));
     }
     std::string msg = "no C";
@@ -1146,7 +1146,7 @@ std::vector<fs::path> parse_show_includes(const std::string& compiler_output) {
     // last colon looks like a path" so an unknown localization still parses.
     // Lines that do not look like include notes (ordinary diagnostics) are
     // ignored; the caller passes the rest of stdout through untouched.
-    static const char* kKnownPrefixes[] = {
+    static const char* k_known_prefixes[] = {
         "Note: including file:",     // en
         "注意: 包含文件:",            // zh-CN (half-width colons)
         "注意：包含文件：",            // zh-CN (full-width colons)
@@ -1161,7 +1161,7 @@ std::vector<fs::path> parse_show_includes(const std::string& compiler_output) {
         }
 
         std::string path_str;
-        for (const char* prefix : kKnownPrefixes) {
+        for (const char* prefix : k_known_prefixes) {
             auto pos = line.find(prefix);
             if (pos != std::string::npos) {
                 path_str = line.substr(pos + std::strlen(prefix));

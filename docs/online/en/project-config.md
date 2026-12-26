@@ -1,6 +1,6 @@
 # Configuration File `ezmk.toml`
 
-> This page documents the **project-level** `ezmk.toml` only. See [user_config.md](user_config.md) for the user-level `config.toml` and [global_config.md](global_config.md) for the global level.
+> This page documents the **project-level** `ezmk.toml` only. See [user-config.md](user-config.md) for the user-level `config.toml` and [global-config.md](global-config.md) for the global level.
 
 ---
 
@@ -13,7 +13,7 @@
 | `version` | string | Yes | — | Project version; SemVer format recommended (e.g. `"0.1.0"`) |
 | `language` | string | No | `"C++17"` | Language standard, e.g. `"C++17"`, `"C11"`, `"GNUCPP17"`. Case-insensitive; `C++`/`CXX`/`CPP` unified. **1.3.1+** range syntax: `">=C++11"` (minimum) / `"C++11..C++17"` (min..max) |
 | `stdlib` | string | No | `"libstdc++"` | **1.1.0-dev.4+** Standard library: `"libstdc++"` (default) or `"libc++"`. Aliases: `"glibcxx"` / `"gnu"` → `libstdc++`; `"llvm"` → `libc++`. Case-insensitive |
-| `precompiled_strict` | bool | No | `false` | **1.2.0-dev.10+** Precompiled-package strict mode: L2/L1 toolchain fallback (possibly ABI-incompatible) becomes a fail-fast error. Only affects packages (with `precompiled = true`); see [Package Authoring Guide](package_authoring.md#33-precompiled-package-precompiled--true-097) |
+| `precompiled_strict` | bool | No | `false` | **1.2.0-dev.10+** Precompiled-package strict mode: L2/L1 toolchain fallback (possibly ABI-incompatible) becomes a fail-fast error. Only affects packages (with `precompiled = true`); see [Package Authoring Guide](package-authoring.md#33-precompiled-package-precompiled--true-097) |
 | `build_dir` | string | No | `""` (inherit global) | **1.5.0+** Project build directory; empty = use `[settings].build_dir` (default `build`) |
 | `output_name` | string | No | `""` (project name) | **1.5.0+** Artifact basename; affects executable / static / shared, install and pack. Must be a safe basename (no path separators) |
 
@@ -93,7 +93,7 @@ code supports a baseline standard (optionally up to a documented upper bound):
 > their code compiles at (e.g. `">=C++11"` when C++11 is the baseline and newer
 > standards are optional). Since 1.3.1, the install-time standard compatibility
 > check warns when a package requires a higher minimum than the consuming project
-> compiles at — see [Package Authoring Guide](package_authoring.md) and
+> compiles at — see [Package Authoring Guide](package-authoring.md) and
 > [Packages](pkg.md).
 >
 > **Compile negotiation (1.4.0-dev.3+):** a *source* package's effective compile
@@ -101,7 +101,7 @@ code supports a baseline standard (optionally up to a documented upper bound):
 > the consumer's higher standard is used when the compiler supports it and the
 > package declares it (its range **max** is a commitment boundary: consumers
 > above it never push the package past it). See
-> [Package Authoring Guide](package_authoring.md) for the full semantics.
+> [Package Authoring Guide](package-authoring.md) for the full semantics.
 >
 > **Imported from CMake (1.4.0-dev.4+):** `ezmk project import` maps
 > `CXX_STANDARD N` / `cxx_std_N` to `">=CPP<N>"` (a single-sided range) — CMake's

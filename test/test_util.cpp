@@ -587,7 +587,7 @@ TEST_CASE("atomic_rename: missing source throws ezmk::defines::fatal_error", "[u
     ezmk::common::create_directories(tmp);
 
     REQUIRE_THROWS_AS(ezmk::common::atomic_rename(tmp / "nope.tmp", tmp / "out.bin"),
-                      ezmk::defines::fatal_error);
+                      ezmk::defines::FatalError);
     REQUIRE_FALSE(fs::exists(tmp / "out.bin"));
 
     ezmk::common::remove_all(tmp);
@@ -606,7 +606,7 @@ TEST_CASE("atomic_rename: copy-fallback failure keeps the source", "[util][1.4.6
     fs::create_directories(to);
     { std::ofstream f(to / "keep.txt"); f << "keep"; }
 
-    REQUIRE_THROWS_AS(ezmk::common::atomic_rename(from, to), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(ezmk::common::atomic_rename(from, to), ezmk::defines::FatalError);
     REQUIRE(fs::exists(from));
     REQUIRE(ezmk::common::file_read(from) == "payload");
     REQUIRE(fs::exists(to / "keep.txt"));
@@ -776,7 +776,7 @@ TEST_CASE("info/warn/error do not throw", "[util]") {
 }
 
 TEST_CASE("fatal throws ezmk::defines::fatal_error", "[util]") {
-    REQUIRE_THROWS_AS(fatal("test fatal error"), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(fatal("test fatal error"), ezmk::defines::FatalError);
 }
 
 // ===================================================================

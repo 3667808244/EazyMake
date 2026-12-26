@@ -96,7 +96,7 @@ want = ["spdlog"]   # optional — used if installed, skipped otherwise
 optional.
 
 For the complete specification — including profiles and hooks — see
-[`docs/online/en/project_config.md`](../../../online/en/project_config.md).
+[`docs/online/en/project-config.md`](../../../online/en/project-config.md).
 
 > 💡 Want a complete runnable example? Run `ezmk example greeter` to scaffold a
 > static-library project (see [`res/examples/README.md`](../../../../res/examples/README.md) for the list).

@@ -94,7 +94,7 @@ want = ["spdlog"]   # 可选依赖 — 已安装则使用，否则跳过
 可选的。
 
 完整的配置规范（包括构建配置与钩子）请参阅
-[`docs/online/zh/project_config.md`](../../../online/zh/project_config.md)。
+[`docs/online/zh/project-config.md`](../../../online/zh/project-config.md)。
 
 > 💡 想直接跑完整示例？运行 `ezmk example greeter` 生成一个静态库项目（示例列表见 [`res/examples/README.md`](../../../../res/examples/README.md)）。
 

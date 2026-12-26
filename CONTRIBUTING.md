@@ -69,9 +69,9 @@ EazyMake maintains bilingual documentation: **Chinese (zh)** and **English (en)*
    same set of `.md` files. Same for `docs/tutorial/en/` and `docs/tutorial/zh/`. Run the sync
    check script to verify:
    ```bash
-   bash scripts/check_docs_sync.sh     # Linux/macOS/MSYS2
+   bash scripts/check-docs-sync.sh     # Linux/macOS/MSYS2
    # or
-   powershell scripts/check_docs_sync.ps1   # Windows
+   powershell scripts/check-docs-sync.ps1   # Windows
    ```
    CI enforces this on every push/PR (`Docs: en/zh file parity` in the ubuntu job),
    so treat the script as a local pre-flight. It compares filename sets only —
@@ -94,7 +94,7 @@ while `docs/online/` stays the full specification. Two rules:
 - **Never let them drift**: after touching the CLI option specs (`src/common/cli/cli.cpp`), the
   configuration parser (`src/config/config.cpp`), or the man pages themselves, run
   ```bash
-  python scripts/check_man_sync.py
+  python scripts/check-man-sync.py
   ```
   It compares options, shorthands, commands, environment variables and configuration
   keys in both directions and fails on any difference (including a stale entry the CLI
@@ -139,7 +139,7 @@ while `docs/online/` stays the full specification. Two rules:
 - C++17 with GCC/Clang/MSVC compatibility.
 - Match the surrounding code's style (indentation, naming, comment density).
 - Use the existing `I18nKey` enum for any new user-visible strings — add keys to
-  `include/ezmk/i18n_keys.def` and strings to both `res/locale/en.json` and `res/locale/zh.json`.
+  `include/ezmk/i18n-keys.def` and strings to both `res/locale/en.json` and `res/locale/zh.json`.
 
 ### .clang-format
 
@@ -170,11 +170,11 @@ Before submitting a pull request, please verify:
 
 - [ ] Code compiles with `bash build.sh` (MSYS2 or Linux)
 - [ ] All tests pass with `bash build.sh test`
-- [ ] New user-visible strings are added to `include/ezmk/i18n_keys.def` and both `res/locale/en.json` and `res/locale/zh.json`
+- [ ] New user-visible strings are added to `include/ezmk/i18n-keys.def` and both `res/locale/en.json` and `res/locale/zh.json`
 - [ ] Documentation is updated in both `docs/online/en/` and `docs/online/zh/` (if applicable)
 - [ ] Consider running `clang-format --dry-run` on modified files to verify style consistency
-- [ ] If the CLI, the configuration parser or `docs/unix-man/` changed: `python scripts/check_man_sync.py` passes and `groff -man -Tutf8 -z -ww docs/unix-man/*` reports no warnings
-- [ ] `docs/online/` and `docs/tutorial/` have identical `en`/`zh` file sets (`bash scripts/check_docs_sync.sh`; CI also enforces this)
+- [ ] If the CLI, the configuration parser or `docs/unix-man/` changed: `python scripts/check-man-sync.py` passes and `groff -man -Tutf8 -z -ww docs/unix-man/*` reports no warnings
+- [ ] `docs/online/` and `docs/tutorial/` have identical `en`/`zh` file sets (`bash scripts/check-docs-sync.sh`; CI also enforces this)
 - [ ] New features include test coverage in `test/`
 
 ## Reporting issues

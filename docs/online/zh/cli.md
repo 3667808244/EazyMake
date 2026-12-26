@@ -1,6 +1,6 @@
 # 命令行参考
 
-`ezmk` 命令行和环境变量的权威参考文档。本文档是唯一真相来源；README 中的命令表格是快速上手的子集。行为细节请参阅各专题文档（`pkg.md`、`repo.md`、`utils.md`、`project_config.md`、`cache.md`、`safety.md`）。
+`ezmk` 命令行和环境变量的权威参考文档。本文档是唯一真相来源；README 中的命令表格是快速上手的子集。行为细节请参阅各专题文档（`pkg.md`、`repo.md`、`utils.md`、`project-config.md`、`cache.md`、`safety.md`）。
 
 ## 概要
 
@@ -141,7 +141,7 @@ VS Code 调试三件套——`launch.json` + `tasks.json` + `settings.json`（�
 
 已存在文件默认拒绝覆盖，需显式 `--overwrite`。cmake 专属 flag（`-o` / `--resolve` /
 `--glob` / `--no-glob`）在本目标下直接报错。这些文件镜像的配置字段见
-[project_config.md](project_config.md)。
+[project-config.md](project-config.md)。
 
 **伴侣运行时：`ezmk-lua`（1.2.0-dev.8+）。** `ezmk project export cmake`
 把 `[hooks]` 的 `pre_build` / `post_build` 映射为 `add_custom_command` 调用，
@@ -155,7 +155,7 @@ ezmk-lua <hook.lua> [--project-root <目录>] [--profile <名称>] [--output <�
 `ctx` 表（`output` / `project_root` / `profile`）。生成的 CMake 通过
 `find_program(EZMK_LUA ezmk-lua)` 定位；未安装时回退为 `message(WARNING)`
 （跳过钩子后处理，非致命）。`on_failure` 在 CMake 中无等价物，不导出。
-完整映射见 [project_config.md](project_config.md) 的 `hooks` 节。
+完整映射见 [project-config.md](project-config.md) 的 `hooks` 节。
 
 **`build-opts`**（`build` / `run` / `watch` 共用）：
 
@@ -277,7 +277,7 @@ stop_on_error = false             # 可选，默认 false
 workspace = ["strutil"]           # 兄弟成员（末段或完整相对路径）
 ```
 
-依赖约束：**单向非循环**（环 / 自环在配置期拒绝）+ 被依赖成员必须是 `type = "static"`（产物 `build/lib<name>.a` 复用）；无版本（开发中即改即用，版本/快照语义走包）。详见 [`project_config.md`](project_config.md) 的 `[depends]` 节。
+依赖约束：**单向非循环**（环 / 自环在配置期拒绝）+ 被依赖成员必须是 `type = "static"`（产物 `build/lib<name>.a` 复用）；无版本（开发中即改即用，版本/快照语义走包）。详见 [`project-config.md`](project-config.md) 的 `[depends]` 节。
 
 **`-w` / `--workspace` 重定向（附在 `build` / `test` / `watch` / `clean` 上）：** `ezmk build -w` ≡ `ezmk workspace build`，`ezmk watch -w` ≡ `ezmk workspace watch`（从工作区内任意子目录自动向上定位工作区根）。**不是**「项目 + workspace 都构建」；不加 `-w` 的成员内 `ezmk build` 仍是单项目语义（只构建当前成员，注入**已存在**的兄弟产物）。
 
@@ -560,7 +560,7 @@ include_dirs = ["include", "@link:shared/include"]
 
 ## 相关文档
 
-- [`project_config.md`](project_config.md) — 完整的 `ezmk.toml` 规范
+- [`project-config.md`](project-config.md) — 完整的 `ezmk.toml` 规范
 - [`pkg.md`](pkg.md) — 包格式与管理
 - [`repo.md`](repo.md) — 仓库系统
 - [`utils.md`](utils.md) — Lua 插件 API

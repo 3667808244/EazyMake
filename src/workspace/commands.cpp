@@ -15,7 +15,7 @@ static ezmk::workspace::Workspace require_workspace() {
     auto ws = ezmk::workspace::load_from(std::filesystem::current_path());
     if (!ws) {
         ezmk::common::fatal(
-            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::workspace_not_found,
+            ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::WorkspaceNotFound,
                             {{"dir", std::filesystem::current_path().string()}}));
     }
     return *ws;

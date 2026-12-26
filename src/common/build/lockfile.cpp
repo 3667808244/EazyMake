@@ -191,7 +191,7 @@ std::optional<config::Lockfile> load(const fs::path& proj_root) {
         // Both files on disk: the JSON one wins, the TOML one is stale (it is
         // cleaned up by the next save()). Never merge, never pick silently.
         if (::ezmk::common::file_exists(legacy)) {
-            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::lock_legacy_stale);
+            ::ezmk::common::warn(ezmk::common::i18n::I18nKey::LockLegacyStale);
         }
         return parse_json(json_path);
     }
@@ -199,7 +199,7 @@ std::optional<config::Lockfile> load(const fs::path& proj_root) {
     if (::ezmk::common::file_exists(legacy)) {
         // Pre-1.4.5 lockfile: read it (so upgrades are transparent) and tell the
         // user it will be rewritten as ezmk.lock.json by the next write.
-        ::ezmk::common::info(ezmk::common::i18n::I18nKey::lock_legacy_detected);
+        ::ezmk::common::info(ezmk::common::i18n::I18nKey::LockLegacyDetected);
         return parse_toml(legacy);
     }
 
@@ -272,7 +272,7 @@ void save(const fs::path& proj_root, const config::Lockfile& lf) {
             ::ezmk::common::warn(std::string("could not remove the legacy lockfile: ") +
                        legacy.filename().string() + " (" + ec.message() + ")");
         } else {
-            ::ezmk::common::info(ezmk::common::i18n::I18nKey::lock_migrated);
+            ::ezmk::common::info(ezmk::common::i18n::I18nKey::LockMigrated);
         }
     }
 }

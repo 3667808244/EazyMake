@@ -66,7 +66,7 @@
 
 - **命令构造单一事实源**（1.1.1 起）：重构后编译命令拼装收敛到 `cache.cpp` 一处，任何新增编译标志自动进入 compile_commands.json。
 - **纯增量兼容**：均为新增命令与可选配置字段，不破坏 1.1.0 稳定 API；`ezmk utils cc` 仅弃用、不删除（2.0.0 移除）。
-- **i18n**：新增 key 遵循 X-macro（`i18n_keys.def` + 两份 JSON），`check_i18n.py` 三向一致。
+- **i18n**：新增 key 遵循 X-macro（`i18n-keys.def` + 两份 JSON），`check-i18n.py` 三向一致。
 - **回归基线**：当前全量测试 775 用例 / 3554 断言（1.2.0 发布后基线），重构与新增命令均不得引入回归。
 
 ## 1.2.1 — 补丁（按项目类型差异化模板生成）
@@ -87,7 +87,7 @@
 
 ## 1.2.3 — 补丁（`ezmk example` 命令组 + 内置示例）
 
-1.2.3 为 **1.2.x 稳定线补丁**：新增顶层命令组 `ezmk example`（`list` / `<name>` / `-o`），内置 6 个示例（hello / greeter / with-packages / with-tests / with-hooks / cmake-interop）。示例内容以**方案B（构建期嵌入资源）**存储：`examples/` 源目录为单一事实源，`scripts/embed_examples.py` 构建期生成 `src/example_data.cpp` 嵌入二进制（对齐 embed_locale/embed_logo 机制）——装好即用、离线可用、与版本同源。生成到 `./<name>/`（同 `project new`）；with-packages 在 CI 正常联网测试（GitHub runner 有完整出站网络）。**纯新增命令组，公共 API 无破坏性变更**。
+1.2.3 为 **1.2.x 稳定线补丁**：新增顶层命令组 `ezmk example`（`list` / `<name>` / `-o`），内置 6 个示例（hello / greeter / with-packages / with-tests / with-hooks / cmake-interop）。示例内容以**方案B（构建期嵌入资源）**存储：`examples/` 源目录为单一事实源，`scripts/embed-examples.py` 构建期生成 `src/example_data.cpp` 嵌入二进制（对齐 embed_locale/embed_logo 机制）——装好即用、离线可用、与版本同源。生成到 `./<name>/`（同 `project new`）；with-packages 在 CI 正常联网测试（GitHub runner 有完整出站网络）。**纯新增命令组，公共 API 无破坏性变更**。
 
 | 版本 | 主题 | 关键交付 | 状态 |
 |------|------|----------|------|
@@ -103,7 +103,7 @@
 
 ## 1.2.5 — 补丁（测试缓存签名修复 + 默认包格式改为源码包）
 
-1.2.5 为 **1.2.x 稳定线补丁**，合并两项：① 合入 1.2.4 之后 main 上**未发布的修复 `01807bb`**——`ezmk test` 测试源缓存从未做编译选项签名校验（每次全量重编译，新增 `validate_test_cache_signature` 两路径修复）+ `embed_examples.py` 剪枝构建残留/二进制（UnicodeDecodeError）；② **`ezmk project pack` 默认包格式改为源码包**（`src/` + `include/` + `ezmk.toml` 原样，平台无关、消费者侧编译），旧预编译行为收敛为显式 `--precompiled`（产物逐字节等价）。**公共 API 无破坏性变更**（新 flag 纯新增；默认值调整以 `--precompiled` 显式兼容）。
+1.2.5 为 **1.2.x 稳定线补丁**，合并两项：① 合入 1.2.4 之后 main 上**未发布的修复 `01807bb`**——`ezmk test` 测试源缓存从未做编译选项签名校验（每次全量重编译，新增 `validate_test_cache_signature` 两路径修复）+ `embed-examples.py` 剪枝构建残留/二进制（UnicodeDecodeError）；② **`ezmk project pack` 默认包格式改为源码包**（`src/` + `include/` + `ezmk.toml` 原样，平台无关、消费者侧编译），旧预编译行为收敛为显式 `--precompiled`（产物逐字节等价）。**公共 API 无破坏性变更**（新 flag 纯新增；默认值调整以 `--precompiled` 显式兼容）。
 
 | 版本 | 主题 | 关键交付 | 状态 |
 |------|------|----------|------|

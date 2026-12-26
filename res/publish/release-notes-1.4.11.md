@@ -24,7 +24,7 @@
 ### 测试
 
 - 全量 **1169 用例 / 6716 断言 / 4 跳过 / 0 失败**（Windows，发布前实测）；Linux 侧另做单元与集成验证。
-- \`check_i18n.py\`、\`check_man_sync.py\`、\`check_docs_sync.sh\` 通过，groff 零告警。
+- \`check-i18n.py\`、\`check-man-sync.py\`、\`check-docs-sync.sh\` 通过，groff 零告警。
 
 **安装**：\`install.sh\`（Linux/macOS）、\`install.ps1\`（Windows）、\`winget install EazyMake.EazyMake\`、\`brew install 3667808244/eazymake/ezmk\`、\`publish/arch/PKGBUILD\`（Arch/MSYS2）。
 

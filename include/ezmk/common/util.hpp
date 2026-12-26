@@ -178,14 +178,14 @@ std::vector<fs::path> expand_include_dirs(const fs::path& root,
 // ---- Project root (1.2.0-dev.7) ----
 // Upward project-root search limit — prevents scanning up to the filesystem
 // root / user home when no ezmk.toml exists anywhere above the start point.
-inline constexpr int kProjectRootMaxUp = 5;
+inline constexpr int PROJECT_ROOT_MAX_UP = 5;
 
 // Starting from `start` (itself counted as level 0), walk up at most `max_up`
 // parent directories looking for one that contains an ezmk.toml. Returns that
 // directory if found, otherwise nullopt — callers fall back to `start` so the
 // no-config behavior is unchanged.
 std::optional<fs::path> locate_project_root(const fs::path& start,
-                                            int max_up = kProjectRootMaxUp);
+                                            int max_up = PROJECT_ROOT_MAX_UP);
 
 // ---- 1.4.2 F-12: project-root-relative path flags ----
 // True when the process CWD is `dir` (weakly-canonical comparison). Used to

@@ -238,7 +238,7 @@ void fatal(std::string_view msg) {
             std::cerr << "[ezmk fatal] " << msg << "\n";
         }
     }
-    throw ezmk::defines::fatal_error(msg);
+    throw ezmk::defines::FatalError(msg);
 }
 
 // 0.9.8+: structured info line — same prefix as info() but without color,
@@ -323,12 +323,12 @@ void init_console() {
 
 #ifdef EZMK_WIN
     // Enable VT100 processing on Windows 10+
-    HANDLE hOut = GetStdHandle(STD_ERROR_HANDLE);
-    if (hOut != INVALID_HANDLE_VALUE && hOut != nullptr) {
+    HANDLE h_out = GetStdHandle(STD_ERROR_HANDLE);
+    if (h_out != INVALID_HANDLE_VALUE && h_out != nullptr) {
         DWORD mode = 0;
-        if (GetConsoleMode(hOut, &mode)) {
+        if (GetConsoleMode(h_out, &mode)) {
             mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-            SetConsoleMode(hOut, mode);
+            SetConsoleMode(h_out, mode);
         }
     }
 #endif
@@ -350,10 +350,10 @@ bool supports_color() {
 
     // Check if stderr is a terminal
 #ifdef EZMK_WIN
-    HANDLE hErr = GetStdHandle(STD_ERROR_HANDLE);
-    if (hErr == INVALID_HANDLE_VALUE || hErr == nullptr) return false;
+    HANDLE h_err = GetStdHandle(STD_ERROR_HANDLE);
+    if (h_err == INVALID_HANDLE_VALUE || h_err == nullptr) return false;
     DWORD mode = 0;
-    return GetConsoleMode(hErr, &mode) != 0;
+    return GetConsoleMode(h_err, &mode) != 0;
 #else
     return isatty(STDERR_FILENO);
 #endif
@@ -361,10 +361,10 @@ bool supports_color() {
 
 bool stderr_is_tty() {
 #ifdef EZMK_WIN
-    HANDLE hErr = GetStdHandle(STD_ERROR_HANDLE);
-    if (hErr == INVALID_HANDLE_VALUE || hErr == nullptr) return false;
+    HANDLE h_err = GetStdHandle(STD_ERROR_HANDLE);
+    if (h_err == INVALID_HANDLE_VALUE || h_err == nullptr) return false;
     DWORD mode = 0;
-    return GetConsoleMode(hErr, &mode) != 0;
+    return GetConsoleMode(h_err, &mode) != 0;
 #else
     return isatty(STDERR_FILENO);
 #endif
@@ -815,7 +815,7 @@ bool glob_match(std::string_view pattern, std::string_view rel_path) {
 }
 
 std::vector<GlobHit> expand_glob(const fs::path& root, std::string_view pattern) {
-    static constexpr size_t kMaxHits = 100000;
+    static constexpr size_t k_max_hits = 100000;
     std::string p = glob_normalize(pattern);
     std::string err;
     if (!validate_glob_pattern(p, &err)) {
@@ -848,7 +848,7 @@ std::vector<GlobHit> expand_glob(const fs::path& root, std::string_view pattern)
             if (rec) continue;
             std::string rel_s = rel.generic_string();
             if (glob_match(p, rel_s)) {
-                if (hits.size() >= kMaxHits) {
+                if (hits.size() >= k_max_hits) {
                     throw std::runtime_error(
                         "glob expansion exceeded 100,000 matches: " + std::string(pattern));
                 }
@@ -993,16 +993,16 @@ std::vector<std::string> resolve_relative_path_flags(const std::vector<std::stri
         // 1.4.11 Q4-44: some flags merely START with a path-flag prefix
         // (/INCREMENTAL, /IMPLIB, /IGNORE, -include-pch, -isystem-after) and
         // must not be split into a bogus include/lib path.
-        static const char* kNotPath[] = {
+        static const char* k_not_path[] = {
             "/INCREMENTAL", "/IMPLIB", "/IGNORE", "/INCLUDE", "/INTERFACE",
             "-include-pch", "-isystem-after"};
-        for (const char* np : kNotPath) {
+        for (const char* np : k_not_path) {
             const size_t n = std::strlen(np);
             if (f.size() >= n && f.compare(0, n, np) == 0) return {};
         }
-        static const char* kPrefixes[] = {"-I", "-L", "-include", "-isystem",
+        static const char* k_prefixes[] = {"-I", "-L", "-include", "-isystem",
                                           "/I", "/LIBPATH:"};
-        for (const char* p : kPrefixes) {
+        for (const char* p : k_prefixes) {
             const size_t n = std::strlen(p);
             if (f.size() > n && f.compare(0, n, p) == 0) {
                 const unsigned char c = static_cast<unsigned char>(f[n]);
@@ -1081,9 +1081,9 @@ fs::path get_home_dir() {
     }
     home = std::getenv("USERPROFILE");
     if (home && *home) return fs::path(home);
-    const char* homeDrive = std::getenv("HOMEDRIVE");
-    const char* homePath  = std::getenv("HOMEPATH");
-    if (homeDrive && homePath) return fs::path(std::string(homeDrive) + homePath);
+    const char* home_drive = std::getenv("HOMEDRIVE");
+    const char* home_path  = std::getenv("HOMEPATH");
+    if (home_drive && home_path) return fs::path(std::string(home_drive) + home_path);
     return fs::path("C:/Users");
 #else
     const char* home = std::getenv("HOME");
@@ -1214,7 +1214,7 @@ static size_t zip_write_cb(void* opaque, mz_uint64 /*file_ofs*/,
 // could produce a package that ezmk itself can never install. Failing here is
 // honest and cheap; file_size() is consulted first so an oversized file is
 // never read into memory just to be rejected.
-constexpr size_t kMaxStageBytes = size_t(1) << 30; // 1 GiB (mirrors the extract limit)
+constexpr size_t MAX_STAGE_BYTES = size_t(1) << 30; // 1 GiB (mirrors the extract limit)
 
 std::vector<StageEntry> collect_stage_entries(const fs::path& source_dir) {
     std::vector<StageEntry> entries;
@@ -1231,12 +1231,12 @@ std::vector<StageEntry> collect_stage_entries(const fs::path& source_dir) {
         } else {
             std::error_code szec;
             auto sz = fs::file_size(e.path(), szec);
-            if (!szec && sz > kMaxStageBytes) {
+            if (!szec && sz > MAX_STAGE_BYTES) {
                 throw std::runtime_error("file too large to pack (limit 1 GiB): " +
                                          e.path().string());
             }
             std::string raw = file_read(e.path());
-            if (raw.size() > kMaxStageBytes - staged_bytes) {
+            if (raw.size() > MAX_STAGE_BYTES - staged_bytes) {
                 throw std::runtime_error(
                     "staged content exceeds the 1 GiB archive limit: " +
                     e.path().string());
@@ -1496,10 +1496,10 @@ void create_zip(const fs::path& source_dir, const fs::path& output_file) {
 
 // 1.1.2 S1: 解压输出大小上限，防止 zip-bomb（解压后数据超过该值直接拒绝）。
 // tar.gz 路径先把整个解压结果读进内存，故必须有界。
-constexpr size_t kMaxDecompressedSize = size_t(1) << 30; // 1 GiB
+constexpr size_t MAX_DECOMPRESSED_SIZE = size_t(1) << 30; // 1 GiB
 
 // 1.2.0-dev.11: 下载大小上限（与解压上限一致）——恶意/异常服务器不能无限灌数据。
-constexpr uint64_t kMaxDownloadSize = size_t(1) << 30;   // 1 GiB
+constexpr uint64_t MAX_DOWNLOAD_SIZE = size_t(1) << 30;   // 1 GiB
 
 // 1.1.3 S2: 校验包/项目名可作为单一路径段使用。拒绝规则与 safe_extract_path 同口径
 // （路径分隔符、盘符、绝对路径、`.`/`..`、隐藏前缀），非法即抛 runtime_error。
@@ -1623,7 +1623,7 @@ void extract_zip(const fs::path& archive, const fs::path& dest) {
             if (!mz_zip_reader_file_stat(&zip, i, &stat)) continue;
             // 单条目解压大小不得超过 1 GiB（miniz 只把 m_uncomp_size 声明为 uint32，
             // 但 stat 里已是 uint64；伪造中央目录即可声称任意大小，须在解压前拦截）
-            if (stat.m_uncomp_size > kMaxDecompressedSize) {
+            if (stat.m_uncomp_size > MAX_DECOMPRESSED_SIZE) {
                 throw std::runtime_error("zip entry exceeds size limit: " + std::string(stat.m_filename));
             }
             fs::path out = safe_extract_path(dest, stat.m_filename);
@@ -1631,7 +1631,7 @@ void extract_zip(const fs::path& archive, const fs::path& dest) {
                 fs::create_directories(out);
             } else {
                 // 累计总量同样限 1 GiB；用减法判断防 total 溢出（每条已限 ≤ 1 GiB）
-                if (stat.m_uncomp_size > kMaxDecompressedSize - total) {
+                if (stat.m_uncomp_size > MAX_DECOMPRESSED_SIZE - total) {
                     throw std::runtime_error("zip archive exceeds total size limit");
                 }
                 total += stat.m_uncomp_size;
@@ -1709,7 +1709,7 @@ void extract_targz(const fs::path& archive, const fs::path& dest) {
     std::vector<uint8_t> out;
     // 1.1.2 S1: 初始容量与增长都封顶，超限抛错（防 zip-bomb / OOM）
     size_t initial = compressed.size() * 4;
-    out.resize(std::min<size_t>(std::max<size_t>(initial, 1), kMaxDecompressedSize));
+    out.resize(std::min<size_t>(std::max<size_t>(initial, 1), MAX_DECOMPRESSED_SIZE));
     size_t out_pos = 0;
 
     tinfl_decompressor inflator{};
@@ -1721,7 +1721,7 @@ void extract_targz(const fs::path& archive, const fs::path& dest) {
         size_t in_bytes = src_len - in_pos;
         size_t out_bytes = out.size() - out_pos;
         if (out_bytes == 0) {
-            size_t new_size = std::min<size_t>(out.size() * 2, kMaxDecompressedSize);
+            size_t new_size = std::min<size_t>(out.size() * 2, MAX_DECOMPRESSED_SIZE);
             if (new_size <= out_pos) {
                 throw std::runtime_error("gzip decompression exceeds size limit");
             }
@@ -1948,70 +1948,70 @@ static void download_once(std::string_view url_sv, const fs::path& dest) {
     std::wstring whost(host.begin(), host.end());
     std::wstring wpath(path.begin(), path.end());
 
-    HINTERNET hSession = WinHttpOpen(
+    HINTERNET h_session = WinHttpOpen(
         L"EazyMake/1.0",
         WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
         WINHTTP_NO_PROXY_NAME,
         WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!hSession) throw std::runtime_error("WinHttpOpen failed");
+    if (!h_session) throw std::runtime_error("WinHttpOpen failed");
     if (net.network_timeout > 0) {
         const int ms = net.network_timeout * 1000;
-        WinHttpSetTimeouts(hSession, ms, ms, ms, ms);
+        WinHttpSetTimeouts(h_session, ms, ms, ms, ms);
     }
     if (!net.proxy.empty()) {
         std::wstring wproxy = utf8_to_wide(net.proxy);
         WINHTTP_PROXY_INFO pi{};
         pi.dwAccessType = WINHTTP_ACCESS_TYPE_NAMED_PROXY;
         pi.lpszProxy = const_cast<wchar_t*>(wproxy.c_str());
-        WinHttpSetOption(hSession, WINHTTP_OPTION_PROXY, &pi, sizeof(pi));
+        WinHttpSetOption(h_session, WINHTTP_OPTION_PROXY, &pi, sizeof(pi));
     }
 
-    HINTERNET hConnect = WinHttpConnect(hSession, whost.c_str(), port, 0);
-    if (!hConnect) {
-        WinHttpCloseHandle(hSession);
+    HINTERNET h_connect = WinHttpConnect(h_session, whost.c_str(), port, 0);
+    if (!h_connect) {
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("WinHttpConnect failed");
     }
 
-    HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", wpath.c_str(),
+    HINTERNET h_request = WinHttpOpenRequest(h_connect, L"GET", wpath.c_str(),
         nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
         https ? WINHTTP_FLAG_SECURE : 0);
-    if (!hRequest) {
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
+    if (!h_request) {
+        WinHttpCloseHandle(h_connect);
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("WinHttpOpenRequest failed");
     }
 
-    BOOL ok = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
+    BOOL ok = WinHttpSendRequest(h_request, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
         WINHTTP_NO_REQUEST_DATA, 0, 0, 0);
     if (!ok) {
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
+        WinHttpCloseHandle(h_request);
+        WinHttpCloseHandle(h_connect);
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("WinHttpSendRequest failed");
     }
 
-    ok = WinHttpReceiveResponse(hRequest, nullptr);
+    ok = WinHttpReceiveResponse(h_request, nullptr);
     if (!ok) {
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
+        WinHttpCloseHandle(h_request);
+        WinHttpCloseHandle(h_connect);
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("WinHttpReceiveResponse failed");
     }
 
     // Check HTTP status code — reject non-2xx responses
     {
-        DWORD statusCode = 0;
-        DWORD statusCodeSize = sizeof(statusCode);
-        if (WinHttpQueryHeaders(hRequest,
+        DWORD status_code = 0;
+        DWORD status_code_size = sizeof(status_code);
+        if (WinHttpQueryHeaders(h_request,
                 WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                 WINHTTP_HEADER_NAME_BY_INDEX,
-                &statusCode, &statusCodeSize, WINHTTP_NO_HEADER_INDEX)) {
-            if (statusCode < 200 || statusCode >= 300) {
-                WinHttpCloseHandle(hRequest);
-                WinHttpCloseHandle(hConnect);
-                WinHttpCloseHandle(hSession);
+                &status_code, &status_code_size, WINHTTP_NO_HEADER_INDEX)) {
+            if (status_code < 200 || status_code >= 300) {
+                WinHttpCloseHandle(h_request);
+                WinHttpCloseHandle(h_connect);
+                WinHttpCloseHandle(h_session);
                 throw std::runtime_error(
-                    "download failed: HTTP " + std::to_string(statusCode) +
+                    "download failed: HTTP " + std::to_string(status_code) +
                     " for " + std::string(url_sv));
             }
         }
@@ -2027,35 +2027,35 @@ static void download_once(std::string_view url_sv, const fs::path& dest) {
     // check the output stream — a malicious/broken server must not fill the
     // disk, and a failed open/write must not silently leave a half file.
     uint64_t total = 0;
-    DWORD dwSize = 0;
-    DWORD dwDownloaded = 0;
+    DWORD dw_size = 0;
+    DWORD dw_downloaded = 0;
     char buf[8192];
     bool write_ok = fout.good();
     bool read_ok = true;
     for (;;) {
-        dwSize = 0;
+        dw_size = 0;
         // 1.4.6 Q-06: a failed query/read is a real error — the old code left
         // dwSize at 0, exited the loop and reported success on a dropped
         // connection (truncated file accepted as a complete download).
-        if (!WinHttpQueryDataAvailable(hRequest, &dwSize)) { read_ok = false; break; }
-        if (dwSize == 0) break;   // end of response
-        DWORD toRead = (dwSize < sizeof(buf)) ? dwSize : sizeof(buf);
-        if (!WinHttpReadData(hRequest, buf, toRead, &dwDownloaded)) { read_ok = false; break; }
-        if (dwDownloaded == 0) break;
+        if (!WinHttpQueryDataAvailable(h_request, &dw_size)) { read_ok = false; break; }
+        if (dw_size == 0) break;   // end of response
+        DWORD to_read = (dw_size < sizeof(buf)) ? dw_size : sizeof(buf);
+        if (!WinHttpReadData(h_request, buf, to_read, &dw_downloaded)) { read_ok = false; break; }
+        if (dw_downloaded == 0) break;
         // Count every received byte (even after a write failure) so the cap
         // cannot be bypassed by a broken output stream.
-        total += dwDownloaded;
-        if (total > kMaxDownloadSize) {
+        total += dw_downloaded;
+        if (total > MAX_DOWNLOAD_SIZE) {
             fout.close();
             std::error_code ec;
             fs::remove(dest, ec);
-            WinHttpCloseHandle(hRequest);
-            WinHttpCloseHandle(hConnect);
-            WinHttpCloseHandle(hSession);
+            WinHttpCloseHandle(h_request);
+            WinHttpCloseHandle(h_connect);
+            WinHttpCloseHandle(h_session);
             throw std::runtime_error("download exceeds size limit");
         }
         if (write_ok) {
-            fout.write(buf, dwDownloaded);
+            fout.write(buf, dw_downloaded);
             write_ok = fout.good();
         }
     }
@@ -2063,23 +2063,23 @@ static void download_once(std::string_view url_sv, const fs::path& dest) {
     if (!read_ok) {
         std::error_code ec;
         fs::remove(dest, ec);
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
+        WinHttpCloseHandle(h_request);
+        WinHttpCloseHandle(h_connect);
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("download failed while reading the response");
     }
     if (!write_ok) {
         std::error_code ec;
         fs::remove(dest, ec);
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
+        WinHttpCloseHandle(h_request);
+        WinHttpCloseHandle(h_connect);
+        WinHttpCloseHandle(h_session);
         throw std::runtime_error("failed to write download to: " + dest.string());
     }
 
-    WinHttpCloseHandle(hRequest);
-    WinHttpCloseHandle(hConnect);
-    WinHttpCloseHandle(hSession);
+    WinHttpCloseHandle(h_request);
+    WinHttpCloseHandle(h_connect);
+    WinHttpCloseHandle(h_session);
 
 #else
     // Fallback: use curl command — escape single quotes in both URL and dest path.
@@ -2170,31 +2170,31 @@ static std::vector<wchar_t> build_env_block(const std::map<std::string, std::str
 ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
     ProcResult result{};
 #ifdef EZMK_WIN
-    HANDLE hReadOut, hWriteOut, hReadErr, hWriteErr;
+    HANDLE h_read_out, h_write_out, h_read_err, h_write_err;
     SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
 
     // 1.4.6 Q-26: check CreatePipe — the old code passed uninitialised HANDLEs
     // to CreateProcess on failure.
-    if (!CreatePipe(&hReadOut, &hWriteOut, &sa, 0)) {
+    if (!CreatePipe(&h_read_out, &h_write_out, &sa, 0)) {
         result.exit_code = 1;
         result.err = "failed to create stdout pipe for command";
         return result;
     }
-    SetHandleInformation(hReadOut, HANDLE_FLAG_INHERIT, 0);
-    if (!CreatePipe(&hReadErr, &hWriteErr, &sa, 0)) {
-        CloseHandle(hReadOut);
-        CloseHandle(hWriteOut);
+    SetHandleInformation(h_read_out, HANDLE_FLAG_INHERIT, 0);
+    if (!CreatePipe(&h_read_err, &h_write_err, &sa, 0)) {
+        CloseHandle(h_read_out);
+        CloseHandle(h_write_out);
         result.exit_code = 1;
         result.err = "failed to create stderr pipe for command";
         return result;
     }
-    SetHandleInformation(hReadErr, HANDLE_FLAG_INHERIT, 0);
+    SetHandleInformation(h_read_err, HANDLE_FLAG_INHERIT, 0);
 
     STARTUPINFOW si{};
     si.cb = sizeof(STARTUPINFOW);
     si.dwFlags = STARTF_USESTDHANDLES;
-    si.hStdOutput = hWriteOut;
-    si.hStdError  = hWriteErr;
+    si.hStdOutput = h_write_out;
+    si.hStdError  = h_write_err;
     // 1.5.0: STARTF_USESTDHANDLES makes the child take ALL three standard
     // handles from STARTUPINFO. hStdInput used to stay null, so every child
     // started through run_command had an invalid stdin (interactive programs
@@ -2206,8 +2206,8 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
     // cwd/env) to UTF-16 and spawn with CreateProcessW, so non-ASCII paths and
     // arguments survive instead of being reinterpreted as cp936 bytes.
     std::wstring wcmd = utf8_to_wide(cmd);
-    std::vector<wchar_t> cmdBuf(wcmd.begin(), wcmd.end());
-    cmdBuf.push_back(L'\0');
+    std::vector<wchar_t> cmd_line_buf(wcmd.begin(), wcmd.end());
+    cmd_line_buf.push_back(L'\0');
 
     // 1.1.2: optional working directory + private environment block
     std::wstring cwd_str = opts.cwd.empty() ? std::wstring()
@@ -2221,24 +2221,24 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
     // the block as ANSI and fails with ERROR_INVALID_PARAMETER (87).
     DWORD creation_flags = env_block.empty() ? 0 : CREATE_UNICODE_ENVIRONMENT;
 
-    if (CreateProcessW(nullptr, cmdBuf.data(), nullptr, nullptr, TRUE,
+    if (CreateProcessW(nullptr, cmd_line_buf.data(), nullptr, nullptr, TRUE,
                        creation_flags, env_ptr, cwd_ptr, &si, &pi)) {
-        CloseHandle(hWriteOut);
-        CloseHandle(hWriteErr);
+        CloseHandle(h_write_out);
+        CloseHandle(h_write_err);
 
         // Drain whatever is currently available without blocking (non-blocking
         // reads via PeekNamedPipe). A normal child that exits flushes its own
         // handles; a child that spawns grandchildren may hold the pipe open
         // longer than we wait — but we must never block here, or a hung child
         // would defeat the timeout.
-        auto drain_pipe = [](HANDLE hPipe, std::string& sink) {
+        auto drain_pipe = [](HANDLE h_pipe, std::string& sink) {
             for (;;) {
                 DWORD avail = 0;
-                if (!PeekNamedPipe(hPipe, nullptr, 0, nullptr, &avail, nullptr)) break;
+                if (!PeekNamedPipe(h_pipe, nullptr, 0, nullptr, &avail, nullptr)) break;
                 if (avail == 0) break;
                 char buf[4096];
                 DWORD n = avail > sizeof(buf) - 1 ? sizeof(buf) - 1 : avail;
-                if (!ReadFile(hPipe, buf, n, &n, nullptr) || n == 0) break;
+                if (!ReadFile(h_pipe, buf, n, &n, nullptr) || n == 0) break;
                 sink.append(buf, n);
             }
         };
@@ -2246,8 +2246,8 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
         auto deadline = std::chrono::steady_clock::now();
         if (opts.timeout_sec > 0) deadline += std::chrono::seconds(opts.timeout_sec);
         for (;;) {
-            drain_pipe(hReadOut, result.out);
-            drain_pipe(hReadErr, result.err);
+            drain_pipe(h_read_out, result.out);
+            drain_pipe(h_read_err, result.err);
 
             DWORD wr = WaitForSingleObject(pi.hProcess, 25);
             if (wr == WAIT_OBJECT_0) break;           // child exited
@@ -2260,12 +2260,12 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
             }
         }
         // Final drain: the child has exited, capture whatever remains buffered.
-        drain_pipe(hReadOut, result.out);
-        drain_pipe(hReadErr, result.err);
+        drain_pipe(h_read_out, result.out);
+        drain_pipe(h_read_err, result.err);
 
-        DWORD exitCode = 0;
-        GetExitCodeProcess(pi.hProcess, &exitCode);
-        result.exit_code = static_cast<int>(exitCode);
+        DWORD child_exit_code = 0;
+        GetExitCodeProcess(pi.hProcess, &child_exit_code);
+        result.exit_code = static_cast<int>(child_exit_code);
 
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
@@ -2275,11 +2275,11 @@ ProcResult run_command(const std::string& cmd, const RunOptions& opts) {
         // 1.4.0-dev.5: the write ends of both pipes leak here (only the read
         // handles were closed). Close them too — every failed spawn (missing
         // git, toolchain probe of a nonexistent compiler) would leak 2 handles.
-        CloseHandle(hWriteOut);
-        CloseHandle(hWriteErr);
+        CloseHandle(h_write_out);
+        CloseHandle(h_write_err);
     }
-    CloseHandle(hReadOut);
-    CloseHandle(hReadErr);
+    CloseHandle(h_read_out);
+    CloseHandle(h_read_err);
 #else
     // Use temporary files to capture stdout and stderr separately.
     // Respect $TMPDIR; fall back to /tmp (POSIX).
@@ -2648,14 +2648,14 @@ std::string build_editor_command(const std::string& editor, const fs::path& file
 void open_in_editor(const fs::path& file) {
     std::string editor = find_editor();
     if (editor.empty()) {
-        warn(ezmk::common::i18n::I18nKey::no_editor);
+        warn(ezmk::common::i18n::I18nKey::NoEditor);
         return;
     }
-    info(ezmk::common::i18n::I18nKey::opening_editor,
+    info(ezmk::common::i18n::I18nKey::OpeningEditor,
          {{"file", file.string()}, {"editor", editor}});
     auto res = run_command(build_editor_command(editor, file));
     if (res.exit_code != 0 && !res.err.empty()) {
-        warn(ezmk::common::i18n::I18nKey::editor_error, {{"msg", res.err}});
+        warn(ezmk::common::i18n::I18nKey::EditorError, {{"msg", res.err}});
     }
 }
 
@@ -2729,14 +2729,14 @@ std::optional<std::string> config_editor_resolve_single(const std::string& value
     const char* path_env = std::getenv("PATH");
     if (!path_env) return std::nullopt;
 #ifdef EZMK_WIN
-    constexpr char kPathSep = ';';
+    constexpr char k_path_sep = ';';
 #else
-    constexpr char kPathSep = ':';
+    constexpr char k_path_sep = ':';
 #endif
     const std::string_view path_sv(path_env);
     size_t pos = 0;
     for (;;) {
-        const size_t sep = path_sv.find(kPathSep, pos);
+        const size_t sep = path_sv.find(k_path_sep, pos);
         const std::string dir = (sep == std::string_view::npos)
             ? std::string(path_sv.substr(pos))
             : std::string(path_sv.substr(pos, sep - pos));
@@ -2791,13 +2791,13 @@ ConfigEditorLookup find_config_editor(const std::string& explicit_editor) {
     const std::string& configured = config::runtime_config().settings.editor;
     if (!configured.empty() && attempt(configured)) return out;
 #ifdef EZMK_WIN
-    static const char* kCandidates[] = {"edit", "nvim", "nano", "vim",
+    static const char* k_candidates[] = {"edit", "nvim", "nano", "vim",
                                          "vi", "micro", "notepad"};
 #else
-    static const char* kCandidates[] = {"nano", "nvim", "vim", "vi",
+    static const char* k_candidates[] = {"nano", "nvim", "vim", "vi",
                                          "micro", "hx", "emacs"};
 #endif
-    for (const char* candidate : kCandidates) {
+    for (const char* candidate : k_candidates) {
         if (attempt(candidate)) return out;
     }
     return out;

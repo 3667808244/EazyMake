@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
         const bool config_command = ezmk::common::cli::config_group_invocation(argc, argv);
         if (config_command && ezmk::common::cli::config_group_has_file_override(argc, argv)) {
             ezmk::common::i18n::init();
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::cli_config_no_file_override);
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::CliConfigNoFileOverride);
         }
         ezmk::config::load_runtime_config(argc, argv);
         ezmk::common::i18n::init();
@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
                 std::string err;
                 if (ezmk::config::generate_default_user_config(&err)) {
                     ezmk::common::info(
-                        ezmk::common::i18n::I18nKey::config_default_template_written,
+                        ezmk::common::i18n::I18nKey::ConfigDefaultTemplateWritten,
                         {{"path", ezmk::config::default_user_config_file().string()}});
                 } else if (!err.empty()) {
                     ezmk::common::warn("could not write default user config: " + err);
@@ -116,7 +116,7 @@ int main(int argc, char** argv) {
 
         // 0.9.8+: show shorthand expansion hint in verbose mode
         if (!args.shorthand_expansion.empty()) {
-            ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::shorthand_expansion,
+            ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ShorthandExpansion,
                                                   {{"mapping", args.shorthand_expansion}}));
         }
         int rc = 0;
@@ -172,7 +172,7 @@ int main(int argc, char** argv) {
         if (rc != 0) return rc;
 
 
-    } catch (const ezmk::defines::fatal_error&) {
+    } catch (const ezmk::defines::FatalError&) {
         // fatal() already printed the message; just clean up (best-effort)
         // 1.2.0-dev.7: temp dir lives under the located project root
         { std::error_code ec;

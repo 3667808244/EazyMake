@@ -12,9 +12,9 @@ namespace ezmk::example {
 
 void list_examples() {
     const auto& examples = embedded_examples();
-    ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::example_list_header));
+    ezmk::common::info_line(ezmk::common::i18n::get(ezmk::common::i18n::I18nKey::ExampleListHeader));
     for (auto& e : examples) {
-        ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::example_list_item,
+        ezmk::common::info_line(ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ExampleListItem,
                                   {{"name", e.name},
                                    {"description", e.description}}));
     }
@@ -31,27 +31,27 @@ void create_example(const std::string& name, const fs::path& output_dir) {
             if (i > 0) list += ", ";
             list += examples[i].name;
         }
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::example_not_found,
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExampleNotFound,
                     {{"name", name}, {"list", list}});
     }
 
     fs::path root = output_dir / name;
     if (ezmk::common::file_exists(root)) {
-        ezmk::common::fatal(ezmk::common::i18n::I18nKey::example_exists, {{"path", root.string()}});
+        ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExampleExists, {{"path", root.string()}});
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::example_generating, {{"name", name}});
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ExampleGenerating, {{"name", name}});
 
     // Write every embedded file, creating parent directories as needed.
     for (auto& f : it->files) {
         fs::path target = root / f.path;
         if (!ezmk::common::file_write(target, f.content)) {
-            ezmk::common::fatal(ezmk::common::i18n::I18nKey::example_err_write_failed,
+            ezmk::common::fatal(ezmk::common::i18n::I18nKey::ExampleErrWriteFailed,
                         {{"path", target.string()}});
         }
     }
 
-    ezmk::common::info(ezmk::common::i18n::I18nKey::example_created, {{"name", name},
+    ezmk::common::info(ezmk::common::i18n::I18nKey::ExampleCreated, {{"name", name},
                                                 {"path", root.string()}});
 }
 

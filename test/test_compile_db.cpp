@@ -333,6 +333,6 @@ TEST_CASE("generate_compile_db: unknown profile is rejected", "[compile_db][1.2.
     ezmk::common::cli::BuildOptions opts;
     opts.profile = "nope";
     fs::path out = proj / "compile_commands.json";
-    REQUIRE_THROWS_AS(generate_compile_db(cfg, opts, proj, out), ezmk::defines::fatal_error);
+    REQUIRE_THROWS_AS(generate_compile_db(cfg, opts, proj, out), ezmk::defines::FatalError);
     REQUIRE(!fs::exists(out));
 }
