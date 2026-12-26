@@ -492,11 +492,11 @@ TEST_CASE("integration: utils cc generates compile_commands.json", "[integration
 
     // ezmk-cc is a built-in tool that find_utils_script() discovers via the
     // development fallback: ./pkg/<name>/utils/<name>.lua relative to CWD.
-    // Since the test runs from a temp directory, copy the repo's pkg/ezmk-cc/
+    // Since the test runs from a temp directory, copy the repo's res/pkg/ezmk-cc/
     // into the project scope to simulate an installed tool package.
     {
         fs::path repo_root = find_repo_root();
-        fs::path src_cc = repo_root / "pkg" / "ezmk-cc";
+        fs::path src_cc = repo_root / "res" / "pkg" / "ezmk-cc";
         if (fs::exists(src_cc)) {
             fs::path dst_cc = proj_dir / ".ezmk" / "pkg" / "ezmk-cc";
             fs::create_directories(dst_cc);
@@ -3005,9 +3005,9 @@ TEST_CASE("integration: auto-install enforces version constraint (dev.11)", "[in
 // 1.2.3: ezmk example — list / scaffold / errors / build
 // =============================================================
 
-// Repo-root examples/ dir — the source of truth for the embedded table.
+// Repo-root res/examples/ dir — the source of truth for the embedded table.
 static fs::path example_source_dir() {
-    return find_repo_root() / "examples";
+    return find_repo_root() / "res" / "examples";
 }
 
 TEST_CASE("integration: ezmk example lists all built-in examples (1.2.3)", "[integration][1.2.3]") {

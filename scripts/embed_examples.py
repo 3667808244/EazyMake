@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-embed_examples.py — Embed the examples/ source tree into a C++ source file
+embed_examples.py — Embed the res/examples/ source tree into a C++ source file
 (src/example/example_data.cpp) that is compiled into the binary. Follows the same
 pattern as embed_locale.py / embed_logo.py: read source files at build time,
 emit C++ data.
 
 Usage:
-  python3 scripts/embed_examples.py examples/ > src/example/example_data.cpp
+  python3 scripts/embed_examples.py res/examples/ > src/example/example_data.cpp
 
 Each example directory must contain a description.txt (one-line description,
 shown by `ezmk example list`). All other files under the directory are embedded

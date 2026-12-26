@@ -172,10 +172,10 @@ info "Installed: $LUA_DEST"
 # ------------------------------------------------- built-in ezmk-cc ------
 # ezmk-cc (`ezmk utils cc`) is now part of the ezmk-official-utils package (§8).
 # The package is pre-installed below so users have cc + link + gen-build-package.
-# We keep the pkg/ezmk-cc/ copy as a buildless fallback for offline installs.
-if [ -d "$SRC_DIR/pkg/ezmk-cc" ]; then
+# We keep the res/pkg/ezmk-cc/ copy as a buildless fallback for offline installs.
+if [ -d "$SRC_DIR/res/pkg/ezmk-cc" ]; then
     mkdir -p "$DEST_DIR/pkg/ezmk-cc"
-    cp -R "$SRC_DIR/pkg/ezmk-cc/." "$DEST_DIR/pkg/ezmk-cc/"
+    cp -R "$SRC_DIR/res/pkg/ezmk-cc/." "$DEST_DIR/pkg/ezmk-cc/"
     info "Installed built-in fallback: ezmk-cc"
 fi
 
@@ -237,7 +237,7 @@ fi
 
 # ----------------------------------------------------- zsh completions ------
 if [ "${EZMK_NO_COMPLETIONS:-}" != "1" ] && need zsh; then
-    COMP_SRC="$SRC_DIR/res/ezmk.zsh"
+    COMP_SRC="$SRC_DIR/res/static-embed/ezmk.zsh"
     if [ -f "$COMP_SRC" ]; then
         COMP_DIR="$HOME/.zsh/completions"
         mkdir -p "$COMP_DIR"
@@ -267,7 +267,7 @@ fi
 # is usually not on the default man path (e.g. $HOME/.local), so print the
 # MANPATH hint when it is not.
 if [ "${EZMK_NO_MAN:-}" != "1" ]; then
-    MAN_SRC_DIR="$SRC_DIR/man"
+    MAN_SRC_DIR="$SRC_DIR/docs/unix-man"
     if [ -f "$MAN_SRC_DIR/ezmk.1" ] && [ -f "$MAN_SRC_DIR/ezmk.toml.5" ]; then
         MAN1_DIR="$PREFIX/share/man/man1"
         MAN5_DIR="$PREFIX/share/man/man5"
@@ -288,7 +288,7 @@ if [ "${EZMK_NO_MAN:-}" != "1" ]; then
                echo "    export MANPATH=\"$PREFIX/share/man:\$MANPATH\"" ;;
         esac
     else
-        warn "man/ sources not found in the checkout — skipping man pages"
+        warn "docs/unix-man/ sources not found in the checkout — skipping man pages"
     fi
 fi
 

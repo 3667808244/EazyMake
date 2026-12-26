@@ -11,7 +11,7 @@
 //   * a lone "-" is a positional (stdin convention)
 //   * options and positionals may be freely interleaved (GNU permutation)
 //
-// See plans/0.2.5.md §2 for the full specification.
+// See docs/plans/0.2.5.md §2 for the full specification.
 
 #include <optional>
 #include <string>

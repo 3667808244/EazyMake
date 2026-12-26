@@ -40,10 +40,10 @@ EazyMake/
 ├── include/ezmk/         # Public headers (mirrors src/ layout; one header per module)
 │   └── i18n_keys.def     # X-macro: single source of truth for all i18n keys
 ├── test/                 # Catch2 unit tests (test_<module>.cpp)
-├── docs/
+├── docs/online/
 │   ├── en/               # English user documentation
 │   └── zh/               # Chinese user documentation
-├── plans/                # Version plans, one directory per series (flat layout)
+├── docs/plans/                # Version plans, one directory per series (flat layout)
 │   ├── 0.x.x/            # Early development plans (0.1.1~0.2.6)
 │   ├── 1.0.0/            # 0.9.x release-candidate plans + 1.0.0
 │   ├── 1.1.x/            # 1.1.0 dev/pre plans + 1.1.x patches
@@ -51,11 +51,11 @@ EazyMake/
 │   ├── 1.3.x/            # 1.3.x plans (workspace 1.3.0, shorthands 1.3.3, watch --run 1.3.4, ...)
 │   ├── 1.4.x/            # Current series: 1.4.0 dev.1~dev.7 + pre.1, 1.4.1, 1.4.2
 │   └── README.md         # Version index + roadmap
-├── locale/
+├── res/locale/
 │   ├── en.json           # English translations
 │   └── zh.json           # Chinese translations
 ├── scripts/              # Build helper scripts (embed_locale.py, embed_logo.py, embed_examples.py)
-├── res/                  # Resources (logo.txt, ezmk.zsh zsh completion)
+├── res/static-embed/                  # Resources (logo.txt, ezmk.zsh zsh completion)
 ├── build.sh              # One-shot build + test script (this repo builds via build.sh, not self-hosted)
 ├── AGENTS.md             # AI agent entry point → skill index
 ├── CHANGES.md            # Version changelog
@@ -154,7 +154,7 @@ Cache files (`.o`, `record.json`) are written to temp files first, then renamed 
 
 ## CLI flags not in README
 
-These implementation-relevant flags are not documented in the README command table (the full reference is `docs/en/cli.md`):
+These implementation-relevant flags are not documented in the README command table (the full reference is `docs/online/en/cli.md`):
 
 | Flag | Command(s) | Purpose |
 |---|---|---|
@@ -175,15 +175,15 @@ These implementation-relevant flags are not documented in the README command tab
 | `--run` / `-r` | `watch`, `workspace watch` | Run the rebuilt executable after each successful rebuild (1.3.4+; `--` args pass-through 1.4.0-dev.5+) |
 | `--format <tar.gz\|zip\|tgz>` | `pack` | Archive format (1.3.5+; `tgz` alias 1.4.0-dev.5+) |
 
-`watch --run` / `-r` (1.3.4+, see `plans/1.3.x/1.3.4.md` and `docs/en/cli.md`): after each successful rebuild, the freshly built executable runs **blockingly** on the watcher thread — only valid for `executable` projects (`static`/`shared`/`utils` + `--run` → startup error), and the initial build does not run. 1.4.0-dev.5+: `ezmk watch --run -- <args>` passes everything after `--` to the program on every run.
+`watch --run` / `-r` (1.3.4+, see `docs/plans/1.3.x/1.3.4.md` and `docs/online/en/cli.md`): after each successful rebuild, the freshly built executable runs **blockingly** on the watcher thread — only valid for `executable` projects (`static`/`shared`/`utils` + `--run` → startup error), and the initial build does not run. 1.4.0-dev.5+: `ezmk watch --run -- <args>` passes everything after `--` to the program on every run.
 
-Commands previously listed here as "not yet in README" are now documented: `ezmk install` (full: `ezmk project install`), `ezmk pkg list` / `ezmk pkg update`, and the lockfile modes (`--locked` / `--no-lock`) are in the README command / advanced-features tables, with full detail in `docs/en/cli.md`.
+Commands previously listed here as "not yet in README" are now documented: `ezmk install` (full: `ezmk project install`), `ezmk pkg list` / `ezmk pkg update`, and the lockfile modes (`--locked` / `--no-lock`) are in the README command / advanced-features tables, with full detail in `docs/online/en/cli.md`.
 
 Scope flags (`-p`/`-u`/`-g`): `install` and `repo add` accept only one; others accept combined flags like `-pug`.
 
 ### Command shorthands
 
-`cli::parse()` expands top-level aliases in `argv[1]` before any other parsing. **Source of truth: `kAliases` table in `src/cli.cpp`.** They only apply at the command position — `ezmk project pn` is still an unknown subcommand. Deliberately **not** added to the zsh completion source `res/ezmk.zsh`.
+`cli::parse()` expands top-level aliases in `argv[1]` before any other parsing. **Source of truth: `kAliases` table in `src/cli.cpp`.** They only apply at the command position — `ezmk project pn` is still an unknown subcommand. Deliberately **not** added to the zsh completion source `res/static-embed/ezmk.zsh`.
 
 - **Single-letter (3)**: `u`→`utils`, `h`→`help`, `v`→`version`
 - **Two-letter — Project (8)**: `pn` new · `pb` build · `pr` run · `pc` clean · `pi` install · `pp` pack · `pw` watch · `pt` test
@@ -192,7 +192,7 @@ Scope flags (`-p`/`-u`/`-g`): `install` and `repo add` accept only one; others a
 - **Two-letter — Workspace (6)**: `wl` list · `wb` build · `wt` test · `wc` clean (all 1.3.3) · `ww` watch (1.4.0-dev.5) · `ws` scan (1.4.0-dev.7)
 - **Natural-language top-level aliases (1.1.0-pre.1, same table)**: `build`/`run`/`clean`/`watch`/`install`/`test`/`pack` → `project *`
 
-`example` (1.2.3) will **never** get shorthands (deliberate decision: low-frequency one-shot command; `e`/`ex` collide with shell conventions — see `plans/1.3.x/1.3.3.md` §3.5). `-w` on `project build/test/watch/clean` is a *flag* redirect to the workspace command group (watch since 1.4.0-dev.5) — orthogonal to command-position aliases.
+`example` (1.2.3) will **never** get shorthands (deliberate decision: low-frequency one-shot command; `e`/`ex` collide with shell conventions — see `docs/plans/1.3.x/1.3.3.md` §3.5). `-w` on `project build/test/watch/clean` is a *flag* redirect to the workspace command group (watch since 1.4.0-dev.5) — orthogonal to command-position aliases.
 
 ### Global `--color=<mode>`
 
@@ -207,11 +207,11 @@ Consumed by `strip_color_option()` at the top of `cli::parse()`. Values (case-in
 
 Merge order: built-in < global < user < project < CLI/env. `[base_dir]` is kept per scope (user `examples`/`logs` override global; `installed_packages`/`repo_cache` stay scope-bound). `--config <file>` replaces the user layer (missing file is fatal), `--no-config` skips both, `--lang <tag>` overrides `EZMK_LANG` and `[settings].natural_language`. Consumers read `config::runtime_config()`; do not parse `config.toml` ad hoc.
 
-Docs: `docs/en/user_config.md`, `docs/en/global_config.md`, `docs/en/project_config.md`.
+Docs: `docs/online/en/user_config.md`, `docs/online/en/global_config.md`, `docs/online/en/project_config.md`.
 
 ## Configuration system (`ezmk.toml`)
 
-See `README.md` for the TOML example and `docs/en/project_config.md` for the full spec. Key sections:
+See `README.md` for the TOML example and `docs/online/en/project_config.md` for the full spec. Key sections:
 
 - `[project]` — `name`, `type` (`"executable"` / `"static"` / `"shared"` / `"utils"`), `version` (required), `language` (default `"C++17"`); 1.5.0 adds `build_dir` (empty = global default) and `output_name` (safe basename, empty = name)
 - `[compile]` — `flags`, `msvc_flags`, `include_dirs` (default `["include"]`), `src_dirs` (default `["src"]`), `ezmk_macros` (bool, default `true`), `deterministic` (bool, default `false`), `source_date_epoch` (uint64, optional), `jobs` (1.5.0; `0` = auto, unset = global). Sub-table `[compile.macros]` for semantic macro definitions (key-value, supports string/int/bool).
@@ -240,7 +240,7 @@ Packages are `.zip` or `.tar.gz` archives compiled to static libraries. Install 
 
 **Platform mapping:** `index.toml`'s `[platform]` section supports `os_arch_toolchain` triple keys with fallback to legacy `os_arch` double keys. `resolve_platform_prefix()` in `repo.cpp` tries triple → double → empty.
 
-See `docs/en/pkg.md` for full details.
+See `docs/online/en/pkg.md` for full details.
 
 ## Repository management
 
@@ -251,7 +251,7 @@ Repo registries (JSON, `list.json`) per scope — 1.4.5+; the legacy `list.toml`
 - User: `~/.local/ezmk/repo/list.json` (Unix) / `%LOCALAPPDATA%\ezmk\repo\list.json` (Windows)
 - Project: `.ezmk/repo/list.json`
 
-See `docs/en/repo.md` for full details.
+See `docs/online/en/repo.md` for full details.
 
 ## Deterministic builds
 
@@ -269,17 +269,17 @@ JSON file pinning exact dependency versions and content hashes. Written as TOML 
 
 ## Safety requirements
 
-See `docs/en/safety.md`:
+See `docs/online/en/safety.md`:
 - Global package installs require secondary confirmation
 - Installations that would overwrite existing files require secondary confirmation
 - Install hook scripts (`.lua`/`.sh`/`.ps1`/`.bat`) are detected via `detect_install_script()` (`include/ezmk/pkg.hpp`)
 
 ## Internationalization (i18n)
 
-String keys live in `include/ezmk/i18n_keys.def` (X-macro). Both `I18nKey` enum and `key_name()` mapping are generated from it. Adding a key = one line in `i18n_keys.def` + a string in `locale/en.json` **and** `locale/zh.json`, then rebuild. Debug builds run `audit_missing_keys()`. See `ezmk-i18n` skill for the full workflow.
+String keys live in `include/ezmk/i18n_keys.def` (X-macro). Both `I18nKey` enum and `key_name()` mapping are generated from it. Adding a key = one line in `i18n_keys.def` + a string in `res/locale/en.json` **and** `res/locale/zh.json`, then rebuild. Debug builds run `audit_missing_keys()`. See `ezmk-i18n` skill for the full workflow.
 
 ## Workflow rules (for contributors)
 
 1. **Commit per phase** — after completing each execution phase, make a Git commit. Do NOT squash unrelated phases.
-2. **All phases done** → update `AGENTS.md`, `CHANGES.md`, `plan.md`, `plans/README.md`
+2. **All phases done** → update `AGENTS.md`, `CHANGES.md`, `plan.md`, `docs/plans/README.md`
 3. **Push** after documentation is current.

@@ -175,4 +175,4 @@ Each scope has its own registry tracking registered repos. Since 1.4.5 that regi
 | User | `~/.local/ezmk/repo/list.json` (Unix) / `%LOCALAPPDATA%\ezmk\repo\list.json` (Windows) |
 | Project | `<project>/.ezmk/repo/list.json` |
 
-See `docs/en/repo.md` for full details.
+See `docs/online/en/repo.md` for full details.

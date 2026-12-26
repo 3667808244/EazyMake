@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check_docs_sync.sh — Verify docs/ and tutorial/ en↔zh file correspondence
+# check_docs_sync.sh — Verify docs/online/ and docs/tutorial/ en↔zh file correspondence
 # Exit 1 if any mismatch is found.
 
 set -euo pipefail
@@ -42,8 +42,8 @@ check_dir() {
 echo "=== EazyMake docs sync check ==="
 echo ""
 
-check_dir "docs"
-check_dir "tutorial"
+check_dir "docs/online"
+check_dir "docs/tutorial"
 
 echo ""
 if [[ $failures -eq 0 ]]; then

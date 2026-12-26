@@ -2,7 +2,7 @@
 """
 check_man_sync.py - man page / CLI drift gate (1.4.3).
 
-The man pages in man/ are hand-written roff, but the CLI surface is defined in
+The man pages in docs/unix-man/ are hand-written roff, but the CLI surface is defined in
 C++ (src/common/cli/cli.cpp option specs + the kAliases table + the help rows) and the
 configuration keys in src/config/config.cpp. This script keeps the two sides in sync:
 it extracts the authoritative sets from the sources and compares them with what
@@ -44,10 +44,10 @@ import sys
 from pathlib import Path
 
 MAN_PAGES = [
-    "man/ezmk.1",
-    "man/ezmk.toml.5",
-    "man/ezmk-workspace.toml.5",
-    "man/ezmk-lua.1",
+    "docs/unix-man/ezmk.1",
+    "docs/unix-man/ezmk.toml.5",
+    "docs/unix-man/ezmk-workspace.toml.5",
+    "docs/unix-man/ezmk-lua.1",
 ]
 CLI_SOURCE = "src/common/cli/cli.cpp"
 CONFIG_SOURCE = "src/config/config.cpp"
@@ -151,7 +151,7 @@ ROFF_ESCAPES = [
 
 
 def de_roff(text):
-    """Turn the escapes used in man/*.1|5 back into plain characters."""
+    """Turn the escapes used in docs/unix-man/*.1|5 back into plain characters."""
     for src, dst in ROFF_ESCAPES:
         text = text.replace(src, dst)
     return text
@@ -332,11 +332,11 @@ def main():
         return 1
 
     man_plain = {p: de_roff(t) for p, t in pages.items()}
-    ezmk1 = man_plain["man/ezmk.1"]
-    ezmk1_sections = sections(pages["man/ezmk.1"])
-    t5 = man_plain["man/ezmk.toml.5"]
-    ws5 = man_plain["man/ezmk-workspace.toml.5"]
-    lua1 = man_plain["man/ezmk-lua.1"]
+    ezmk1 = man_plain["docs/unix-man/ezmk.1"]
+    ezmk1_sections = sections(pages["docs/unix-man/ezmk.1"])
+    t5 = man_plain["docs/unix-man/ezmk.toml.5"]
+    ws5 = man_plain["docs/unix-man/ezmk-workspace.toml.5"]
+    lua1 = man_plain["docs/unix-man/ezmk-lua.1"]
 
     # ---- extraction -------------------------------------------------------
     longs, shorts = cli_options(cli_text)
@@ -417,7 +417,7 @@ def main():
     # Reverse direction: inside the field-table section, a ".B key" that follows
     # ".TP" is a field tag, so it must be a key the parser really reads. Prose
     # mentions elsewhere (.B fmt, .B false, ...) are not tags and are ignored.
-    t5_sections = sections(pages["man/ezmk.toml.5"])
+    t5_sections = sections(pages["docs/unix-man/ezmk.toml.5"])
     lines = t5_sections.get("SECTIONS", "").splitlines()
     for index, line in enumerate(lines):
         if line != ".TP" or index + 1 >= len(lines):
@@ -430,7 +430,7 @@ def main():
     for key in sorted(ws_keys):
         if not re.search(rf"(?<![\w-]){re.escape(key)}(?![\w-])", ws5):
             report.fail("workspace keys", f"'{key}' is allowed by src/workspace/workspace.cpp but not documented in ezmk-workspace.toml(5)")
-    ws5_lines = sections(pages["man/ezmk-workspace.toml.5"]).get("WORKSPACE FILE", "").splitlines()
+    ws5_lines = sections(pages["docs/unix-man/ezmk-workspace.toml.5"]).get("WORKSPACE FILE", "").splitlines()
     for index, line in enumerate(ws5_lines):
         if line != ".TP" or index + 1 >= len(ws5_lines):
             continue

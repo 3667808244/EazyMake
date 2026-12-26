@@ -2004,7 +2004,7 @@ void load_runtime_config_impl(int argc, const char* const* argv) {
 
 static const char* kDefaultUserConfigTemplate = R"EZMK(# EazyMake user configuration
 # Auto-generated on first run. Uncomment a key to override a built-in default.
-# Docs: https://github.com/3667808244/EazyMake/blob/main/docs/en/user_config.md
+# Docs: https://github.com/3667808244/EazyMake/blob/main/docs/online/en/user-config.md
 
 [settings]
 # natural_language = "auto"

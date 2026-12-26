@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""embed_logo.py — Embed res/logo.txt as a C++ header constexpr string.
+"""embed_logo.py — Embed res/static-embed/logo.txt as a C++ header constexpr string.
 
-Usage: python3 scripts/embed_logo.py res/logo.txt include/ezmk/logo.gen.h
+Usage: python3 scripts/embed_logo.py res/static-embed/logo.txt include/ezmk/logo.gen.h
 
 Follows the same pattern as scripts/embed_locale.py:
 generate a .gen.h file with include guard that is compiled into the binary.
@@ -30,7 +30,7 @@ def embed_logo(input_path: str, output_path: str) -> None:
 
 namespace ezmk {{
 
-// ASCII logo loaded from res/logo.txt at compile time.
+// ASCII logo loaded from res/static-embed/logo.txt at compile time.
 inline constexpr const char* EZMK_LOGO =
 R"({logo_text})";
 

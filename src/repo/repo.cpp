@@ -79,7 +79,7 @@ fs::path cache_dir(ezmk::common::cli::Scope scope, std::string_view repo_name) {
 
 // ===================================================================
 // list.json read/write (1.4.5: JSON is the written format; TOML is read-only
-// legacy — removed in 2.0.0, see plans/2.0.x/REMOVALS.md R-03)
+// legacy — removed in 2.0.0, see docs/plans/2.0.x/removals.md R-03)
 // ===================================================================
 
 namespace {

@@ -49,7 +49,7 @@
 
 ## 1.99.0-dev.1 (2026-12-26) — 命名空间、入口函数与源码布局
 
-> **状态：✅ 已完成（开发版本，未发布；2026-12-26；本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败）** —— 1.99.0（2.0.0-preview）的首个 dev，纯结构整理，版本号仍为 1.5.6，宿主标准仍为 ISO C++17，CLI 行为不变。详见 [设计](plans/1.99.x/1.99.0-dev.1.md) 与 [逐文件映射清单](plans/1.99.x/1.99.0-dev.1-mapping.md)。
+> **状态：✅ 已完成（开发版本，未发布；2026-12-26；本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败）** —— 1.99.0（2.0.0-preview）的首个 dev，纯结构整理，版本号仍为 1.5.6，宿主标准仍为 ISO C++17，CLI 行为不变。详见 [设计](docs/plans/1.99.x/1.99.0-dev.1.md) 与 [逐文件映射清单](docs/plans/1.99.x/1.99.0-dev.1-mapping.md)。
 
 ### 破坏性变更（公共源码 API）
 
@@ -87,7 +87,7 @@
 
 ## 1.5.6 (2026-12-22) — 精简根帮助与命令组 help 入口
 
-> **状态：✅ 已发布（2026-12-22；tag `v1.5.6`；Release run `51037409806`；prep CI run `51034882312` 全绿；全量 1282/8807 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
+> **状态：✅ 已发布（2026-12-22；tag `v1.5.6`；Release run `51037409806`；prep CI run `51034882312` 全绿；全量 1282/8807 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.6.md](docs/plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
 
 ### 新增
 
@@ -120,7 +120,7 @@
 
 ## 1.5.5 (2026-12-21) — ezmk config 命令组
 
-> **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。
+> **状态：✅ 已发布（2026-12-21；tag `v1.5.5`；Release run `50695449233`；prep CI run `50694504294` 全绿；全量 1277/8489 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.5.md](docs/plans/1.5.x/1.5.5.md)；基线 1.5.4 全量 1264/8087。
 
 ### 新增
 
@@ -154,7 +154,7 @@
 
 ## 1.5.4 (2026-12-19) — 代码质量与潜在漏洞审计
 
-> **状态：✅ 已发布（2026-12-19；tag `v1.5.4`；Release run `50403962343`）** —— 详细设计见 [plans/1.5.x/1.5.4.md](plans/1.5.x/1.5.4.md)，逐项台账见 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)；基线 1.5.3 全量 1256/8052。
+> **状态：✅ 已发布（2026-12-19；tag `v1.5.4`；Release run `50403962343`）** —— 详细设计见 [plans/1.5.x/1.5.4.md](docs/plans/1.5.x/1.5.4.md)，逐项台账见 [plans/1.5.x/1.5.4-audit.md](docs/plans/1.5.x/1.5.4-audit.md)；基线 1.5.3 全量 1256/8052。
 
 ### 修复
 
@@ -171,7 +171,7 @@
 
 ### 文档
 
-- 新增审计台账 [plans/1.5.x/1.5.4-audit.md](plans/1.5.x/1.5.4-audit.md)：41 项（P1 10 已修，P2 23 / P3 8 登记延后，无 P0）；含旧审计遗留复核。
+- 新增审计台账 [plans/1.5.x/1.5.4-audit.md](docs/plans/1.5.x/1.5.4-audit.md)：41 项（P1 10 已修，P2 23 / P3 8 登记延后，无 P0）；含旧审计遗留复核。
 - `plans/1.5.x/1.5.4.md`、`plans/1.5.x/README.md`、`plans/README.md`、`plan.md` 状态回填。
 
 ### 审计统计
@@ -195,7 +195,7 @@
 
 ## 1.5.3 (2026-12-05) — src_dirs / include_dirs glob
 
-> **状态：✅ 已发布（2026-12-05；tag `v1.5.3`；Release run `47517011191`）** —— 详细设计见 [plans/1.5.x/1.5.3.md](plans/1.5.x/1.5.3.md)；基线 1.5.2 全量 1252/8027。
+> **状态：✅ 已发布（2026-12-05；tag `v1.5.3`；Release run `47517011191`）** —— 详细设计见 [plans/1.5.x/1.5.3.md](docs/plans/1.5.x/1.5.3.md)；基线 1.5.2 全量 1252/8027。
 
 ### 新增
 
@@ -231,7 +231,7 @@
 
 ## 1.5.2 (2026-11-29) — 仓库信任等级
 
-> **状态：✅ 已发布（2026-11-29；tag `v1.5.2`；Release run `46255809681`）** —— 详细设计见 [plans/1.5.x/1.5.2.md](plans/1.5.x/1.5.2.md)；基线 1.5.1 全量 1246/7972。
+> **状态：✅ 已发布（2026-11-29；tag `v1.5.2`；Release run `46255809681`）** —— 详细设计见 [plans/1.5.x/1.5.2.md](docs/plans/1.5.x/1.5.2.md)；基线 1.5.1 全量 1246/7972。
 
 ### 新增
 
@@ -264,7 +264,7 @@
 
 ## 1.5.1 (2026-11-28) — targets 与 CI 模式
 
-> **状态：✅ 已发布（2026-11-28；tag `v1.5.1`；Release run `46131040227`）** —— 详细设计见 [plans/1.5.x/1.5.1.md](plans/1.5.x/1.5.1.md)；基线 1.5.0 全量 1243/7928。
+> **状态：✅ 已发布（2026-11-28；tag `v1.5.1`；Release run `46131040227`）** —— 详细设计见 [plans/1.5.x/1.5.1.md](docs/plans/1.5.x/1.5.1.md)；基线 1.5.0 全量 1243/7928。
 
 ### 新增
 
@@ -550,7 +550,7 @@
 
 ## 1.4.11 (2026-10-17) — 代码质量审计修复（第四轮）
 
-> **状态：✅ 已发布（2026-10-17，tag \`v1.4.11\`；Windows 全量 **1169 用例 / 6788 断言 / 4 跳过 / 0 失败**；Linux 侧单元与集成另行验证）。** —— 设计 + 阶段清单见 [plans/1.4.x/1.4.11.md](plans/1.4.x/1.4.11.md)。**零功能新增；公共 API 无破坏性变更。**
+> **状态：✅ 已发布（2026-10-17，tag \`v1.4.11\`；Windows 全量 **1169 用例 / 6788 断言 / 4 跳过 / 0 失败**；Linux 侧单元与集成另行验证）。** —— 设计 + 阶段清单见 [plans/1.4.x/1.4.11.md](docs/plans/1.4.x/1.4.11.md)。**零功能新增；公共 API 无破坏性变更。**
 
 ### 缺陷修复（P0/P1）
 
@@ -592,7 +592,7 @@
 
 ## 1.4.10 (2026-10-13) — 可选递归源文件查找（`src_dirs` / `[test].dirs` 的 `/**`）
 
-> **状态：✅ 已发布（2026-10-13，tag `v1.4.10`；Release run `38416035316` success，7 资产 digest 核对一致、`macos-x64` skipped）。** 阶段一~五实现与文档全部落地；全量 **1156 用例 / 6675 断言 / 5 跳过 / 0 失败**。三渠道：Homebrew tap `4a3ff91` / pacman `eazymake-1.4.10-1-x86_64.pkg.tar.zst`（sha256 `1874c925…`，含 4 页 man + `_ezmk`，`ezmk version` → 1.4.10）/ winget PR [#451759](https://github.com/microsoft/winget-pkgs/pull/451759)（CI/版主审批为发布后跟进项）。 —— 设计见 [plans/1.4.x/1.4.10.md](plans/1.4.x/1.4.10.md)，阶段见根 [plan.md](plan.md)。**默认行为零变化；公共 API 无破坏性变更。**
+> **状态：✅ 已发布（2026-10-13，tag `v1.4.10`；Release run `38416035316` success，7 资产 digest 核对一致、`macos-x64` skipped）。** 阶段一~五实现与文档全部落地；全量 **1156 用例 / 6675 断言 / 5 跳过 / 0 失败**。三渠道：Homebrew tap `4a3ff91` / pacman `eazymake-1.4.10-1-x86_64.pkg.tar.zst`（sha256 `1874c925…`，含 4 页 man + `_ezmk`，`ezmk version` → 1.4.10）/ winget PR [#451759](https://github.com/microsoft/winget-pkgs/pull/451759)（CI/版主审批为发布后跟进项）。 —— 设计见 [plans/1.4.x/1.4.10.md](docs/plans/1.4.x/1.4.10.md)，阶段见根 [plan.md](plan.md)。**默认行为零变化；公共 API 无破坏性变更。**
 
 ### 新增
 
@@ -611,7 +611,7 @@
 
 ### 后续（2.0.0）
 
-- 默认创建（`ezmk project new` 的 `write_default_config()`）与默认扫描语义在 1.x 保持 `src` **扁平**，本版不改；**2.0.0 起改为 `src/**`（递归默认化）**——已登记为 [`plans/2.0.x/REMOVALS.md`](plans/2.0.x/REMOVALS.md) 的决策项 **D-10**（方向已定）。
+- 默认创建（`ezmk project new` 的 `write_default_config()`）与默认扫描语义在 1.x 保持 `src` **扁平**，本版不改；**2.0.0 起改为 `src/**`（递归默认化）**——已登记为 [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) 的决策项 **D-10**（方向已定）。
 
 ### 文档
 
@@ -776,7 +776,7 @@
 
 - `docs/{en,zh}` 7 个文件（`config_file.md` 的 Lockfile 小节整块换成 JSON 示例 + 迁移/降级说明 + 补 `scope` 语义、`repo.md` 注册表 JSON 示例 + 迁移说明、`cli.md`、`technical.md`、`glossary.md`、`pkg.md`、`package_authoring.md`）、`tutorial/{en,zh}/packages/02-version-lockfile.md`、`README.md` / `README_ZH.md`、`man/ezmk.1` 与 `man/ezmk.toml.5`、`.claude/skills` 5 个文件。
 - `source` 的文档口径修正为"**来源类型**（`repo` / `url` / `local` / `archive` / `git`），具体来源（仓库名或 URL）在 `source_url`"（与 `src/pkg.cpp` 实现一致）。
-- [`plans/2.0.x/REMOVALS.md`](plans/2.0.x/REMOVALS.md) 登记 **R-03**（旧格式读取回退 → 2.0.0 移除并给明确迁移报错）与 **R-04**（`repo::list_toml_path()` → 2.0.0 删除）。
+- [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) 登记 **R-03**（旧格式读取回退 → 2.0.0 移除并给明确迁移报错）与 **R-04**（`repo::list_toml_path()` → 2.0.0 删除）。
 
 ### 测试
 
@@ -808,12 +808,12 @@
 - **pacman（回退后重做）**：`publish/arch/PKGBUILD` 更新至 v1.4.5（**回退后**源码 tarball digest `0849809f6284596f8ab12036db8d1fde3ce0313076aea0e19046d0e3d0404458`，1985753 字节；codeload 与 archive 两端点字节一致）；本机 MSYS2 MINGW64 `makepkg -fd` 出包 `eazymake-1.4.5-1-x86_64.pkg.tar.zst`（sha256 `fb4980ebb67382f2220ee965b0e18226c3d702a3bb0f2e49dd955f722b450dc4`，`sha256sums` 校验通过），包内 `usr/bin/{ezmk.exe,ezmk-lua.exe}` / `usr/share/man/man{1,5}/` 4 页（makepkg 自动 gzip；**去 BOM 后** groff 零告警）/ `usr/share/zsh/site-functions/_ezmk` 落位，包内 `ezmk.exe version` → **1.4.5**。（首次出包 `25bbabf7…` 对应已作废的 tag。）
 - **Homebrew（回退后重做）**：tap `3667808244/homebrew-eazymake` 公式更新至 1.4.5（commit `206a4e4`；macos-arm64 `66c82770…` / linux-x64 `faca5023…` 真实 digest，含 `man1.install` / `man5.install`），仓库副本 `publish/homebrew/ezmk.rb` 同步且内容一致；`brew install` 真机冒烟需 macOS，本机为 Windows，未执行（与 1.4.x 前例一致）。（tap 的首次 1.4.5 commit `09b304c` 已作废。）
 - **winget（回退后重做）**：split manifests（`publish/winget/e/ezmk/1.4.5/`，`InstallerType: zip` + `NestedInstallerType: portable`）本机 `winget validate` 通过（「清单验证成功」），已提交 `microsoft/winget-pkgs#445627`；回退后 installer manifest 的 `InstallerSha256` 已更新为 `a2b45465…`（同分支推送，PR CI 重跑），`license/cla` **pass**；`07 Installers Scan` / `08 Installation Validation` / `09 Installer Metadata Validation` 为长跑项（约 5~40 分钟），版主审批为发布后跟进项，不阻塞发布。
-- **发布记录**：Release notes 正文见 [`publish/release-notes-1.4.5.md`](publish/release-notes-1.4.5.md)。
+- **发布记录**：Release notes 正文见 [`publish/release-notes-1.4.5.md`](res/publish/release-notes-1.4.5.md)。
 
 ### 明确不做
 
 - `index.toml`（仓库侧索引，作者手写、生态已固化）、`ezmk.toml` / `ezmk-workspace.toml`（人写配置保留 TOML，`toml++` 依赖不退役）。
-- lockfile 字段语义（`sha256` 别名、`version = 1`、`lib_sha256` / `archive_sha256` 分工）——`sha256` 别名的存废仍归 2.0.0 决策（[`plans/2.0.x/REMOVALS.md`](plans/2.0.x/REMOVALS.md) D-01）。
+- lockfile 字段语义（`sha256` 别名、`version = 1`、`lib_sha256` / `archive_sha256` 分工）——`sha256` 别名的存废仍归 2.0.0 决策（[`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md) D-01）。
 - `pkg remove` 不重写 lockfile 的既有行为；两处硬编码英文解析失败消息的 i18n 化（留作后续收口）。
 
 ---
@@ -850,7 +850,7 @@
 
 ### 已知限制 / 明确不做
 
-- `locale/zh-TW.json` 的未译键补齐（变体继承是既定设计，缺键回落基础语言）、`[install].sharedir`（新功能或 2.0.0 决策项）、2.0.0 弃用面与兼容垫片（见 [`plans/2.0.x/REMOVALS.md`](plans/2.0.x/REMOVALS.md)）、本地残留文件清理（未被跟踪，不属仓库内容）、`test_file_watcher.cpp` 的 7 处环境相关 SKIP、`test_workspace.cpp:301` 的运行期 `WARN`——均不在本版（详见 [`plans/1.4.x/1.4.4.md`](plans/1.4.x/1.4.4.md) §3.8）。
+- `locale/zh-TW.json` 的未译键补齐（变体继承是既定设计，缺键回落基础语言）、`[install].sharedir`（新功能或 2.0.0 决策项）、2.0.0 弃用面与兼容垫片（见 [`plans/2.0.x/REMOVALS.md`](docs/plans/2.0.x/REMOVALS.md)）、本地残留文件清理（未被跟踪，不属仓库内容）、`test_file_watcher.cpp` 的 7 处环境相关 SKIP、`test_workspace.cpp:301` 的运行期 `WARN`——均不在本版（详见 [`plans/1.4.x/1.4.4.md`](docs/plans/1.4.x/1.4.4.md) §3.8）。
 
 ### 发布门槛
 
@@ -867,7 +867,7 @@
 - **pacman**：`publish/arch/PKGBUILD` 更新至 v1.4.4（源码 tarball 真实 digest `bd52470ce9825ae7bd2541125bd61a8c4a6baf604f603e55354481f9dbad5b3a`，1949019 字节；codeload 与 archive 两端点字节一致）；本机 MSYS2 MINGW64 `makepkg -fd` 出包 `eazymake-1.4.4-1-x86_64.pkg.tar.zst`（sha256 `1f67b69b243d941c4fa6781c9d7fe43b035c004d61dcc8b6600c10686dcf0fc8`），包内 `usr/bin/ezmk.exe` / `ezmk-lua.exe` / `usr/share/man/man{1,5}/` 4 页（makepkg 自动 gzip）/ `usr/share/zsh/site-functions/_ezmk` 落位，包内 `ezmk.exe version` → **1.4.4**（源 tarball 下载一度被重置，改用已验证的本地 tarball 预置后 `sha256sums` 校验通过）。
 - **Homebrew**：tap `3667808244/homebrew-eazymake` 公式已更新至 1.4.4（commit `1128c8b`；macos-arm64 `5048221f…` / linux-x64 `8b8f9d5c…` 真实 digest，含四条 `man1.install` / `man5.install`），仓库副本 `publish/homebrew/ezmk.rb` 同步且内容一致；`brew install` 真机冒烟需 macOS，本机为 Windows，未执行（与 1.4.x 前例一致）。
 - **winget**：split manifests（`InstallerType: zip` + `NestedInstallerType: portable`，`InstallerSha256` = `06115d53…`）本机 `winget validate` 通过（「清单验证成功」），已提交 `microsoft/winget-pkgs#441646`；CI 校验 + 版主审批为发布后跟进项，不阻塞发布。
-- **发布记录**：Release notes 正文见 [`publish/release-notes-1.4.4.md`](publish/release-notes-1.4.4.md)。
+- **发布记录**：Release notes 正文见 [`publish/release-notes-1.4.4.md`](res/publish/release-notes-1.4.4.md)。
 
 ---
 

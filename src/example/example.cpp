@@ -1,5 +1,5 @@
 // 1.2.3: `ezmk example` — scaffold built-in examples from the embedded table
-// (src/example/example_data.cpp, generated at build time from examples/).
+// (src/example/example_data.cpp, generated at build time from res/examples/).
 #include "ezmk/example/example.hpp"
 #include "ezmk/common/i18n/i18n.hpp"
 #include "ezmk/common/util.hpp"

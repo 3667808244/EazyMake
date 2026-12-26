@@ -12,11 +12,11 @@ build/
 *.o
 *.7z
 
-# ── pacman build artifacts (makepkg in publish/arch) ────────────────────────
-publish/arch/src/
-publish/arch/pkg/
-publish/arch/*.pkg.tar.zst
-publish/arch/*.tar.gz
+# ── pacman build artifacts (makepkg in res/publish/arch) ────────────────────────
+res/publish/arch/src/
+res/publish/arch/pkg/
+res/publish/arch/*.pkg.tar.zst
+res/publish/arch/*.tar.gz
 
 # ── Local scratch files / tooling bridges ───────────────────────────────────
 temp.md

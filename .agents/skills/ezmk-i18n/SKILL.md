@@ -26,12 +26,12 @@ The X-macro approach guarantees the enum and the JSON key name mapping can never
 ### Build-time embedding
 
 ```
-locale/en.json      ──┐
-locale/zh.json      ──┼── scripts/embed_locale.py ──→ src/locale_data.cpp ──→ binary
-locale/zh-TW.json   ──┘   (variant — optional, overlays zh)
+res/locale/en.json      ──┐
+res/locale/zh.json      ──┼── scripts/embed_locale.py ──→ src/locale_data.cpp ──→ binary
+res/locale/zh-TW.json   ──┘   (variant — optional, overlays zh)
 ```
 
-`build.sh` runs `scripts/embed_locale.py` before compilation, which reads every `locale/*.json` file (base locales + variants) and generates a C++ source file with the locale data embedded as compile-time strings.
+`build.sh` runs `scripts/embed_locale.py` before compilation, which reads every `res/locale/*.json` file (base locales + variants) and generates a C++ source file with the locale data embedded as compile-time strings.
 
 ## Adding a new translatable string
 
@@ -50,17 +50,17 @@ EZMK_I18N_KEY(my_new_key)
 
 Add the key **inside the existing top-level `strings` object** (not at the root of the file).
 
-In `locale/en.json`:
+In `res/locale/en.json`:
 ```json
 "my_new_key": "This is the English text."
 ```
 
-In `locale/zh.json`:
+In `res/locale/zh.json`:
 ```json
 "my_new_key": "这是中文文本。"
 ```
 
-- Use **brace placeholders** for format arguments — e.g. `"Build successful: {path}"` (`locale/en.json:8`), filled at call time by `i18n::fmt(key, {{"path", …}})`
+- Use **brace placeholders** for format arguments — e.g. `"Build successful: {path}"` (`res/locale/en.json:8`), filled at call time by `i18n::fmt(key, {{"path", …}})`
 - Keep new keys inside the top-level `strings` object — the file shape is `{ "meta": { … }, "strings": { … } }`, and `scripts/check_i18n.py` fails when the `strings` object is missing
 
 ### Step 3: Rebuild
@@ -101,9 +101,9 @@ In debug builds, `i18n::init()` runs `audit_missing_keys()` which warns once per
 | File | Role | Edit? |
 |------|------|-------|
 | `include/ezmk/i18n_keys.def` | X-macro key list — single source of truth | **Yes** (add new keys here) |
-| `locale/en.json` | English translations | **Yes** (add new strings here) |
-| `locale/zh.json` | Chinese translations | **Yes** (add new strings here) |
-| `locale/zh-TW.json` | Traditional Chinese variant — lists only differences from `zh` | **Yes** (add variant strings here) |
+| `res/locale/en.json` | English translations | **Yes** (add new strings here) |
+| `res/locale/zh.json` | Chinese translations | **Yes** (add new strings here) |
+| `res/locale/zh-TW.json` | Traditional Chinese variant — lists only differences from `zh` | **Yes** (add variant strings here) |
 | `src/i18n.cpp` | `key_name()` mapping + `init()` | No (auto-derived from `.def`) |
 | `include/ezmk/i18n.hpp` | `I18nKey` enum + `get()` API | No (auto-derived from `.def`) |
 | `scripts/embed_locale.py` | Compile-time JSON → C++ embedder | No (infrastructure) |
@@ -113,9 +113,9 @@ In debug builds, `i18n::init()` runs `audit_missing_keys()` which warns once per
 
 | Language | File | Env override |
 |----------|------|-------------|
-| English (default) | `locale/en.json` | `EZMK_LANG=en` |
-| Chinese | `locale/zh.json` | `EZMK_LANG=zh` |
-| Chinese (Traditional, variant) | `locale/zh-TW.json` | `EZMK_LANG=zh-TW` |
+| English (default) | `res/locale/en.json` | `EZMK_LANG=en` |
+| Chinese | `res/locale/zh.json` | `EZMK_LANG=zh` |
+| Chinese (Traditional, variant) | `res/locale/zh-TW.json` | `EZMK_LANG=zh-TW` |
 
 If `EZMK_LANG` is unset, the system locale is auto-detected. English is the fallback when no translation is available.
 

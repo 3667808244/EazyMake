@@ -14,7 +14,7 @@ This project provides the following skills for AI coding agents. Load the releva
 | Test | `.agents/skills/ezmk-test/SKILL.md` | Running/writing tests |
 | Codebase | `.agents/skills/ezmk-codebase/SKILL.md` | Understanding architecture, config, CLI flags, subsystems |
 | i18n | `.agents/skills/ezmk-i18n/SKILL.md` | Modifying translations or `i18n_keys.def` |
-| Planning | `.agents/skills/ezmk-planning/SKILL.md` | Working on version plans (`plans/`, `plan.md`) |
+| Planning | `.agents/skills/ezmk-planning/SKILL.md` | Working on version plans (`docs/plans/`, `plan.md`) |
 | Workflow | `.agents/skills/ezmk-workflow/SKILL.md` | Executing a version lifecycle — dev / pre / formal-release stages, commit conventions, release gate |
 | Repo | `.agents/skills/ezmk-repo/SKILL.md` | Managing packages in the official EazyMake repository |
 | Publish | `.agents/skills/ezmk-publish/SKILL.md` | Distributing a release to winget / Homebrew (manifests, formula, submission, pitfalls) |

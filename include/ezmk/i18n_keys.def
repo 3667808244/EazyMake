@@ -8,7 +8,7 @@
 // sync. Adding a new user-visible string is now a three-step, hard-to-forget
 // process:
 //   1. add EZMK_I18N_KEY(new_key) here,
-//   2. add "new_key" to locale/en.json and locale/zh.json,
+//   2. add "new_key" to res/locale/en.json and res/locale/zh.json,
 //   3. rebuild (build.sh re-embeds the locale data).
 //
 // The `name` MUST match the JSON key string verbatim.

@@ -36,14 +36,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ python3 groff man-db
 
-      # 1.4.3: `man/` holds hand-written roff. Lint it statically before the slow
+      # 1.4.3: `docs/unix-man/` holds hand-written roff. Lint it statically before the slow
       # build, and gate CLI/config drift with scripts/check_man_sync.py. The grep
       # checks cover the character traps that groff cannot warn about — see
-      # plans/1.4.x/1.4.3.md §3.6 for the rationale of each one.
+      # docs/plans/1.4.x/1.4.3.md §3.6 for the rationale of each one.
       - name: "Man pages: static lint"
         run: |
           set -euo pipefail
-          MAN_PAGES="man/ezmk.1 man/ezmk-lua.1 man/ezmk.toml.5 man/ezmk-workspace.toml.5"
+          MAN_PAGES="docs/unix-man/ezmk.1 docs/unix-man/ezmk-lua.1 docs/unix-man/ezmk.toml.5 docs/unix-man/ezmk-workspace.toml.5"
           groff -man -Tutf8 -z -ww $MAN_PAGES
           echo "OK: groff reports no warnings"
 
@@ -79,7 +79,7 @@ jobs:
       - name: "i18n: key parity"
         run: python3 scripts/check_i18n.py
 
-      # 1.4.4 M-06: filename-set parity between docs/{en,zh} and tutorial/{en,zh}.
+      # 1.4.4 M-06: filename-set parity between docs/online/{en,zh} and docs/tutorial/{en,zh}.
       # Cheap (seconds) and mechanical — it cannot judge content, only that a
       # translation never forgets the counterpart file.
       - name: "Docs: en/zh file parity"
@@ -273,7 +273,7 @@ jobs:
           # "zsh completions" section) so a PR cannot silently regress 3.2.3.
           COMP_DIR="$HOME/.zsh/completions"
           mkdir -p "$COMP_DIR"
-          cp res/ezmk.zsh "$COMP_DIR/_ezmk"
+          cp res/static-embed/ezmk.zsh "$COMP_DIR/_ezmk"
 
           # Honor ZDOTDIR: zsh sources $ZDOTDIR/.zshrc (defaults to $HOME/.zshrc).
           export ZDOTDIR="$HOME/.zdot-test"
@@ -323,7 +323,7 @@ jobs:
       - name: Render all pages
         run: |
           set -euo pipefail
-          for page in man/ezmk.1 man/ezmk-lua.1 man/ezmk.toml.5 man/ezmk-workspace.toml.5; do
+          for page in docs/unix-man/ezmk.1 docs/unix-man/ezmk-lua.1 docs/unix-man/ezmk.toml.5 docs/unix-man/ezmk-workspace.toml.5; do
             out="/tmp/$(basename "$page").txt"
             err="/tmp/$(basename "$page").err"
             MANWIDTH=80 MANPAGER=cat PAGER=cat man --warnings -l "$page" >"$out" 2>"$err"
@@ -357,23 +357,23 @@ jobs:
           done
           grep -q 'ezmk.toml.5' install.sh \
             || { echo "FAIL: install.sh does not install the config man page" >&2; fail=1; }
-          [ "$(grep -c 'install -Dm644 man/' publish/arch/PKGBUILD)" -eq 4 ] \
+          [ "$(grep -c 'install -Dm644 docs/unix-man/' res/publish/arch/PKGBUILD)" -eq 4 ] \
             || { echo "FAIL: PKGBUILD must install all four man pages" >&2; fail=1; }
-          [ "$(grep -c 'cp -r man' .github/workflows/release.yml)" -eq 3 ] \
+          [ "$(grep -c 'cp -r docs/unix-man "dist/${name}/man"' .github/workflows/release.yml)" -eq 3 ] \
             || { echo "FAIL: release.yml must add man/ to the three Unix assets" >&2; fail=1; }
-          [ "$(grep -c 'man[15]\.install "man/' publish/homebrew/ezmk.rb)" -eq 4 ] \
+          [ "$(grep -c 'man[15]\.install "man/' res/publish/homebrew/ezmk.rb)" -eq 4 ] \
             || { echo "FAIL: the Homebrew formula must install all four man pages" >&2; fail=1; }
-          grep -q 'man1.install "man/ezmk.1"' publish/homebrew/ezmk.rb \
+          grep -q 'man1.install "man/ezmk.1"' res/publish/homebrew/ezmk.rb \
             || { echo "FAIL: the Homebrew formula does not install ezmk.1" >&2; fail=1; }
-          grep -q 'man1.install "man/ezmk-lua.1"' publish/homebrew/ezmk.rb \
+          grep -q 'man1.install "man/ezmk-lua.1"' res/publish/homebrew/ezmk.rb \
             || { echo "FAIL: the Homebrew formula does not install ezmk-lua.1" >&2; fail=1; }
-          grep -q 'man5.install "man/ezmk.toml.5"' publish/homebrew/ezmk.rb \
+          grep -q 'man5.install "man/ezmk.toml.5"' res/publish/homebrew/ezmk.rb \
             || { echo "FAIL: the Homebrew formula does not install ezmk.toml.5" >&2; fail=1; }
-          grep -q 'man5.install "man/ezmk-workspace.toml.5"' publish/homebrew/ezmk.rb \
+          grep -q 'man5.install "man/ezmk-workspace.toml.5"' res/publish/homebrew/ezmk.rb \
             || { echo "FAIL: the Homebrew formula does not install ezmk-workspace.toml.5" >&2; fail=1; }
           # the Windows zip is built with Copy-Item and must NOT ship man/
           if sed -n '/Package (zip)/,/Compress-Archive/p' .github/workflows/release.yml \
-               | grep -qE 'cp -r man|Copy-Item[^)]*man/'; then
+               | grep -qE 'cp -r docs/unix-man|Copy-Item[^)]*man/'; then
             echo "FAIL: the Windows asset must not contain man/" >&2; fail=1
           fi
           [ "$fail" -eq 0 ] || exit 1
@@ -384,8 +384,8 @@ jobs:
           set -euo pipefail
           PREFIX="$(mktemp -d)/prefix"
           mkdir -p "$PREFIX/share/man/man1" "$PREFIX/share/man/man5"
-          cp man/ezmk.1 man/ezmk-lua.1 "$PREFIX/share/man/man1/"
-          cp man/ezmk.toml.5 man/ezmk-workspace.toml.5 "$PREFIX/share/man/man5/"
+          cp docs/unix-man/ezmk.1 docs/unix-man/ezmk-lua.1 "$PREFIX/share/man/man1/"
+          cp docs/unix-man/ezmk.toml.5 docs/unix-man/ezmk-workspace.toml.5 "$PREFIX/share/man/man5/"
           export MANPATH="$PREFIX/share/man"
           MANWIDTH=80 MANPAGER=cat PAGER=cat man --warnings 1 ezmk >/tmp/m1.txt
           MANWIDTH=80 MANPAGER=cat PAGER=cat man --warnings 1 ezmk-lua >/tmp/m1lua.txt

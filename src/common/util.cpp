@@ -3053,7 +3053,7 @@ fs::path find_utils_script(const std::string& name) {
     found = scan_dir(pkg::pkg_install_dir(ezmk::common::cli::Scope::Global));
     if (!found.empty()) return found;
 
-    // 4) Development fallback: project source pkg/ dir (for testing during development)
+    // 4) Development fallback: pkg/ under the current working directory
     fs::path dev_pkg_dir = fs::current_path() / "pkg";
     found = scan_dir(dev_pkg_dir);
     if (!found.empty()) return found;
