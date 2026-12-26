@@ -4,8 +4,8 @@
 
 namespace ezmk::example {
 
-int main(const ezmk::common::cli::CliArgs& args);
+	int main(const ezmk::common::cli::CliArgs &args);
 
-int cmd_example(ezmk::common::cli::CliArgs& args);
+	int cmd_example(ezmk::common::cli::CliArgs &args);
 
-} // namespace ezmk::example
+}  // namespace ezmk::example

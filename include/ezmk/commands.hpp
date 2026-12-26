@@ -4,8 +4,8 @@
 
 namespace ezmk {
 
-int cmd_help(const ezmk::common::cli::CliArgs& args);
-int cmd_version(const ezmk::common::cli::CliArgs& args);
-int cmd_utils(const ezmk::common::cli::CliArgs& args);
+	int cmd_help(const ezmk::common::cli::CliArgs &args);
+	int cmd_version(const ezmk::common::cli::CliArgs &args);
+	int cmd_utils(const ezmk::common::cli::CliArgs &args);
 
-} // namespace ezmk
+}  // namespace ezmk

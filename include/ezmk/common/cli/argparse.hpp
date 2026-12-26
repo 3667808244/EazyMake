@@ -21,35 +21,34 @@
 
 namespace ezmk::common::cli {
 
-// One option declaration. A command builds a table of these and hands it to
-// parse_options().
-struct OptionSpec {
-    char        short_name;   // short flag char, '\0' if none
-    std::string long_name;    // long flag name without "--", empty if none
-    bool        takes_arg;    // whether the option consumes a value
-};
+	// One option declaration. A command builds a table of these and hands it to
+	// parse_options().
+	struct OptionSpec {
+			char short_name;		// short flag char, '\0' if none
+			std::string long_name;	// long flag name without "--", empty if none
+			bool takes_arg;			// whether the option consumes a value
+	};
 
-// Result of parsing: recognized options (in the order they appeared) plus the
-// leftover positional arguments.
-struct ParsedOptions {
-    // key = long_name, or string(1, short_name) when there is no long name.
-    // For switches (takes_arg == false) the value is an empty string.
-    std::vector<std::pair<std::string, std::string>> options;
-    std::vector<std::string> positionals;
+	// Result of parsing: recognized options (in the order they appeared) plus the
+	// leftover positional arguments.
+	struct ParsedOptions {
+			// key = long_name, or string(1, short_name) when there is no long name.
+			// For switches (takes_arg == false) the value is an empty string.
+			std::vector<std::pair<std::string, std::string>> options;
+			std::vector<std::string> positionals;
 
-    // True if the option appeared at least once.
-    bool has(std::string_view name) const;
-    // Value of the last occurrence, or nullopt if the option is absent.
-    std::optional<std::string> value(std::string_view name) const;
-};
+			// True if the option appeared at least once.
+			bool has(std::string_view name) const;
+			// Value of the last occurrence, or nullopt if the option is absent.
+			std::optional<std::string> value(std::string_view name) const;
+	};
 
-// Tokenize argv[begin, argc) per the GNU rules above.
-// On an unknown option, a missing value, or a value passed to a switch,
-// reports a localized, command-scoped error via ezmk::common::fatal (throws
-// ezmk::defines::fatal_error). cmd_name is used in those messages, e.g.
-// "ezmk project build".
-ParsedOptions parse_options(int argc, char** argv, int begin,
-                            const std::vector<OptionSpec>& spec,
-                            std::string_view cmd_name);
+	// Tokenize argv[begin, argc) per the GNU rules above.
+	// On an unknown option, a missing value, or a value passed to a switch,
+	// reports a localized, command-scoped error via ezmk::common::fatal (throws
+	// ezmk::defines::fatal_error). cmd_name is used in those messages, e.g.
+	// "ezmk project build".
+	ParsedOptions parse_options(int argc, char **argv, int begin, const std::vector<OptionSpec> &spec,
+								std::string_view cmd_name);
 
-} // namespace ezmk::common::cli
+}  // namespace ezmk::common::cli
