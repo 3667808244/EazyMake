@@ -14,6 +14,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# Generated sources are gitignored; create their directories for fresh checkouts.
+mkdir -p src/common/i18n src/example src/common/skills include/ezmk
+
 # Generate embedded locale data (compile-time JSON → C++ strings)
 if command -v python3 &> /dev/null; then
     python3 scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
