@@ -68,4 +68,4 @@
 - 清理：已移除 `.dsh/`、`.vscode/` 与 `.gitignore` 对应条目；`CHANGES.md` 历史内容移入 [res/1.x.x_changes.md](res/1.x.x_changes.md)（相对链接与 `api-stability` 引用已同步），根 [CHANGES.md](CHANGES.md) 只留索引；四份受影响的 `.agents/skills` 文档与残留旧符号注释已同步。
 - 检查器：clang-format 改变了函数闭合括号缩进后，`scripts/check-config-docs.py` 的旧正则无法定位函数体；已改为括号配对提取（跳过字符串/注释）并重新验证 472 i18n 键、41 settings keys、man sync 与 docs sync 全部通过。
 - 最终本地回归（格式化及清理后）：`bash build.sh test` 1145 用例（1141 通过 / 4 跳过）、7906 断言全部通过；`bash build.sh test-all` 1282 用例（1276 通过 / 6 跳过）、8819 断言全部通过，0 失败，与 dev.1 本地基线一致。`-std=c++17` 未改，未启动 pre。
-- GitHub Actions CI：待推送后回填。
+- GitHub Actions CI：收口提交 `b27b4c2` 的首次运行（run 51952599021）在 Ubuntu 的 Man pages: static lint 失败：改名后的 man 页文档路径 `project-config.md` / `package-authoring.md` 中连字符未转义。`70aafa2` 转义 4 个 man 源文件中的连字符后，[CI run 51953091770](https://github.com/3667808244/EazyMake/actions/runs/51953091770) 全绿（Ubuntu test-all、Windows test、man pages、zsh completions）。
