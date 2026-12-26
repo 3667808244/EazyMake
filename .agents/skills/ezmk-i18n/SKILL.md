@@ -12,10 +12,10 @@ EazyMake uses a **compile-time embedded JSON** approach for translations. All us
 ### Single source of truth (0.2.6+)
 
 ```
-include/ezmk/i18n-keys.def   ←  X-macro: one EZMK_I18N_KEY(name) per key
+include/ezmk/i18n-keys.def   ←  X-macro: one EZMK_I18N_KEY(EnumName, "json_key") per key
         ↓                              ↓
    I18nKey enum               key_name() mapping
-   (i18n.hpp)                 (i18n.cpp)
+   (common/i18n/i18n.hpp)     (common/i18n/i18n.cpp)
         ↓                              ↓
    C++ code uses              JSON files use
    I18nKey::BuildSuccess     "build_success"
@@ -61,7 +61,7 @@ In `res/locale/zh.json`:
 "my_new_key": "这是中文文本。"
 ```
 
-- Use **brace placeholders** for format arguments — e.g. `"Build successful: {path}"` (`res/locale/en.json:8`), filled at call time by `i18n::fmt(key, {{"path", …}})`
+- Use **brace placeholders** for format arguments — e.g. `"Build successful: {path}"` (`res/locale/en.json:8`), filled at call time by `ezmk::common::i18n::fmt(key, {{"path", …}})`
 - Keep new keys inside the top-level `strings` object — the file shape is `{ "meta": { … }, "strings": { … } }`, and `scripts/check-i18n.py` fails when the `strings` object is missing
 
 ### Step 3: Rebuild
@@ -70,26 +70,26 @@ In `res/locale/zh.json`:
 bash build.sh
 ```
 
-This re-runs `scripts/embed-locale.py` and recompiles. The new key is now available as `I18nKey::my_new_key` in C++ code.
+This re-runs `scripts/embed-locale.py` and recompiles. The new key is now available as `I18nKey::MyNewKey` in C++ code.
 
 ## Using i18n keys in C++ code
 
 ```cpp
-#include "ezmk/i18n.hpp"
+#include "ezmk/common/i18n/i18n.hpp"
 
 // Simple string
-util::info_line(i18n::get(I18nKey::BuildSuccess));
+ezmk::common::info_line(ezmk::common::i18n::get(I18nKey::BuildSuccess));
 
 // With format arguments — note: the parameterized API is fmt(), not get()
 // Named placeholders: the compiling string is "  Compiling {file}..."
-util::info(i18n::fmt(I18nKey::Compiling, {{"file", source_name}}));
+ezmk::common::info(ezmk::common::i18n::fmt(I18nKey::Compiling, {{"file", source_name}}));
 // Positional overloads (fmt(key, arg0, arg1, arg2) → {0}, {1}, {2}) also exist,
 // but locale strings conventionally use named placeholders.
 ```
 
 ## Debug: audit_missing_keys()
 
-In debug builds, `i18n::init()` runs `audit_missing_keys()` which warns once per key that exists in the enum but is missing from the loaded locale. If you see warnings like:
+In debug builds, `ezmk::common::i18n::init()` runs `audit_missing_keys()` which warns once per key that exists in the enum but is missing from the loaded locale. If you see warnings like:
 
 ```
 [i18n] missing key in locale: my_new_key
@@ -105,10 +105,10 @@ In debug builds, `i18n::init()` runs `audit_missing_keys()` which warns once per
 | `res/locale/en.json` | English translations | **Yes** (add new strings here) |
 | `res/locale/zh.json` | Chinese translations | **Yes** (add new strings here) |
 | `res/locale/zh-TW.json` | Traditional Chinese variant — lists only differences from `zh` | **Yes** (add variant strings here) |
-| `src/i18n.cpp` | `key_name()` mapping + `init()` | No (auto-derived from `.def`) |
-| `include/ezmk/i18n.hpp` | `I18nKey` enum + `get()` API | No (auto-derived from `.def`) |
+| `src/common/i18n/i18n.cpp` | `key_name()` mapping + `init()` | No (auto-derived from `.def`) |
+| `include/ezmk/common/i18n/i18n.hpp` | `I18nKey` enum + `get()` API | No (auto-derived from `.def`) |
 | `scripts/embed-locale.py` | Compile-time JSON → C++ embedder | No (infrastructure) |
-| `src/locale_data.cpp` | Generated embedded data | No (auto-generated) |
+| `src/common/i18n/locale_data.cpp` | Generated embedded data | No (auto-generated) |
 
 ## Supported languages
 

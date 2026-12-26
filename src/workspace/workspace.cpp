@@ -265,7 +265,7 @@ namespace ezmk::workspace {
 		if (auto opts = options_node.as_table()) {
 			for (const auto &[key, val] : *opts) {
 				std::string key_name(key.str());
-				// 1.5.0: kOptionsKeys gained `scan_skip` (dev.5) but this
+				// 1.5.0: OPTIONS_KEYS gained `scan_skip` (dev.5) but this
 				// count stayed at 2, so any workspace using it failed to load.
 				if (!contains_key(OPTIONS_KEYS, sizeof(OPTIONS_KEYS) / sizeof(OPTIONS_KEYS[0]), key_name)) {
 					throw std::runtime_error(ezmk::common::i18n::fmt(

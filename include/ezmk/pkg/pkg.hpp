@@ -29,7 +29,7 @@ namespace ezmk::pkg {
 	// takes priority over the URL's "#ref" fragment.
 	// 1.4.2 F-29: the returned outcome distinguishes a completed install from a
 	// user-cancelled one — `update_all` must not count a cancelled install as
-	// updated. Hard failures still surface as ezmk::defines::fatal_error / std::exception.
+	// updated. Hard failures still surface as ezmk::defines::FatalError / std::exception.
 	// 1.5.2: repository trust decision (pure; exposed for the matrix tests).
 	enum class RepoTrustAction { Auto, Ask, Deny };
 	RepoTrustAction decide_repo_trust(repo::TrustLevel level, bool auto_archive, bool ci_mode);

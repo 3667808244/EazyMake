@@ -16,19 +16,23 @@ bash build.sh test -v    # Verbose: shows full compile command
 
 ## Manual test build
 
+`build.sh` derives `TEST_SRC` from `COMMON_SRC` plus the vendor Catch2 implementation, then compiles every `test/test_*.cpp`. This loop mirrors that source set; run it from the repo root after the generated sources exist (`bash build.sh` once or run its generators).
+
 ```bash
-g++ -std=c++17 test/test_*.cpp \
-    src/build.cpp src/cache.cpp src/compile_db.cpp src/export.cpp src/import.cpp \
-    src/cli.cpp src/argparse.cpp src/config.cpp src/crypto.cpp src/example_data.cpp \
-    src/file_watcher.cpp src/i18n.cpp src/locale_data.cpp src/lockfile.cpp src/lua_api.cpp \
-    src/pkg.cpp src/project.cpp src/repo.cpp src/toolchain.cpp src/util.cpp \
-    src/version.cpp src/workspace.cpp src/workspace_build.cpp \
-    src/vendor/*.c src/vendor/catch2_impl.cpp src/vendor/lua/*.c \
+COMMON_SRC=""
+for f in src/*.cpp src/*/*.cpp src/*/*/*.cpp src/vendor/*.c src/vendor/lua/*.c; do
+    case "$f" in
+        src/main.cpp|src/lua_rt/ezmk_lua_main.cpp|src/vendor/*.cpp) continue ;;
+    esac
+    [ -f "$f" ] || continue
+    COMMON_SRC="$COMMON_SRC $f"
+done
+g++ -std=c++17 test/test_*.cpp $COMMON_SRC src/vendor/catch2_impl.cpp \
     -I include/ -I include/vendor/ -I include/vendor/lua/ \
     -DLUA_COMPAT_5_3 -o build/test_ezmk -lwinhttp -static && ./build/test_ezmk
 ```
 
-> **Note:** the source list above is exactly `TEST_SRC` from `build.sh` (build.sh:93) — keep it in sync if `build.sh` changes; a partial list (e.g. missing `export`/`import`/`compile_db`/`example_data`/`lockfile`/`workspace`/`workspace_build`) fails at link time. Both entry points are excluded: `src/main.cpp` (ezmk's own `main()`) and `src/ezmk_lua_main.cpp` (ezmk-lua's `main()`); `src/vendor/catch2_impl.cpp` provides the test `main()`. `test/test_*.cpp` expands to every unit + integration test file (helpers are `.hpp`, so not matched).
+> **Note:** the source set above matches `TEST_SRC` in `build.sh` (build.sh:107-122). First-party `src/**/*.cpp`, including all group `commands.cpp` files, is compiled; both process entry points are excluded: `src/main.cpp` (ezmk's own `main()`) and `src/lua_rt/ezmk_lua_main.cpp` (ezmk-lua's `main()`). `src/vendor/catch2_impl.cpp` provides the test `main()`. `test/test_*.cpp` expands to every unit + integration test file (helpers are `.hpp`, so not matched).
 
 ## Test framework
 
@@ -81,7 +85,7 @@ test/
 
 ## Current baseline
 
-- **1099 test cases** / **6342 assertions** — full suite via `bash build.sh test-all` (baseline at 1.4.1: 1020/5970; source `build/phase-release-testall.log`, zero regressions)
+- **1282 test cases** / **8819 assertions** (Windows, 1276 passed + 6 skipped) — full suite via `bash build.sh test-all`, measured 2026-12-26 for 1.5.6/dev.2; zero failures
 - Covers: CLI, argparse, config, build, cache, compile_db, export/import, workspace, workspace_build, example, pkg, repo, toolchain, project, i18n, Lua, hooks, util, utils perms, version, crypto, lockfile, file watcher, thread pool
 - Integration tests: `test_integration*.cpp` scenarios tagged `[integration]` (skipped by `bash build.sh test`, included by `test-all`)
 
@@ -90,7 +94,7 @@ test/
 ### Basic structure
 
 ```cpp
-#include "ezmk/build.hpp"  // or other specific headers
+#include "ezmk/common/build/build.hpp"  // or another module header
 #include <catch2/catch.hpp>  // actually: include/vendor/catch2.hpp
 
 TEST_CASE("Module: brief description", "[module]") {

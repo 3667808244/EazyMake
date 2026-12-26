@@ -84,7 +84,7 @@ namespace ezmk::lua_rt {
 
 	// F-19: sandbox execution budget. Sandboxed scripts (utils / build / install
 	// hooks) previously had no lua_sethook, so a runaway loop (`while true do end`)
-	// hung ezmk forever. The count hook below fires every kInstructionBudget VM
+	// hung ezmk forever. The count hook below fires every INSTRUCTION_BUDGET VM
 	// instructions and aborts the script with a Lua error.
 	static constexpr int INSTRUCTION_BUDGET = 100000000;  // ~1e8 instructions per SCRIPT
 	// 1.5.0-pre.1 (D-01): the hook must account for ALL coroutines. A per-thread
@@ -98,7 +98,7 @@ namespace ezmk::lua_rt {
 	static constexpr int RUN_COMMAND_TIMEOUT_SEC = 300;	 // per-command timeout for ezmk.run / run_capture
 	static constexpr int JSON_MAX_DEPTH = 200;			 // json_encode nesting cap
 	// Initial Lua-stack slots reserved at init() (see init() for why): must stay
-	// comfortably above kJsonMaxDepth * (slots per level + margin) so the json
+	// comfortably above JSON_MAX_DEPTH * (slots per level + margin) so the json
 	// converters never force a mid-recursion stack reallocation.
 	static constexpr int LUA_STACK_SLOTS = 4096;
 
@@ -519,7 +519,7 @@ namespace ezmk::lua_rt {
 		// stack to REALLOCATE mid-recursion (initial stack is only 40 slots),
 		// the process heap gets corrupted (crash at ≥ ~36 nesting levels).
 		// Pre-growing far beyond any depth the converters can reach (they are
-		// capped at kJsonMaxDepth below) makes the conversion never trigger a
+		// capped at JSON_MAX_DEPTH below) makes the conversion never trigger a
 		// stack reallocation, so deep nesting degrades to a clean Lua error
 		// instead of heap corruption.
 		lua_checkstack(g_lua_state, LUA_STACK_SLOTS);
@@ -1083,7 +1083,7 @@ namespace ezmk::lua_rt {
 	// luaL_error — the caller still owns the parsed json tree, and a longjmp here
 	// would skip its destructor (and leave partially built Lua tables behind).
 	static bool json_to_lua(lua_State *lua_state, const nlohmann::json &j, int depth = 0) {
-		// 1.4.11 Q4-22: symmetric with lua_to_json's kJsonMaxDepth cap — without it
+		// 1.4.11 Q4-22: symmetric with lua_to_json's JSON_MAX_DEPTH cap — without it
 		// a deeply nested JSON document overflows the C++ stack during conversion.
 		if (depth > JSON_MAX_DEPTH) {
 			return false;
@@ -1770,9 +1770,8 @@ namespace ezmk::lua_rt {
 			}
 		}
 
-		// 1.4.2: the lambda parameter is `Lctx` — naming it `L` shadowed the
-		// enclosing lua_State* parameter (both are the same state, but -Wshadow
-		// made the indirection easy to misread).
+		// 1.4.2: use lua_ctx for the lambda parameter — a distinct name from the
+		// enclosing lua_State* parameter keeps -Wshadow quiet (both are the same state).
 		return run_lua_script_with_ctx(lua_state, script_path, project_root, [&](lua_State *lua_ctx) {
 			lua_createtable(lua_ctx, 0, 3);
 			lua_pushstring(lua_ctx, output.string().c_str());
@@ -1805,7 +1804,7 @@ namespace ezmk::lua_rt {
 			}
 		}
 
-		// 1.4.2: `Lctx` — see the note in run_build_hook_script.
+		// 1.4.2: `lua_ctx` — see the note in run_build_hook_script.
 		return run_lua_script_with_ctx(
 			lua_state, script_path, pkg_root,
 			[&](lua_State *lua_ctx) {

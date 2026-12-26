@@ -1226,7 +1226,7 @@ namespace ezmk::common {
 	// identical (the 1.3.5 tar.gz/zip equivalence test locks this).
 	//
 	// 1.4.2 F-37: pack-side size limit. The extractor refuses any archive whose
-	// entry (or total uncompressed size) exceeds kMaxDecompressedSize, and both
+	// entry (or total uncompressed size) exceeds MAX_DECOMPRESSED_SIZE, and both
 	// packers build the whole archive in memory — so without this check `ezmk pack`
 	// could produce a package that ezmk itself can never install. Failing here is
 	// honest and cheap; file_size() is consulted first so an oversized file is
@@ -1619,7 +1619,7 @@ namespace ezmk::common {
 		// makes safe_extract_path throw — otherwise the reader's FILE* leaks and the
 		// archive stays locked on Windows, so callers can't delete it.
 		try {
-			// 1.1.2 S1: zip-bomb 防护 —— 累计解压总量（与 targz 的 kMaxDecompressedSize
+			// 1.1.2 S1: zip-bomb 防护 —— 累计解压总量（与 targz 的 MAX_DECOMPRESSED_SIZE
 			// 上限同口径）；目录条目不占配额。m_uncomp_size 是 uint64，size_t 均为 64 位。
 			size_t total = 0;
 			for (mz_uint i = 0; i < num; ++i) {
@@ -2024,7 +2024,7 @@ namespace ezmk::common {
 		for (;;) {
 			dw_size = 0;
 			// 1.4.6 Q-06: a failed query/read is a real error — the old code left
-			// dwSize at 0, exited the loop and reported success on a dropped
+			// dw_size at 0, exited the loop and reported success on a dropped
 			// connection (truncated file accepted as a complete download).
 			if (!WinHttpQueryDataAvailable(h_request, &dw_size)) {
 				read_ok = false;

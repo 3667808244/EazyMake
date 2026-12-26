@@ -27,7 +27,7 @@ namespace ezmk::example {
 	void list_examples();
 
 	// 1.2.3: `ezmk example <name>` — 按嵌入表生成示例到 <output_dir>/<name>/。
-	// 目标目录已存在或示例名未知 → 抛 ezmk::defines::fatal_error。
+	// 目标目录已存在或示例名未知 → 抛 ezmk::defines::FatalError。
 	void create_example(const std::string &name, const fs::path &output_dir = ".");
 
 }  // namespace ezmk::example

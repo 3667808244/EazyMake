@@ -76,7 +76,7 @@ int main(int argc, char **argv) {
 		return 2;
 	}
 
-	// 1.4.11 Q4-25: ezmk::common::fatal throws ezmk::defines::fatal_error; without a catch it escapes
+	// 1.4.11 Q4-25: ezmk::common::fatal throws ezmk::defines::FatalError; without a catch it escapes
 	// main() and the process dies via std::terminate (non-1 exit + noisy dump)
 	// instead of a clean error exit like the main ezmk binary.
 	try {

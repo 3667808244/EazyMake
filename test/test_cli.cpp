@@ -726,7 +726,7 @@ TEST_CASE("print_group_usage: 1.5.6 localized group pages", "[cli][1.5.6]") {
 // ===================================================================
 
 TEST_CASE("cli parse: project new with --type missing value should throw", "[cli]") {
-	// --type requires a value; if missing, fatal() throws ezmk::defines::fatal_error
+	// --type requires a value; if missing, fatal() throws ezmk::defines::FatalError
 	REQUIRE_THROWS_AS(TestArgs({ "project", "new", "myapp", "--type" }).parse(), ezmk::defines::FatalError);
 }
 

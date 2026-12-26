@@ -84,7 +84,7 @@ TEST_CASE("parse_options: options and positionals interleave", "[argparse][1.1.3
 
 // ---- error cases ----
 
-TEST_CASE("parse_options: missing value throws ezmk::defines::fatal_error", "[argparse][1.1.3]") {
+TEST_CASE("parse_options: missing value throws ezmk::defines::FatalError", "[argparse][1.1.3]") {
 	REQUIRE_THROWS_AS(run_parse({ "cmd", "--key" }, { { '\0', "key", true } }), ezmk::defines::FatalError);
 }
 
@@ -92,15 +92,15 @@ TEST_CASE("parse_options: empty inline value is a missing value", "[argparse][1.
 	REQUIRE_THROWS_AS(run_parse({ "cmd", "--key=", "value" }, { { '\0', "key", true } }), ezmk::defines::FatalError);
 }
 
-TEST_CASE("parse_options: unknown long option throws ezmk::defines::fatal_error", "[argparse][1.1.3]") {
+TEST_CASE("parse_options: unknown long option throws ezmk::defines::FatalError", "[argparse][1.1.3]") {
 	REQUIRE_THROWS_AS(run_parse({ "cmd", "--bogus" }, {}), ezmk::defines::FatalError);
 }
 
-TEST_CASE("parse_options: value passed to a switch throws ezmk::defines::fatal_error", "[argparse][1.1.3]") {
+TEST_CASE("parse_options: value passed to a switch throws ezmk::defines::FatalError", "[argparse][1.1.3]") {
 	REQUIRE_THROWS_AS(run_parse({ "cmd", "--flag=val" }, { { '\0', "flag", false } }), ezmk::defines::FatalError);
 }
 
-TEST_CASE("parse_options: unknown short option throws ezmk::defines::fatal_error", "[argparse][1.1.3]") {
+TEST_CASE("parse_options: unknown short option throws ezmk::defines::FatalError", "[argparse][1.1.3]") {
 	REQUIRE_THROWS_AS(run_parse({ "cmd", "-q" }, {}), ezmk::defines::FatalError);
 }
 
