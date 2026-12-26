@@ -47,6 +47,44 @@
 
 破坏性变更仅在 `2.0.0` 引入，且至少提前一个次版本（`1.x.0`）给出弃用警告。
 
+## 1.99.0-dev.1 (2026-12-26) — 命名空间、入口函数与源码布局
+
+> **状态：✅ 已完成（开发版本，未发布；2026-12-26；本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败）** —— 1.99.0（2.0.0-preview）的首个 dev，纯结构整理，版本号仍为 1.5.6，宿主标准仍为 ISO C++17，CLI 行为不变。详见 [设计](plans/1.99.x/1.99.0-dev.1.md) 与 [逐文件映射清单](plans/1.99.x/1.99.0-dev.1-mapping.md)。
+
+### 破坏性变更（公共源码 API）
+
+自有源码、公共头与测试统一到 `ezmk` 根命名空间下的职责子命名空间：
+
+| 旧命名空间 | 新命名空间 |
+|------------|------------|
+| `ezmk::util`（util / file_watcher / thread_pool / version）、`ezmk::crypto` | `ezmk::common` |
+| `ezmk::i18n` | `ezmk::common::i18n` |
+| `ezmk::cli` | `ezmk::common::cli` |
+| `ezmk::build` / `cache` / `toolchain` / `compile_db` / `lockfile` | `ezmk::common::build` |
+| `ezmk::skills` | `ezmk::common::skills` |
+| `ezmk::import` | `ezmk::project` |
+| `ezmk::export_gen` | `ezmk::project::exporter`（C++ 的 `export` 是关键字，目录仍为 `project/export/`） |
+| `ezmk::workspace_build` | `ezmk::workspace` |
+| `ezmk::lua` | `ezmk::lua_rt` |
+| `ezmk::fatal_error` | `ezmk::defines::fatal_error` |
+| `ezmk::config::VersionConstraint`、`ezmk::config::LanguageInfo` | `ezmk::defines::VersionConstraint`、`ezmk::defines::LanguageInfo` |
+
+- 新增 `include/ezmk/defines.hpp`（`ezmk::defines`）；不保留旧命名空间别名或 `using` 兼容层。
+- `include/ezmk/<module>.hpp` 按归属迁入 `include/ezmk/common`、`project`、`pkg`、`config`、`lua_rt`、`workspace`、`repo`、`example` 等对应目录（如 `ezmk/build.hpp` → `ezmk/common/build/build.hpp`）；`i18n_keys.def`、`logo.gen.h`、`version.hpp`、`test_assert.h` 保留原位。
+
+### 入口与源码布局
+
+- 入口分为根 `main` → `ezmk::<group>::main` → `ezmk::<group>::cmd_*`；顶层 `help` / `version` / `utils` 使用 `ezmk::cmd_help` / `cmd_version` / `cmd_utils`。各组声明位于新 `include/ezmk/<group>/commands.hpp`，顶层声明在 `include/ezmk/commands.hpp`。
+- 原 `main.cpp` 的命令业务体、组级 helper 和配置专用 helper 搬到各组 `src/<group>/commands.cpp`；`generate_compile_db_entry` 下沉 `ezmk::common::build`。根入口只保留启动初始化、清理与第一层分派。
+- 源码按 `src/common/{i18n,cli,build,skills}`、`src/project/export`、`src/pkg`、`src/config`、`src/lua_rt`、`src/workspace`、`src/repo`、`src/example` 归位；同步 `build.sh` 的递归源文件收集、生成文件/stale 检查、`scripts/embed_*.py`、`check_config_docs.py`、`check_man_sync.py`、测试 include 与活动文档路径。`CXXFLAGS` 默认 `-std=c++17` 未改，`src/vendor/` 不动。
+
+### 验证
+
+- `bash build.sh` 成功（`build/ezmk`、`build/ezmk-lua`）。
+- `bash build.sh test`：1145 用例（1141 通过 / 4 跳过）、7906 断言全部通过；`bash build.sh test-all`：1282 用例（1276 通过 / 6 跳过）、8819 断言全部通过，与开工前本地实测一致（发布的 1.5.6 记录为 1282/8807 / 8 跳过）。
+- `scripts/check_i18n.py`（472 键）、`scripts/check_man_sync.py`、`scripts/check_config_docs.py` 通过。代码提交 `dcdd6a5`；`2ed4cdf` 修复全新 checkout 的生成目录创建。
+- GitHub Actions [CI run 51910008533](https://github.com/3667808244/EazyMake/actions/runs/51910008533) 全绿：Ubuntu test-all 1282 用例（1276 通过 / 6 跳过）/ 8830 断言；Windows unit 1145 用例（1140 通过 / 5 跳过）/ 7905 断言；man pages、zsh completions 成功。首次 CI run 51909299657 发现 `src/common/skills` 只含被忽略的生成文件、全新 checkout 中不存在；修复后 `build.sh` 在生成前用 `mkdir -p` 创建各生成目录，本地删除该目录后重建及全量回归通过。
+
 ## 1.5.6 (2026-12-22) — 精简根帮助与命令组 help 入口
 
 > **状态：✅ 已发布（2026-12-22；tag `v1.5.6`；Release run `51037409806`；prep CI run `51034882312` 全绿；全量 1282/8807 / 8 跳过 / 0 失败）** —— 详细设计见 [plans/1.5.x/1.5.6.md](plans/1.5.x/1.5.6.md)；基线 1.5.5 全量 1277/8489。
