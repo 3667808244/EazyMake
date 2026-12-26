@@ -128,7 +128,7 @@ namespace ezmk::common::build {
 	// 1.3.0-dev.2: command-line length fallback — compile/link commands exceeding
 	// the Windows CreateProcess limit fail cryptically ("command line too long"),
 	// and injected workspace sibling args (-I/-L/-l) make large projects hit it
-	// easily. When the joined command would exceed kResponseFileThreshold (16K
+	// easily. When the joined command would exceed RESPONSE_FILE_THRESHOLD (16K
 	// chars, conservative vs the 32767 limit), the args (minus argv[0] = the
 	// compiler) are written one-per-line into a GCC response file under rsp_dir
 	// and the command becomes `compiler @<rsp>` (GCC/Clang native response-file

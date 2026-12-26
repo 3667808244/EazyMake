@@ -40,7 +40,7 @@ namespace ezmk::common {
 	void error(std::string_view msg);
 	// 1.5.0-dev.6 R-07: runtime/exception error, never suppressed by log_level.
 	void error_always(std::string_view msg);
-	[[noreturn]] void fatal(std::string_view msg);	// throws ezmk::defines::fatal_error
+	[[noreturn]] void fatal(std::string_view msg);	// throws ezmk::defines::FatalError
 	// 0.9.8+: structured info line — [ezmk] prefix, no color, stderr, with newline.
 	// Intended for multi-line structured output (pkg info, repo info, repo list).
 	void info_line(std::string_view msg);
@@ -102,7 +102,7 @@ namespace ezmk::common {
 
 	// 1.1.2 C1: atomically move `from` into place at `to` (rename first; on failure
 	// e.g. a locked target on Windows, fall back to copy_file + remove temp). Throws
-	// ezmk::defines::fatal_error if both fail, so callers must NOT report success.
+	// ezmk::defines::FatalError if both fail, so callers must NOT report success.
 	void atomic_rename(const fs::path &from, const fs::path &to);
 
 	// 1.5.0-dev.12 (A-05): create a private temporary directory (mkdtemp → 0700 on

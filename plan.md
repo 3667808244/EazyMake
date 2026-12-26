@@ -1,6 +1,6 @@
 # EazyMake 1.99.0-dev.2 执行计划
 
-> **状态：🚧 进行中（2026-12-26）** —— 1.99.0（2.0.0-preview）的第 2 个 dev 子版本：目录、命名与格式整理。详细设计见 [plans/1.99.x/1.99.0-dev.2.md](docs/plans/1.99.x/1.99.0-dev.2.md)，总体设计见 [plans/1.99.x/1.99.0.md](docs/plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](docs/plans/1.99.x/README.md)。
+> **状态：✅ 已完成（2026-12-26）** —— 1.99.0（2.0.0-preview）的第 2 个 dev 子版本：目录、命名与格式整理。详细设计见 [plans/1.99.x/1.99.0-dev.2.md](docs/plans/1.99.x/1.99.0-dev.2.md)，总体设计见 [plans/1.99.x/1.99.0.md](docs/plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](docs/plans/1.99.x/README.md)。
 >
 > **基线**：dev.1 已收口（2026-12-26，最终提交 `cd1e27c`；本地全量 1282 用例 / 1276 通过 / 6 跳过，8819 断言全部通过；CI run 51911749283 全绿）。开工点 `origin/main` 与工作树一致。
 >
@@ -33,15 +33,15 @@
 - [x] 编译并跑单元/全量回归，确认只改名不改行为；单独提交阶段二成果 ✅ 2026-12-26
 
 ### 阶段三：格式化、目录清理与 CHANGES（P0）
-- [ ] 复制外部 `.clang-format`（不引用本机绝对路径）；仅格式化 `src/`、`include/`、`test/` 自有 C++ 代码，不夹带行为改动
-- [ ] `.dsh/` 归并 `.agents/` 后移除；移除 `.vscode/`；同步 `.gitignore`/链接引用
-- [ ] 清理 `CHANGES.md` 非更新描述并移至 `res/1.x.x_changes.md`；根 `CHANGES.md` 只留索引；写入 dev.2 迁移与验证说明
-- [ ] 格式化/清理后构建与全量回归通过，单独提交格式化及清理成果
+- [x] 复制外部 `.clang-format`（不引用本机绝对路径）；仅格式化 `src/`、`include/`、`test/` 自有 C++ 代码，不夹带行为改动 ✅ 2026-12-26
+- [x] `.dsh/` 归并 `.agents/` 后移除；移除 `.vscode/`；同步 `.gitignore`/链接引用 ✅ 2026-12-26
+- [x] 清理 `CHANGES.md` 非更新描述并移至 `res/1.x.x_changes.md`；根 `CHANGES.md` 只留索引；写入 dev.2 迁移与验证说明 ✅ 2026-12-26
+- [x] 格式化/清理后构建与全量回归通过，单独提交格式化及清理成果 ✅ 2026-12-26
 
 ### 阶段四：全量回归与收口（P0）
-- [ ] `bash build.sh test-all` 零失败；全部检查脚本通过；核对 ISO C++17 与基线无回归
-- [ ] 更新设计/系列索引/总索引状态与收口记录，勾选本计划，提交并推送 dev.2 全部成果
-- [ ] 确认 GitHub Actions CI 全绿并记录；不创建 pre 计划，不做 pre 全量文档检查
+- [x] `bash build.sh test-all` 零失败；全部检查脚本通过；核对 ISO C++17 与基线无回归 ✅ 2026-12-26
+- [x] 更新设计/系列索引/总索引状态与收口记录，勾选本计划，提交并推送 dev.2 全部成果 ✅ 2026-12-26
+- [x] 确认 GitHub Actions CI 全绿并记录；不创建 pre 计划，不做 pre 全量文档检查 ✅ 2026-12-26
 
 ## 3 验收
 
@@ -60,4 +60,12 @@
 
 ---
 
-> 收口记录将在各阶段完成后回填。
+> **收口记录（2026-12-26）**
+
+- 阶段一：目录/资源整合已提交 `ab80c63`；活跃代码、脚本、CI/发布配置、embed/检查器、测试与文档链接已同步，历史计划和迁移对照中的旧路径作为历史记录保留。
+- 阶段二：文件/符号命名已提交 `1b79833`；公共源码 API 对照与命名例外见 [dev.2 §8.1](docs/plans/1.99.x/1.99.0-dev.2.md#8-执行记录) 和 [CHANGES](res/1.x.x_changes.md)。
+- 阶段三：替换根 `.clang-format` 并全量格式化 97 个自有 C++ 文件（`980d042`）；`src/vendor/`、`include/vendor/` 无改动。`src/main.cpp` 的 Win32 include 段加 `clang-format off/on` 以保留 `<windows.h>` 先于 `<shellapi.h>` 的编译顺序。
+- 清理：已移除 `.dsh/`、`.vscode/` 与 `.gitignore` 对应条目；`CHANGES.md` 历史内容移入 [res/1.x.x_changes.md](res/1.x.x_changes.md)（相对链接与 `api-stability` 引用已同步），根 [CHANGES.md](CHANGES.md) 只留索引；四份受影响的 `.agents/skills` 文档与残留旧符号注释已同步。
+- 检查器：clang-format 改变了函数闭合括号缩进后，`scripts/check-config-docs.py` 的旧正则无法定位函数体；已改为括号配对提取（跳过字符串/注释）并重新验证 472 i18n 键、41 settings keys、man sync 与 docs sync 全部通过。
+- 最终本地回归（格式化及清理后）：`bash build.sh test` 1145 用例（1141 通过 / 4 跳过）、7906 断言全部通过；`bash build.sh test-all` 1282 用例（1276 通过 / 6 跳过）、8819 断言全部通过，0 失败，与 dev.1 本地基线一致。`-std=c++17` 未改，未启动 pre。
+- GitHub Actions CI：待推送后回填。

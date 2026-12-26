@@ -51,7 +51,7 @@ namespace ezmk::workspace {
 
 	// ---- Root location (symmetric to ezmk::common::locate_project_root) ----
 
-	// Upward workspace-root search limit — mirrors ezmk::common::kProjectRootMaxUp.
+	// Upward workspace-root search limit — mirrors ezmk::common::PROJECT_ROOT_MAX_UP.
 	inline constexpr int WORKSPACE_ROOT_MAX_UP = 5;
 
 	// Starting from `start_dir` (itself level 0), walk up at most `max_up` parent

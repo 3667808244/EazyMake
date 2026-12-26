@@ -569,7 +569,7 @@ TEST_CASE("atomic_rename: moves file into place, overwriting existing target", "
 	ezmk::common::remove_all(tmp);
 }
 
-TEST_CASE("atomic_rename: missing source throws ezmk::defines::fatal_error", "[util][1.1.2]") {
+TEST_CASE("atomic_rename: missing source throws ezmk::defines::FatalError", "[util][1.1.2]") {
 	auto tmp = fs::temp_directory_path() / "ezmk_rename_missing_test";
 	ezmk::common::remove_all(tmp);
 	ezmk::common::create_directories(tmp);
@@ -765,7 +765,7 @@ TEST_CASE("info/warn/error do not throw", "[util]") {
 	REQUIRE_NOTHROW(error("test error message"));
 }
 
-TEST_CASE("fatal throws ezmk::defines::fatal_error", "[util]") {
+TEST_CASE("fatal throws ezmk::defines::FatalError", "[util]") {
 	REQUIRE_THROWS_AS(fatal("test fatal error"), ezmk::defines::FatalError);
 }
 
@@ -1246,7 +1246,7 @@ TEST_CASE("parse_version_component: saturates on overflow", "[util][1.4.6]") {
 //
 // miniz 在 init 阶段就读中央目录。这里先写一个真实小 zip，再手工篡改中央目录
 // 条目，伪造巨大的 uncompressed size，验证 extract_zip 在解压前拒绝（与 targz
-// 的 kMaxDecompressedSize = 1 GiB 上限同口径）。
+// 的 MAX_DECOMPRESSED_SIZE = 1 GiB 上限同口径）。
 
 TEST_CASE("extract_zip: rejects oversized entry (zip-bomb)", "[util]") {
 	auto tmp = fs::temp_directory_path() / "ezmk_zip_bomb_test";
@@ -1281,7 +1281,7 @@ TEST_CASE("extract_zip: rejects oversized entry (zip-bomb)", "[util]") {
 
 	bytes[cd + 10] = '\x08';  // method: STORE(0) → DEFLATE(8)
 	bytes[cd + 11] = '\x00';
-	// uncompressed size: 1 → 1 GiB + 1（0x40000001，与 kMaxDecompressedSize 对齐，
+	// uncompressed size: 1 → 1 GiB + 1（0x40000001，与 MAX_DECOMPRESSED_SIZE 对齐，
 	// uint32 可表示，且 ≠ 0xFFFFFFFF 不会被 miniz 当作 zip64 标记）
 	const uint32_t huge = 0x40000001u;
 	for (int b = 0; b < 4; ++b) bytes[cd + 24 + b] = static_cast<char>((huge >> (8 * b)) & 0xff);

@@ -693,7 +693,7 @@ namespace ezmk::common::build {
 					archives.push_back(pkg::select_precompiled_archive(pkg_lib, pkg_root.filename().string()));
 				} catch (const std::exception &e) {
 					// 1.2.0-dev.10: precompiled_strict mismatch is a deliberate
-					// fail-fast (ezmk::defines::fatal_error) — propagate instead of degrading to
+					// fail-fast (ezmk::defines::FatalError) — propagate instead of degrading to
 					// a skip warning.
 					if (dynamic_cast<const ezmk::defines::FatalError *>(&e)) throw;
 					::ezmk::common::warn(std::string("skipping precompiled archive for '") +
@@ -1487,7 +1487,7 @@ namespace ezmk::common::build {
 		}
 
 		// Execute a link/archive command with standard error handling and atomic rename.
-		// Returns the final output path on success; throws ::ezmk::defines::fatal_error on failure.
+		// Returns the final output path on success; throws ::ezmk::defines::FatalError on failure.
 		static fs::path execute_link(const std::string &cmd, const fs::path &output, const fs::path &output_tmp,
 									 bool verbose, ezmk::common::i18n::I18nKey action_key,
 									 const std::string &target_name, ezmk::common::i18n::I18nKey fail_key,

@@ -46,7 +46,7 @@ namespace ezmk::common::cli {
 	// Tokenize argv[begin, argc) per the GNU rules above.
 	// On an unknown option, a missing value, or a value passed to a switch,
 	// reports a localized, command-scoped error via ezmk::common::fatal (throws
-	// ezmk::defines::fatal_error). cmd_name is used in those messages, e.g.
+	// ezmk::defines::FatalError). cmd_name is used in those messages, e.g.
 	// "ezmk project build".
 	ParsedOptions parse_options(int argc, char **argv, int begin, const std::vector<OptionSpec> &spec,
 								std::string_view cmd_name);

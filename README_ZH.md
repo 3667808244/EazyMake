@@ -8,7 +8,7 @@
 
 **设计理念：** 易用优先，功能从简。[复杂构建](docs/online/zh/complex-builds.md)请使用 CMake。
 
-> **v1.1.0 起公共 API 永久稳定。** 破坏性变更仅在 `2.0.0` 引入，并提前至少一个次版本发出弃用警告。详见 [CHANGES.md](CHANGES.md#api-stability)。
+> **v1.1.0 起公共 API 永久稳定。** 破坏性变更仅在 `2.0.0` 引入，并提前至少一个次版本发出弃用警告。详见 [CHANGES.md](res/1.x.x_changes.md#api-stability)。
 
 ## 目录
 

@@ -63,7 +63,7 @@ int main(int argc, char **argv) {
 	ezmk::common::init_console();
 
 	try {
-		// 1.5.0: ezmk::lua_rt::init() raises ezmk::defines::fatal_error on luaL_newstate / self-check
+		// 1.5.0: ezmk::lua_rt::init() raises ezmk::defines::FatalError on luaL_newstate / self-check
 		// failure. It used to run before the try block, so a failed init
 		// escaped main() (std::terminate, no cleanup) instead of exiting 1.
 		ezmk::lua_rt::init();  // initialize Lua interpreter

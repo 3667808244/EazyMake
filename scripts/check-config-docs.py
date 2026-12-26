@@ -34,29 +34,57 @@ def read_text(path: Path) -> str:
         raise SystemExit(1)
 
 
+def function_body(source: str, signature: str) -> str | None:
+    """Return the brace-balanced body of the first function matching signature."""
+    match = re.search(signature + r"\s*\{", source)
+    if not match:
+        return None
+    start = match.end()
+    depth = 1
+    i = start
+    while i < len(source) and depth:
+        c = source[i]
+        if c in '"\'':
+            quote = c
+            i += 1
+            while i < len(source):
+                if source[i] == "\\":
+                    i += 2
+                    continue
+                i += 1
+                if source[i - 1] == quote:
+                    break
+            continue
+        if c == "/" and i + 1 < len(source) and source[i + 1] == "/":
+            end = source.find("\n", i + 2)
+            i = len(source) if end < 0 else end + 1
+            continue
+        if c == "/" and i + 1 < len(source) and source[i + 1] == "*":
+            end = source.find("*/", i + 2)
+            i = len(source) if end < 0 else end + 2
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+        i += 1
+    return source[start : i - 1] if depth == 0 else None
+
+
 def main() -> int:
     source = read_text(CONFIG)
 
-    known_block = re.search(
-        r"bool\s+is_known_settings_key\s*\([^)]*\)\s*\{(.*?)\n\}",
-        source,
-        re.S,
-    )
-    if not known_block:
+    known_body = function_body(source, r"bool\s+is_known_settings_key\s*\([^)]*\)")
+    if known_body is None:
         print("FAIL: cannot locate is_known_settings_key() in src/config/config.cpp", file=sys.stderr)
         return 1
 
-    known = set(re.findall(r'"([a-z_]+)"', known_block.group(1)))
+    known = set(re.findall(r'"([a-z_]+)"', known_body))
 
-    parse_block = re.search(
-        r"void\s+parse_settings_table\s*\([^)]*\)\s*\{(.*?)\n\}",
-        source,
-        re.S,
-    )
-    if not parse_block:
+    body = function_body(source, r"void\s+parse_settings_table\s*\([^)]*\)")
+    if body is None:
         print("FAIL: cannot locate parse_settings_table() in src/config/config.cpp", file=sys.stderr)
         return 1
-    body = parse_block.group(1)
     read_keys = set(re.findall(r'read_(?:string|bool|int)\([^,]+,\s*"([a-z_]+)"', body))
     read_keys.add("initial_commit")  # special tri-state reader
     read_keys.add("gen_agent_skills")  # bool|string reader

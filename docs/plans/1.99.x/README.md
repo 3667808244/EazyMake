@@ -1,6 +1,6 @@
 # 1.99.x — 2.0.0 预览系列
 
-> **1.99.0（2.0.0-preview）** 是 2.0.0 的预览版本，集中做一批允许破坏兼容性的结构整理，为 2.0.0 正式版铺路。**状态：🚧 进行中（2026-12-24 立项；dev.1 ✅ 已完成，dev.2~dev.9 待执行；pre 暂不启动）**；总体设计见 [1.99.0.md](1.99.0.md)，总索引见 [plans/README.md](../README.md)。基线为 1.5.6（tag `v1.5.6`；全量 1282/8807 / 8 跳过 / 0 失败）。
+> **1.99.0（2.0.0-preview）** 是 2.0.0 的预览版本，集中做一批允许破坏兼容性的结构整理，为 2.0.0 正式版铺路。**状态：🚧 进行中（2026-12-24 立项；dev.1、dev.2 ✅ 已完成，dev.3~dev.9 待执行；pre 暂不启动）**；总体设计见 [1.99.0.md](1.99.0.md)，总索引见 [plans/README.md](../README.md)。基线为 1.5.6（tag `v1.5.6`；全量 1282/8807 / 8 跳过 / 0 失败）。
 >
 > **硬约束（不可变更）**：本版 **全程锁定 ISO C++17**（`-std=c++17`），不升级到 C++20/C++23，禁用 C++20+ 语法、标准库设施与编译器扩展；所有子版本与提交均受约束。pre（发布前收口）按用户指示暂不启动。
 
@@ -13,7 +13,7 @@
 | 子版本 | 主题 | 关键交付 | 依赖 | 状态 |
 |--------|------|----------|------|------|
 | [1.99.0-dev.1](1.99.0-dev.1.md) | 命名空间、入口函数与源码布局 | `ezmk::defines/common/project/project::exporter/pkg/config/lua_rt` 等；组入口与 `cmd_*`；文件归位 | 1.5.6 | ✅ 已完成 |
-| [1.99.0-dev.2](1.99.0-dev.2.md) | 目录、命名与格式整理 | `docs/`、`man/`、`plans/`、`tutorial/` 整合；资源入 `res/`；文件/符号命名、clang-format 全量格式化；`.dsh`/`.vscode` 清理；`CHANGES.md` 清理 | dev.1 | 📝 待执行 |
+| [1.99.0-dev.2](1.99.0-dev.2.md) | 目录、命名与格式整理 | `docs/`、`man/`、`plans/`、`tutorial/` 整合；资源入 `res/`；文件/符号命名、clang-format 全量格式化；`.dsh`/`.vscode` 清理；`CHANGES.md` 清理 | dev.1 | ✅ 已完成（2026-12-26） |
 | [1.99.0-dev.3](1.99.0-dev.3.md) | 配置模型与实验性开关 | `extra_lang_dir`、`custom_files`；`[future]` 节（未知项只 warning）；`[settings].auto_update_compile_command` | dev.1 | 📝 待执行 |
 | [1.99.0-dev.4](1.99.0-dev.4.md) | 默认模板与默认创建 | `[project].src_dirs`、`targets`、`link.profile.*`、`[test]` 默认框架 `ezmk`；`.gitignore`、`lib/`、`README.md` 一级标题 | dev.1、dev.3 | 📝 待执行 |
 | [1.99.0-dev.5](1.99.0-dev.5.md) | `project export` 命令组与 `build-script` | 导出子命令组；`-f posix|pwsh|win`；`win`→`.bat`、`pwsh`→`.ps1`；与 `build-package` 共用生成器 | dev.1 | 📝 待执行 |
@@ -22,7 +22,7 @@
 | [1.99.0-dev.8](1.99.0-dev.8.md) | 依赖检查、清理与 `example` 弃用 | vendor 更新检查；清理无引用旧实现；`example` 标为弃用并警告 | dev.1~dev.7 | 📝 待执行 |
 | [1.99.0-dev.9](1.99.0-dev.9.md) | 文档、i18n 与 dev 收口 | 文档/man/i18n/CHANGES；全量回归与索引；dev 收口 | dev.1~dev.8 | 📝 待执行 |
 
-> **进展（2026-12-26）**：dev.1 ✅ 已完成（本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败；全新检出构建目录修复后 [CI run 51910008533](https://github.com/3667808244/EazyMake/actions/runs/51910008533) 全绿）；dev.2~dev.9 尚未开始，pre 暂不写。
+> **进展（2026-12-26）**：dev.1 ✅ 已完成（本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败；全新检出构建目录修复后 [CI run 51910008533](https://github.com/3667808244/EazyMake/actions/runs/51910008533) 全绿）；dev.2 ✅ 已完成（本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败；CI 待回填）；dev.3~dev.9 尚未开始，pre 暂不写。
 
 ## 依赖关系
 

@@ -16,7 +16,7 @@ namespace ezmk::common::build {
 	// language: "C++" or "C" (from ::ezmk::defines::LanguageInfo context).
 	// Returns the compiler executable name (e.g. "g++", "/usr/bin/clang++").
 	// Result is cached per process — only probes on first call per language.
-	// Throws ::ezmk::defines::fatal_error if no compiler is found.
+	// Throws ::ezmk::defines::FatalError if no compiler is found.
 	std::string detect_compiler(const std::string &language);
 
 	// Run a full build: compile all sources, link according to project.type.
