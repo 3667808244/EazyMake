@@ -4,7 +4,7 @@ embed_locale.py — Convert locale/*.json into a C++ source file that embeds
 the locale data as compile-time string constants.
 
 Usage:
-  python scripts/embed_locale.py locale/ > src/locale_data.cpp
+  python scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
 
 The output defines:
   const std::map<std::string, std::string> embedded_locales = { ... };
@@ -77,7 +77,7 @@ def main():
     print('#include <map>')
     print('#include <string>')
     print()
-    print("namespace ezmk::i18n {")
+    print("namespace ezmk::common::i18n {")
     print()
     print("// 0.2.4+: Flag signalling embedded data is available (see i18n.cpp).")
     print("extern const bool g_has_embedded_locales = true;")
@@ -89,7 +89,7 @@ def main():
 
     print("};")
     print()
-    print("} // namespace ezmk::i18n")
+    print("} // namespace ezmk::common::i18n")
 
 
 if __name__ == "__main__":

@@ -4,9 +4,9 @@
 #include "catch2.hpp"
 #include "test_helpers.hpp"
 #include "test_integration_helpers.hpp"
-#include "ezmk/util.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/toolchain.hpp"
+#include "ezmk/common/util.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/build/toolchain.hpp"
 #include "nlohmann_json.hpp"
 
 #include <algorithm>

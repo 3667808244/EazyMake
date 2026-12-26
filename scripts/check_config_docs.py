@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "src" / "config.cpp"
+CONFIG = ROOT / "src" / "config" / "config.cpp"
 
 DOCS = {
     "docs/zh/user_config.md": ROOT / "docs/zh/user_config.md",
@@ -43,7 +43,7 @@ def main() -> int:
         re.S,
     )
     if not known_block:
-        print("FAIL: cannot locate is_known_settings_key() in src/config.cpp", file=sys.stderr)
+        print("FAIL: cannot locate is_known_settings_key() in src/config/config.cpp", file=sys.stderr)
         return 1
 
     known = set(re.findall(r'"([a-z_]+)"', known_block.group(1)))
@@ -54,7 +54,7 @@ def main() -> int:
         re.S,
     )
     if not parse_block:
-        print("FAIL: cannot locate parse_settings_table() in src/config.cpp", file=sys.stderr)
+        print("FAIL: cannot locate parse_settings_table() in src/config/config.cpp", file=sys.stderr)
         return 1
     body = parse_block.group(1)
     read_keys = set(re.findall(r'read_(?:string|bool|int)\([^,]+,\s*"([a-z_]+)"', body))

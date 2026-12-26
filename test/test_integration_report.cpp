@@ -4,9 +4,9 @@
 #include "catch2.hpp"
 #include "test_helpers.hpp"
 #include "test_integration_helpers.hpp"
-#include "ezmk/util.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/toolchain.hpp"
+#include "ezmk/common/util.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/build/toolchain.hpp"
 #include "nlohmann_json.hpp"
 
 #include <algorithm>
@@ -477,8 +477,8 @@ TEST_CASE("integration: pack default format and .sha256 sidecar (1.3.5)", "[inte
     // in "<hash>  <filename>" form.
     std::string s_tgz = file_read(tgz.string() + ".sha256");
     std::string s_zip = file_read(zip.string() + ".sha256");
-    REQUIRE(s_tgz.find(ezmk::crypto::sha256_file(tgz)) != std::string::npos);
-    REQUIRE(s_zip.find(ezmk::crypto::sha256_file(zip)) != std::string::npos);
+    REQUIRE(s_tgz.find(ezmk::common::sha256_file(tgz)) != std::string::npos);
+    REQUIRE(s_zip.find(ezmk::common::sha256_file(zip)) != std::string::npos);
     REQUIRE(s_tgz.find("def135-1.0.0.tar.gz") != std::string::npos);
     REQUIRE(s_zip.find("def135-1.0.0.zip") != std::string::npos);
 
@@ -605,7 +605,7 @@ TEST_CASE("integration: pkg install sidecar missing or explicit --sha256 precede
         std::string wrong_hash(64, 'f');
         file_write(sidecar, wrong_hash + "  sc_miss-1.0.0.tar.gz\n");
         fs::path proj = make_consumer("app_sc_expl");
-        std::string correct = ezmk::crypto::sha256_file(archive);
+        std::string correct = ezmk::common::sha256_file(archive);
         ProcResult inst = run_ezmk("pkg install \"" + archive.string() +
                                    "\" --sha256 " + correct + " -p -y", proj);
         INFO("explicit-sha install stderr: " << inst.err);

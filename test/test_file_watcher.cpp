@@ -2,8 +2,8 @@
 // Conditionally compiled based on platform — FileWatcher requires OS-specific APIs.
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/file_watcher.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/file_watcher.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -14,7 +14,7 @@
 #include <thread>
 
 namespace fs = std::filesystem;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 // ===================================================================
 // Helpers

@@ -2,10 +2,10 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/export.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/toolchain.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/project/export/export.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/build/toolchain.hpp"
+#include "ezmk/common/util.hpp"
 #include "nlohmann_json.hpp"
 
 #include <filesystem>
@@ -14,7 +14,7 @@
 
 namespace fs = std::filesystem;
 using namespace ezmk::config;
-using namespace ezmk::export_gen;
+using namespace ezmk::project::exporter;
 
 namespace {
 
@@ -102,9 +102,9 @@ TEST_CASE("export cmake: precompiled reuses the archive selector (dev.11)", "[ex
     cfg.project.precompiled = true;
     fs::create_directories(tmp.path / "lib");
     // Only a toolchain-tagged archive (L3: same compiler, no abi segment).
-    std::string plat = ezmk::util::detect_platform_tag();
-    auto tc = ezmk::toolchain::detect_toolchain();
-    std::string comp = ezmk::toolchain::compiler_tag(tc);
+    std::string plat = ezmk::common::detect_platform_tag();
+    auto tc = ezmk::common::build::detect_toolchain();
+    std::string comp = ezmk::common::build::compiler_tag(tc);
     REQUIRE_FALSE(comp.empty());
     std::string tag = plat + "-" + comp;
     { std::ofstream(tmp.path / "lib" / ("libpre." + tag + ".a")) << "x"; }
@@ -435,7 +435,7 @@ TEST_CASE("export cmake: refuses overwrite without --overwrite", "[export]") {
     TempDir tmp;
     auto cfg = make_exe_config();
     { std::ofstream(tmp.path / "CMakeLists.txt") << "old\n"; }
-    REQUIRE_THROWS_AS(export_cmake(cfg, tmp.path, ExportOptions{}), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(export_cmake(cfg, tmp.path, ExportOptions{}), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("export cmake: --overwrite replaces existing file", "[export]") {
@@ -445,7 +445,7 @@ TEST_CASE("export cmake: --overwrite replaces existing file", "[export]") {
     ExportOptions opts;
     opts.overwrite = true;
     REQUIRE_NOTHROW(export_cmake(cfg, tmp.path, opts));
-    auto content = ezmk::util::file_read(tmp.path / "CMakeLists.txt");
+    auto content = ezmk::common::file_read(tmp.path / "CMakeLists.txt");
     REQUIRE(content.find("cmake_minimum_required") != std::string::npos);
 }
 
@@ -453,7 +453,7 @@ TEST_CASE("export cmake: --overwrite replaces existing file", "[export]") {
 // 1.4.0-dev.1 — project export vscode (debug config trio)
 // ===================================================================
 
-using ezmk::toolchain::CompilerFamily;
+using ezmk::common::build::CompilerFamily;
 
 // ---- per-platform debugger table (design §3.2) ----
 
@@ -510,7 +510,7 @@ TEST_CASE("export vscode: launch.json key fields", "[export][1.4.0-dev.1]") {
     std::string prog = c["program"];
     REQUIRE(prog.rfind("${workspaceFolder}/build/demo", 0) == 0);
     // type matches the current platform + detected toolchain
-    auto tc = ezmk::toolchain::detect_toolchain();
+    auto tc = ezmk::common::build::detect_toolchain();
     auto dbg = select_vscode_debugger(current_host_platform(), tc.family, "demo");
     REQUIRE(c["type"] == dbg.type);
     if (dbg.type == "cppdbg") {
@@ -553,7 +553,7 @@ TEST_CASE("export vscode: unknown profile is fatal", "[export][1.4.0-dev.1]") {
     ExportOptions opts;
     opts.profile = "nope";
     REQUIRE_THROWS_AS(build_vscode_files(cfg, fs::current_path(), opts),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 // ---- settings.json ----
@@ -629,7 +629,7 @@ TEST_CASE("export vscode: refuses overwrite without --overwrite", "[export][1.4.
     { std::ofstream(tmp.path / ".vscode" / "launch.json") << "old\n"; }
     auto cfg = make_exe_config();
     REQUIRE_THROWS_AS(export_vscode(cfg, tmp.path, ExportOptions{}),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 TEST_CASE("export vscode: --overwrite writes the full trio", "[export][1.4.0-dev.1]") {
@@ -641,13 +641,13 @@ TEST_CASE("export vscode: --overwrite writes the full trio", "[export][1.4.0-dev
     opts.overwrite = true;
     REQUIRE_NOTHROW(export_vscode(cfg, tmp.path, opts));
     for (const char* name : {"launch.json", "tasks.json", "settings.json"}) {
-        REQUIRE(ezmk::util::file_exists(tmp.path / ".vscode" / name));
+        REQUIRE(ezmk::common::file_exists(tmp.path / ".vscode" / name));
     }
-    auto launch = ezmk::util::file_read(tmp.path / ".vscode" / "launch.json");
+    auto launch = ezmk::common::file_read(tmp.path / ".vscode" / "launch.json");
     REQUIRE(launch.find("\"version\"") != std::string::npos);
-    auto tasks = ezmk::util::file_read(tmp.path / ".vscode" / "tasks.json");
+    auto tasks = ezmk::common::file_read(tmp.path / ".vscode" / "tasks.json");
     REQUIRE(tasks.find("ezmk-build") != std::string::npos);
-    auto settings = ezmk::util::file_read(tmp.path / ".vscode" / "settings.json");
+    auto settings = ezmk::common::file_read(tmp.path / ".vscode" / "settings.json");
     REQUIRE(settings.find("C_Cpp.default.includePath") != std::string::npos);
 }
 
@@ -656,8 +656,8 @@ TEST_CASE("export vscode: --overwrite writes the full trio", "[export][1.4.0-dev
 // ===================================================================
 
 TEST_CASE("export cmake: std capability note — within capability is empty", "[export][1.4.0-dev.4]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "g++ (GCC) 13.2.0";   // cap CPP23
     REQUIRE(std_capability_note("CXX", 17, tc).empty());
     REQUIRE(std_capability_note("CXX", 20, tc).empty());
@@ -665,8 +665,8 @@ TEST_CASE("export cmake: std capability note — within capability is empty", "[
 }
 
 TEST_CASE("export cmake: std capability note — exceeding emits a comment", "[export][1.4.0-dev.4]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "g++ (GCC) 4.8.5";    // C++ cap CPP11
     auto note = std_capability_note("CXX", 17, tc);
     REQUIRE(note.find("CXX_STANDARD 17 exceeds the target toolchain capability (CPP11)")
@@ -679,8 +679,8 @@ TEST_CASE("export cmake: std capability note — exceeding emits a comment", "[e
 }
 
 TEST_CASE("export cmake: std capability note — MSVC segmentation", "[export][1.4.0-dev.4]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Msvc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Msvc;
     tc.version = "Microsoft (R) C/C++ Optimizing Compiler Version 19.43.34808 for x64";
     // _MSC_VER 1943 → cap CPP20: 23 exceeds, 20 within.
     REQUIRE(std_capability_note("CXX", 23, tc).find("exceeds the target toolchain capability (CPP20)")
@@ -690,8 +690,8 @@ TEST_CASE("export cmake: std capability note — MSVC segmentation", "[export][1
 
 TEST_CASE("export cmake: std capability note — unknown version is conservative", "[export][1.4.0-dev.4]") {
     // Unparseable version → no warning (design §3.3 坑 3).
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "";   // no version line
     REQUIRE(std_capability_note("CXX", 26, tc).empty());
     REQUIRE(std_capability_note("CXX", 0, tc).empty());   // no standard
@@ -713,16 +713,16 @@ TEST_CASE("export cmake: normal export has no capability comment (dev.4)", "[exp
 // ===================================================================
 
 TEST_CASE("export cmake: std capability note — C within capability is empty (pre.1)", "[export][1.4.0-pre.1]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "g++ (GCC) 13.2.0";   // C 侧 cap C17
     REQUIRE(std_capability_note("C", 11, tc).empty());   // 序数 2 ≤ 3
     REQUIRE(std_capability_note("C", 17, tc).empty());   // 序数 3 ≤ 3
 }
 
 TEST_CASE("export cmake: std capability note — C exceeding emits a (C11) comment (pre.1)", "[export][1.4.0-pre.1]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "g++ (GCC) 4.8.5";    // C 侧 cap C11（17 序数 3 > C11 序数 2）
     auto note = std_capability_note("C", 17, tc);
     REQUIRE(note.find("C_STANDARD 17 exceeds the target toolchain capability (C11)")
@@ -731,12 +731,12 @@ TEST_CASE("export cmake: std capability note — C exceeding emits a (C11) comme
 
 TEST_CASE("export cmake: std capability note — C_STANDARD 99 is no longer misreported (pre.1)", "[export][1.4.0-pre.1]") {
     // 旧逻辑用 C++ 能力数值比较：99 > 23 → 误报。新逻辑按序数：C99 → 1。
-    ezmk::toolchain::Toolchain tc13;
-    tc13.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc13;
+    tc13.family = ezmk::common::build::CompilerFamily::Gcc;
     tc13.version = "g++ (GCC) 13.2.0";   // C 侧 cap C17（序数 3）：1 ≤ 3 → 空
     REQUIRE(std_capability_note("C", 99, tc13).empty());
-    ezmk::toolchain::Toolchain tc48;
-    tc48.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc48;
+    tc48.family = ezmk::common::build::CompilerFamily::Gcc;
     tc48.version = "g++ (GCC) 4.8.5";    // C 侧 cap C11（序数 2）：1 ≤ 2 → 空
     REQUIRE(std_capability_note("C", 99, tc48).empty());
     // C89 → 序数 0 ≤ 2 → 空
@@ -745,15 +745,15 @@ TEST_CASE("export cmake: std capability note — C_STANDARD 99 is no longer misr
 
 TEST_CASE("export cmake: std capability note — C out-of-domain standard is empty (pre.1)", "[export][1.4.0-pre.1]") {
     // std_ver 不在 {89,99,11,17}（如 C23）→ 能力表域外，不警告。
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "g++ (GCC) 4.8.5";
     REQUIRE(std_capability_note("C", 23, tc).empty());
 }
 
 TEST_CASE("export cmake: std capability note — C unknown version is conservative (pre.1)", "[export][1.4.0-pre.1]") {
-    ezmk::toolchain::Toolchain tc;
-    tc.family = ezmk::toolchain::CompilerFamily::Gcc;
+    ezmk::common::build::Toolchain tc;
+    tc.family = ezmk::common::build::CompilerFamily::Gcc;
     tc.version = "";   // no version line → compiler_tag 空 → 不警告
     REQUIRE(std_capability_note("C", 17, tc).empty());
     REQUIRE(std_capability_note("C", 99, tc).empty());
@@ -768,9 +768,9 @@ TEST_CASE("export cmake: glob src_dirs/include_dirs expand (1.5.3)",
     TempDir tmp;
     fs::create_directories(tmp.path / "src" / "sub");
     fs::create_directories(tmp.path / "include" / "mod");
-    ezmk::util::file_write(tmp.path / "src" / "main.cpp", "int main() { return 0; }\n");
-    ezmk::util::file_write(tmp.path / "src" / "sub" / "extra.cpp", "int extra() { return 1; }\n");
-    ezmk::util::file_write(tmp.path / "include" / "mod" / "api.h", "#pragma once\n");
+    ezmk::common::file_write(tmp.path / "src" / "main.cpp", "int main() { return 0; }\n");
+    ezmk::common::file_write(tmp.path / "src" / "sub" / "extra.cpp", "int extra() { return 1; }\n");
+    ezmk::common::file_write(tmp.path / "include" / "mod" / "api.h", "#pragma once\n");
 
     auto cfg = make_exe_config();
     cfg.compile.src_dirs = {"src/**/*.cpp"};

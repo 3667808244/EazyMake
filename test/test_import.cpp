@@ -4,8 +4,8 @@
 // conditional compilation best-effort, and transactional rejection.
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/import.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/project/import.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <filesystem>
 #include <string>
@@ -18,10 +18,10 @@ fs::path test_root() { return fs::path("import_proj"); }
 
 } // namespace
 
-using ezmk::fatal_error;
+using ezmk::defines::fatal_error;
 
 TEST_CASE("import: project fields (name/version/type/language)", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "cmake_minimum_required(VERSION 3.16)\n"
         "project(myapp VERSION 1.2.3 LANGUAGES CXX)\n"
         "add_executable(myapp src/main.cpp)\n",
@@ -37,7 +37,7 @@ TEST_CASE("import: project fields (name/version/type/language)", "[import][1.2.0
 // C/C++ project as C17 and then failed to compile its .cpp sources.
 TEST_CASE("import: project(... LANGUAGES C CXX) selects C++ (1.5.0)",
           "[import][1.5.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "cmake_minimum_required(VERSION 3.16)\n"
         "project(app VERSION 1.0 LANGUAGES C CXX)\n"
         "add_executable(app src/main.cpp)\n",
@@ -51,7 +51,7 @@ TEST_CASE("import: project(... LANGUAGES C CXX) selects C++ (1.5.0)",
 // of being collected as paths/options.
 TEST_CASE("import: target_* keyword-aware parsing (dev.11)", "[import][1.2.0-dev.11]") {
     // Legacy no-keyword 2-arg form — previously gated out entirely.
-    auto t1 = ezmk::import::import_cmake_text(
+    auto t1 = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "target_link_libraries(app m)\n",
@@ -59,7 +59,7 @@ TEST_CASE("import: target_* keyword-aware parsing (dev.11)", "[import][1.2.0-dev
     CHECK(t1.find("targets = [\"m\"]") != std::string::npos);
 
     // PRIVATE/PUBLIC mixed — keywords skipped, content collected.
-    auto t2 = ezmk::import::import_cmake_text(
+    auto t2 = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "target_include_directories(app PRIVATE inc1 PUBLIC inc2)\n"
@@ -73,13 +73,13 @@ TEST_CASE("import: target_* keyword-aware parsing (dev.11)", "[import][1.2.0-dev
 }
 
 TEST_CASE("import: add_library maps type (STATIC/SHARED)", "[import][1.2.0]") {
-    auto shared = ezmk::import::import_cmake_text(
+    auto shared = ezmk::project::import_cmake_text(
         "project(mylib LANGUAGES CXX)\n"
         "add_library(mylib SHARED src/a.cpp)\n",
         test_root());
     CHECK(shared.find("type = \"shared\"") != std::string::npos);
 
-    auto stat = ezmk::import::import_cmake_text(
+    auto stat = ezmk::project::import_cmake_text(
         "project(mylib LANGUAGES CXX)\n"
         "add_library(mylib STATIC src/a.cpp)\n",
         test_root());
@@ -87,7 +87,7 @@ TEST_CASE("import: add_library maps type (STATIC/SHARED)", "[import][1.2.0]") {
 }
 
 TEST_CASE("import: ${VAR} single-level expansion", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "set(SRCS src/a.cpp src/b.cpp)\n"
         "set(INCS include include/extra)\n"
@@ -100,7 +100,7 @@ TEST_CASE("import: ${VAR} single-level expansion", "[import][1.2.0]") {
 }
 
 TEST_CASE("import: quoted strings and inline comments parse", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app main.cpp)\n"
         "target_include_directories(app PRIVATE \"my inc\")\n"
@@ -111,7 +111,7 @@ TEST_CASE("import: quoted strings and inline comments parse", "[import][1.2.0]")
 }
 
 TEST_CASE("import: target_compile_definitions and link libraries", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app main.cpp)\n"
         "target_compile_definitions(app PRIVATE FOO=1 BAR)\n"
@@ -123,7 +123,7 @@ TEST_CASE("import: target_compile_definitions and link libraries", "[import][1.2
 }
 
 TEST_CASE("import: find_package → commented [depends] entries", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "find_package(OpenSSL REQUIRED)\n"
         "find_package(Boost 1.82 REQUIRED)\n"
@@ -138,7 +138,7 @@ TEST_CASE("import: find_package → commented [depends] entries", "[import][1.2.
 }
 
 TEST_CASE("import: conditional compilation takes current platform branch", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app main.cpp)\n"
         "if(WIN32)\n"
@@ -158,7 +158,7 @@ TEST_CASE("import: conditional compilation takes current platform branch", "[imp
 }
 
 TEST_CASE("import: unevaluable condition skips block and leaves TODO", "[import][1.2.0]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app main.cpp)\n"
         "if(SOME_CUSTOM_VAR)\n"
@@ -170,30 +170,30 @@ TEST_CASE("import: unevaluable condition skips block and leaves TODO", "[import]
 }
 
 TEST_CASE("import: reject custom commands transactionally", "[import][1.2.0]") {
-    CHECK_THROWS_AS(ezmk::import::import_cmake_text(
+    CHECK_THROWS_AS(ezmk::project::import_cmake_text(
                         "project(app LANGUAGES CXX)\n"
                         "add_executable(app main.cpp)\n"
                         "add_custom_command(TARGET app POST_BUILD COMMAND echo hi)\n",
                         test_root()),
-                    fatal_error);
+                    ezmk::defines::fatal_error);
 }
 
 TEST_CASE("import: reject generator expressions transactionally", "[import][1.2.0]") {
-    CHECK_THROWS_AS(ezmk::import::import_cmake_text(
+    CHECK_THROWS_AS(ezmk::project::import_cmake_text(
                         "project(app LANGUAGES CXX)\n"
                         "add_executable(app main.cpp)\n"
                         "target_compile_options(app PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Werror>)\n",
                         test_root()),
-                    fatal_error);
+                    ezmk::defines::fatal_error);
 }
 
 TEST_CASE("import: reject function/macro definitions transactionally", "[import][1.2.0]") {
-    CHECK_THROWS_AS(ezmk::import::import_cmake_text(
+    CHECK_THROWS_AS(ezmk::project::import_cmake_text(
                         "project(app LANGUAGES CXX)\n"
                         "add_executable(app main.cpp)\n"
                         "function(foo) add_executable(bar main.cpp) endfunction()\n",
                         test_root()),
-                    fatal_error);
+                    ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -202,7 +202,7 @@ TEST_CASE("import: reject function/macro definitions transactionally", "[import]
 // ===================================================================
 
 TEST_CASE("import: CXX_STANDARD maps to a >=CPP<N> range (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "set_target_properties(app PROPERTIES CXX_STANDARD 17)\n",
@@ -212,7 +212,7 @@ TEST_CASE("import: CXX_STANDARD maps to a >=CPP<N> range (dev.4)", "[import][1.4
 }
 
 TEST_CASE("import: CXX_STANDARD with CXX_EXTENSIONS OFF stays non-GNU (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "set_target_properties(app PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)\n",
@@ -222,7 +222,7 @@ TEST_CASE("import: CXX_STANDARD with CXX_EXTENSIONS OFF stays non-GNU (dev.4)", 
 }
 
 TEST_CASE("import: CXX_EXTENSIONS ON maps to a GNU prefix (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "set_target_properties(app PROPERTIES CXX_STANDARD 17 CXX_EXTENSIONS ON)\n",
@@ -231,7 +231,7 @@ TEST_CASE("import: CXX_EXTENSIONS ON maps to a GNU prefix (dev.4)", "[import][1.
 }
 
 TEST_CASE("import: target_compile_features cxx_std_N is scanned (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "target_compile_features(app PRIVATE cxx_std_20)\n",
@@ -240,7 +240,7 @@ TEST_CASE("import: target_compile_features cxx_std_N is scanned (dev.4)", "[impo
 }
 
 TEST_CASE("import: C_STANDARD maps a C project (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES C)\n"
         "add_executable(app src/main.c)\n"
         "set_target_properties(app PROPERTIES C_STANDARD 11)\n",
@@ -249,7 +249,7 @@ TEST_CASE("import: C_STANDARD maps a C project (dev.4)", "[import][1.4.0-dev.4]"
 }
 
 TEST_CASE("import: no standard keeps the C++17 fallback (dev.4)", "[import][1.4.0-dev.4]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n",
         test_root());
@@ -264,7 +264,7 @@ TEST_CASE("import: no standard keeps the C++17 fallback (dev.4)", "[import][1.4.
 TEST_CASE("import: add_library without a type collects sources as static (1.4.2 F-07)", "[import][1.4.2]") {
     // CMake's default for add_library is STATIC; the old importer left the type
     // at "executable" and never collected the source arguments.
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(mylib LANGUAGES CXX)\n"
         "add_library(mylib src/a.cpp src/b.cpp)\n",
         test_root());
@@ -274,7 +274,7 @@ TEST_CASE("import: add_library without a type collects sources as static (1.4.2 
 }
 
 TEST_CASE("import: add_library SHARED collects sources, keyword not a path (1.4.2 F-07)", "[import][1.4.2]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(mylib LANGUAGES CXX)\n"
         "add_library(mylib SHARED src/a.cpp)\n",
         test_root());
@@ -284,7 +284,7 @@ TEST_CASE("import: add_library SHARED collects sources, keyword not a path (1.4.
 }
 
 TEST_CASE("import: add_library STATIC with EXCLUDE_FROM_ALL parses (1.4.2 F-07)", "[import][1.4.2]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(mylib LANGUAGES CXX)\n"
         "add_library(mylib STATIC EXCLUDE_FROM_ALL src/a.cpp)\n",
         test_root());
@@ -294,7 +294,7 @@ TEST_CASE("import: add_library STATIC with EXCLUDE_FROM_ALL parses (1.4.2 F-07)"
 }
 
 TEST_CASE("import: INTERFACE library becomes header-only (1.4.2 F-07)", "[import][1.4.2]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(iface LANGUAGES CXX)\n"
         "add_library(iface INTERFACE)\n"
         "target_include_directories(iface INTERFACE include)\n",
@@ -306,7 +306,7 @@ TEST_CASE("import: INTERFACE library becomes header-only (1.4.2 F-07)", "[import
 // F-08: an unevaluable condition must stay skipped — the old code inverted the
 // indeterminate frame and adopted the else branch.
 TEST_CASE("import: unevaluated if/else does not adopt the else branch (1.4.2 F-08)", "[import][1.4.2]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "if(MY_UNKNOWN_VAR)\n"
@@ -321,7 +321,7 @@ TEST_CASE("import: unevaluated if/else does not adopt the else branch (1.4.2 F-0
 }
 
 TEST_CASE("import: unevaluated elseif chain stays skipped (1.4.2 F-08)", "[import][1.4.2]") {
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "if(MY_UNKNOWN_VAR)\n"
@@ -339,7 +339,7 @@ TEST_CASE("import: unevaluated elseif chain stays skipped (1.4.2 F-08)", "[impor
 
 TEST_CASE("import: evaluated false if still selects the else branch (1.4.2 F-08)", "[import][1.4.2]") {
     // Regression guard: the fix must not break a DETERMINATE condition.
-    auto t = ezmk::import::import_cmake_text(
+    auto t = ezmk::project::import_cmake_text(
         "project(app LANGUAGES CXX)\n"
         "add_executable(app src/main.cpp)\n"
         "if(UNIX)\n"

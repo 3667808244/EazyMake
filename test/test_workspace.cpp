@@ -1,9 +1,9 @@
 // Unit tests for workspace.cpp (1.3.0-dev.1)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/workspace.hpp"
+#include "ezmk/workspace/workspace.hpp"
 
-#include "ezmk/util.hpp"
+#include "ezmk/common/util.hpp"
 #include "test_helpers.hpp"
 #include "toml.hpp"
 
@@ -22,7 +22,7 @@ namespace {
 
 // Write an ezmk-workspace.toml into `dir`.
 void write_ws_toml(const fs::path& dir, const std::string& content) {
-    ezmk::util::create_directories(dir);
+    ezmk::common::create_directories(dir);
     std::ofstream(dir / "ezmk-workspace.toml") << content;
 }
 
@@ -32,7 +32,7 @@ void write_member(const fs::path& root, const std::string& rel,
                   const std::string& type = "executable",
                   const std::vector<std::string>& ws_deps = {}) {
     auto dir = root / rel;
-    ezmk::util::create_directories(dir);
+    ezmk::common::create_directories(dir);
     // 1.5.0: project.name is validated as a path-safe basename, so the
     // root-member fixture (".") must use a real name — the workspace member
     // identity comes from [workspace].members, not from this field.
@@ -82,19 +82,19 @@ TEST_CASE("workspace locate: walks up to 5 parent levels, not beyond", "[workspa
 
     fs::path deep = tmp.path;
     for (int i = 0; i < 5; ++i) deep = deep / ("lvl" + std::to_string(i));
-    ezmk::util::create_directories(deep);
+    ezmk::common::create_directories(deep);
 
     // deep is exactly 5 levels below the workspace root → still within the limit.
     REQUIRE(locate_workspace_root(deep).value_or(fs::path()) == tmp.path);
     // One level beyond → past max_up → not found.
     fs::path beyond = deep / "lvl5";
-    ezmk::util::create_directories(beyond);
+    ezmk::common::create_directories(beyond);
     REQUIRE_FALSE(locate_workspace_root(beyond).has_value());
 }
 
 TEST_CASE("workspace locate: no ezmk-workspace.toml anywhere returns nullopt", "[workspace][1.3.0-dev.1]") {
     TempDir tmp;
-    ezmk::util::create_directories(tmp.path / "a" / "b");
+    ezmk::common::create_directories(tmp.path / "a" / "b");
 
     REQUIRE_FALSE(locate_workspace_root(tmp.path / "a" / "b").has_value());
 }
@@ -256,7 +256,7 @@ TEST_CASE("workspace member: missing directory marks member invalid (no throw)",
 TEST_CASE("workspace member: missing ezmk.toml marks member invalid", "[workspace][1.3.0-dev.1]") {
     TempDir tmp;
     write_ws_toml(tmp.path, "[workspace]\nmembers = [\"no-config\"]\n");
-    ezmk::util::create_directories(tmp.path / "no-config");
+    ezmk::common::create_directories(tmp.path / "no-config");
 
     auto ws = load_from(tmp.path);
     REQUIRE(ws.has_value());
@@ -305,7 +305,7 @@ TEST_CASE("workspace member: symlink escaping the root throws", "[workspace][1.3
     TempDir tmp;
     // Create the symlink target outside the workspace root.
     TempDir outside;
-    ezmk::util::create_directories(outside.path / "target");
+    ezmk::common::create_directories(outside.path / "target");
     std::error_code ec;
     fs::create_directory_symlink(outside.path / "target", tmp.path / "link", ec);
     if (ec) {
@@ -512,8 +512,8 @@ TEST_CASE("workspace scan: finds projects at any depth, sorted", "[workspace][1.
     write_member(tmp.path, "b/c");
     write_member(tmp.path, "d/e/f");
     // non-project dirs are ignored
-    ezmk::util::create_directories(tmp.path / "plain");
-    ezmk::util::create_directories(tmp.path / "x/y");
+    ezmk::common::create_directories(tmp.path / "plain");
+    ezmk::common::create_directories(tmp.path / "x/y");
 
     auto res = ezmk::workspace::scan_projects(tmp.path);
     REQUIRE(res.members == std::vector<std::string>({"a", "b/c", "d/e/f"}));
@@ -524,7 +524,7 @@ TEST_CASE("workspace scan: skips hidden directories entirely", "[workspace][1.4.
     TempDir tmp;
     write_member(tmp.path, "visible");
     write_member(tmp.path, ".hidden");  // hidden project — not a member
-    ezmk::util::create_directories(tmp.path / ".git");
+    ezmk::common::create_directories(tmp.path / ".git");
     std::ofstream(tmp.path / ".git" / "ezmk.toml") << "[project]\n";
 
     auto res = ezmk::workspace::scan_projects(tmp.path);
@@ -776,7 +776,7 @@ TEST_CASE("workspace deps: invalidity propagation is order-independent (1.4.2 F-
         write_member(tmp.path, "A", "executable", {"B"});
         write_member(tmp.path, "B", "executable", {"C"});
         // C has no ezmk.toml → invalid member.
-        ezmk::util::create_directories(tmp.path / "C");
+        ezmk::common::create_directories(tmp.path / "C");
         ezmk::workspace::write_workspace_file(tmp.path, order);
 
         auto ws = load_from(tmp.path);
@@ -807,9 +807,9 @@ TEST_CASE("workspace deps: invalidity propagation is order-independent (1.4.2 F-
 TEST_CASE("workspace scan: scan_skip excludes directories",
           "[workspace][1.5.0-dev.5]") {
     auto root = fs::temp_directory_path() / "ezmk_ws_skip_test";
-    ezmk::util::remove_all(root);
-    ezmk::util::create_directories(root / "keep");
-    ezmk::util::create_directories(root / "skipme");
+    ezmk::common::remove_all(root);
+    ezmk::common::create_directories(root / "keep");
+    ezmk::common::create_directories(root / "skipme");
     std::ofstream(root / "keep" / "ezmk.toml") << "";
     std::ofstream(root / "skipme" / "ezmk.toml") << "";
 
@@ -823,7 +823,7 @@ TEST_CASE("workspace scan: scan_skip excludes directories",
     REQUIRE(has_keep);
     REQUIRE_FALSE(has_skip);
 
-    ezmk::util::remove_all(root);
+    ezmk::common::remove_all(root);
 }
 
 // 1.5.0: the allowlist check counted only 2 of the 3 known option keys, so any

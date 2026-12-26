@@ -6,9 +6,9 @@
 
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/util.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/toolchain.hpp"
+#include "ezmk/common/util.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/build/toolchain.hpp"
 #include "nlohmann_json.hpp"
 
 #include <cctype>
@@ -22,7 +22,7 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 namespace ezi {
 
@@ -124,17 +124,17 @@ inline bool ezmk_available() {
 
 // 1.2.0-dev.11: independent oracle for the precompiled-tag tests. Derives the
 // expected compiler tag from the RAW version string instead of calling the
-// production toolchain::compiler_tag() — a regression in tag derivation would
+// production ezmk::common::build::compiler_tag() — a regression in tag derivation would
 // otherwise pass silently (the test's expectation was derived from the very
 // code under test). Mirrors the documented rule:
 //   "g++ (GCC) 13.2.0"        → gcc13
 //   "clang version 18.1.8"    → clang18
 // Returns "" when unparseable (MSVC is skipped by the precompiled tests).
-inline std::string independent_compiler_tag(const ezmk::toolchain::Toolchain& tc) {
+inline std::string independent_compiler_tag(const ezmk::common::build::Toolchain& tc) {
     std::string prefix;
     switch (tc.family) {
-    case ezmk::toolchain::CompilerFamily::Gcc:   prefix = "gcc"; break;
-    case ezmk::toolchain::CompilerFamily::Clang: prefix = "clang"; break;
+    case ezmk::common::build::CompilerFamily::Gcc:   prefix = "gcc"; break;
+    case ezmk::common::build::CompilerFamily::Clang: prefix = "clang"; break;
     default: return "";  // MSVC — not covered by these tests
     }
     // First "<digits>.<digit" sequence (a real major.minor) → leading number.
@@ -194,7 +194,7 @@ inline std::map<std::string, std::string> tree_hashes(const fs::path& dir) {
     for (auto& e : fs::recursive_directory_iterator(dir)) {
         if (!e.is_regular_file()) continue;
         auto rel = fs::relative(e.path(), dir).generic_string();
-        out[rel] = ezmk::crypto::sha256_file(e.path());
+        out[rel] = ezmk::common::sha256_file(e.path());
     }
     return out;
 }

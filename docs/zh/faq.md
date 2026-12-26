@@ -357,7 +357,7 @@ g++ -std=c++17 $(ls src/*.cpp | grep -v ezmk_lua_main.cpp) src/vendor/*.c src/ve
     -I include/ -I include/vendor/ -I include/vendor/lua/ \
     -DLUA_COMPAT_5_3 -o build/ezmk -static
 ```
-`ezmk_lua_main.cpp` 也定义了 `main()`（供独立的 `ezmk-lua` 二进制使用），必须排除，否则链接会因 `main` 重复而失败。此外需先生成生成源文件：`src/locale_data.cpp`、`src/example_data.cpp` 和 `include/ezmk/logo.gen.h` 已被 `.gitignore` 忽略，需分别由 `scripts/embed_locale.py`、`scripts/embed_examples.py`、`scripts/embed_logo.py` 生成。
+`ezmk_lua_main.cpp` 也定义了 `main()`（供独立的 `ezmk-lua` 二进制使用），必须排除，否则链接会因 `main` 重复而失败。此外需先生成生成源文件：`src/common/i18n/locale_data.cpp`、`src/example/example_data.cpp` 和 `include/ezmk/logo.gen.h` 已被 `.gitignore` 忽略，需分别由 `scripts/embed_locale.py`、`scripts/embed_examples.py`、`scripts/embed_logo.py` 生成。
 
 ---
 

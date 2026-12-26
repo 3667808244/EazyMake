@@ -666,16 +666,16 @@ Overrides the UI language for this invocation. It takes precedence over `EZMK_LA
 
 | Variable | Scope | Purpose |
 |---|---|---|
-| `EZMK_LANG` | runtime | UI language (`en` / `zh` / variant tags like `zh-TW`, 1.3.0+), overrides system detection (`src/i18n.cpp`) |
+| `EZMK_LANG` | runtime | UI language (`en` / `zh` / variant tags like `zh-TW`, 1.3.0+), overrides system detection (`src/common/i18n/i18n.cpp`) |
 | `EZMK_CI_MODE` | runtime | CI mode: `off` / `normal` / `jsonl` (case-insensitive), overrides `[settings].ci_mode`; unset falls back to it. `normal` denies implicit prompts; `jsonl` also emits one JSON object per log line (1.5.1+) |
 | `EZMK_GLOBAL_CONFIG_DIR` | runtime | Directory containing the global `config.toml` (default `/etc/ezmk` / `C:\.ezmk\config`, 1.5.0+) |
 | `EZMK_USER_CONFIG_DIR` | runtime | Directory containing the user-level `config.toml` (default `$XDG_CONFIG_HOME/ezmk` / `%USERPROFILE%\.ezmk\config`, 1.5.0+) |
 | `XDG_CONFIG_HOME` | runtime | Base directory for the default Unix user config path (1.5.0+) |
-| `NO_COLOR` | runtime | Disable colored output (honored only by `--color=auto`) (`src/util.cpp`) |
+| `NO_COLOR` | runtime | Disable colored output (honored only by `--color=auto`) (`src/common/util.cpp`) |
 | `CXX` / `CC` | runtime + build | Override compiler detection (0.1.8+) |
-| `EZMK_TOOLCHAIN` | runtime + build | Force the toolchain: `gcc` / `clang` / `msvc` (1.4.7+); unset = auto (GCC/Clang first, MSVC fallback) (`src/toolchain.cpp`) |
+| `EZMK_TOOLCHAIN` | runtime + build | Force the toolchain: `gcc` / `clang` / `msvc` (1.4.7+); unset = auto (GCC/Clang first, MSVC fallback) (`src/common/build/toolchain.cpp`) |
 | `CXXFLAGS` | build | Extra compiler flags, passed through by `build.sh` |
-| `SOURCE_DATE_EPOCH` | build | Deterministic-build timestamp for `[compile] deterministic = true`. Resolution order: `[compile].source_date_epoch` → this variable → git HEAD commit time → `ezmk.toml` mtime (`src/cache.cpp`) |
+| `SOURCE_DATE_EPOCH` | build | Deterministic-build timestamp for `[compile] deterministic = true`. Resolution order: `[compile].source_date_epoch` → this variable → git HEAD commit time → `ezmk.toml` mtime (`src/common/build/cache.cpp`) |
 | `EDITOR` / `VISUAL` | runtime | Editor opened to review legacy **shell** install hooks (`[utils.permissions]`-gated Lua hooks are never opened; `-y` skips the editor entirely). On Unix also fallback editors for `ezmk config edit` after `EZMK_EDITOR` |
 | `EZMK_EDITOR` | runtime | Highest-priority environment editor for `ezmk config edit` (after `--editor`, before `VISUAL`/`EDITOR`); one command name or path, not split into arguments (1.5.5+) |
 | `EZMK_VERSION` | build | Version string baked into the binary (`build.sh`) |

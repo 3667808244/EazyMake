@@ -1,9 +1,9 @@
 // Unit tests for project.cpp
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/project.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/project/project.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -13,7 +13,7 @@
 namespace fs = std::filesystem;
 using namespace ezmk::project;
 using namespace ezmk::config;
-using namespace ezmk::util;
+using namespace ezmk::common;
 
 // create_project() always creates under fs::current_path() / name.
 // We save/restore cwd around tests to isolate them.
@@ -304,7 +304,7 @@ TEST_CASE("create_project: existing directory throws", "[project]") {
 
     fs::create_directories(guard.temp_dir / "exists_dir");
 
-    REQUIRE_THROWS_AS(create_project("exists_dir", "executable"), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(create_project("exists_dir", "executable"), ezmk::defines::fatal_error);
 }
 
 TEST_CASE("create_project: agent skills distribution",

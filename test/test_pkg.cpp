@@ -2,10 +2,10 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/pkg.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/pkg/pkg.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <chrono>
 #include <filesystem>
@@ -18,8 +18,8 @@
 
 namespace fs = std::filesystem;
 using namespace ezmk::pkg;
-using namespace ezmk::cli;
-using namespace ezmk::util;
+using namespace ezmk::common::cli;
+using namespace ezmk::common;
 
 // ===================================================================
 // pkg_install_dir()
@@ -232,7 +232,7 @@ TEST_CASE("resolve_dependency_order: missing dependency throws", "[pkg]") {
 // ===================================================================
 
 TEST_CASE("pkg list: empty install directory shows none", "[pkg][0.2.3]") {
-    // list() writes to util::info() — we verify it doesn't crash
+    // list() writes to ezmk::common::info() — we verify it doesn't crash
     REQUIRE_NOTHROW(list({Scope::Project}));
 }
 
@@ -250,7 +250,7 @@ TEST_CASE("pkg list: all scopes listable", "[pkg][0.2.3]") {
 // 1.4.11 Q4-20: a not-found update is an error (non-zero exit).
 TEST_CASE("pkg update: non-existent package throws", "[pkg][0.2.3][1.4.11]") {
     REQUIRE_THROWS_AS(update("nonexistent_pkg_xyz_12345", {Scope::Project}),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
 }
 
 // ===================================================================
@@ -259,7 +259,7 @@ TEST_CASE("pkg update: non-existent package throws", "[pkg][0.2.3][1.4.11]") {
 
 TEST_CASE("satisfies_version_constraint: None constraint always matches", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;  // op = None
+    ezmk::defines::VersionConstraint c;  // op = None
     REQUIRE(ezmk::pkg::satisfies_version_constraint("1.0.0", c));
     REQUIRE(ezmk::pkg::satisfies_version_constraint("0.0.1", c));
     REQUIRE(ezmk::pkg::satisfies_version_constraint("99.99.99", c));
@@ -267,8 +267,8 @@ TEST_CASE("satisfies_version_constraint: None constraint always matches", "[pkg]
 
 TEST_CASE("satisfies_version_constraint: Exact (@) matches only equal", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Exact;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Exact;
     c.version = "1.2.3";
     REQUIRE(ezmk::pkg::satisfies_version_constraint("1.2.3", c));
     REQUIRE_FALSE(ezmk::pkg::satisfies_version_constraint("1.2.2", c));
@@ -283,28 +283,28 @@ TEST_CASE("satisfies_version_constraint: Exact (@) matches only equal", "[pkg][0
 TEST_CASE("satisfies_version_constraint: pre-release is not the release (1.5.0-pre.2)",
           "[pkg][1.5.0-pre.2]") {
     using namespace ezmk::config;
-    auto check = [](VersionConstraint::Op op, const char* want,
+    auto check = [](ezmk::defines::VersionConstraint::Op op, const char* want,
                     const char* v) {
-        VersionConstraint c;
+        ezmk::defines::VersionConstraint c;
         c.op = op;
         c.version = want;
         return ezmk::pkg::satisfies_version_constraint(v, c);
     };
     // Exact: rc != release, release == release
-    REQUIRE_FALSE(check(VersionConstraint::Exact, "1.2.3", "1.2.3-rc.1"));
-    REQUIRE(check(VersionConstraint::Exact, "1.2.3", "1.2.3"));
+    REQUIRE_FALSE(check(ezmk::defines::VersionConstraint::Exact, "1.2.3", "1.2.3-rc.1"));
+    REQUIRE(check(ezmk::defines::VersionConstraint::Exact, "1.2.3", "1.2.3"));
     // Compatible / Approx: the rc of the lower bound does not satisfy it
-    REQUIRE_FALSE(check(VersionConstraint::Compatible, "1.2.3", "1.2.3-rc.1"));
-    REQUIRE_FALSE(check(VersionConstraint::Approx, "1.2.3", "1.2.3-rc.1"));
+    REQUIRE_FALSE(check(ezmk::defines::VersionConstraint::Compatible, "1.2.3", "1.2.3-rc.1"));
+    REQUIRE_FALSE(check(ezmk::defines::VersionConstraint::Approx, "1.2.3", "1.2.3-rc.1"));
     // Gte: rc is below the release, but a release satisfies an rc lower bound
-    REQUIRE_FALSE(check(VersionConstraint::Gte, "1.2.3", "1.2.3-rc.1"));
-    REQUIRE(check(VersionConstraint::Gte, "1.2.3-rc.1", "1.2.3"));
+    REQUIRE_FALSE(check(ezmk::defines::VersionConstraint::Gte, "1.2.3", "1.2.3-rc.1"));
+    REQUIRE(check(ezmk::defines::VersionConstraint::Gte, "1.2.3-rc.1", "1.2.3"));
 }
 
 TEST_CASE("satisfies_version_constraint: Compatible (^) matches within major", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Compatible;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Compatible;
     c.version = "3.6.0";
     // >= 3.6.0, < 4.0.0
     REQUIRE(ezmk::pkg::satisfies_version_constraint("3.6.0", c));
@@ -320,8 +320,8 @@ TEST_CASE("satisfies_version_constraint: Compatible (^) matches within major", "
 // 1.4.6 Q-15: an over-long component must not abort with out_of_range.
 TEST_CASE("satisfies_version_constraint: over-long component does not throw", "[pkg][1.4.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Compatible;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Compatible;
     c.version = "999999999999999999999999999999";
     REQUIRE_NOTHROW(ezmk::pkg::satisfies_version_constraint("1.0.0", c));
 }
@@ -329,16 +329,16 @@ TEST_CASE("satisfies_version_constraint: over-long component does not throw", "[
 // 1.4.6 Q-18: info/update must reject a path-traversal name before joining it
 // onto the install directory.
 TEST_CASE("pkg info/update reject traversal names", "[pkg][1.4.6]") {
-    REQUIRE_THROWS_AS(ezmk::pkg::info("../evil", {ezmk::cli::Scope::Project}),
+    REQUIRE_THROWS_AS(ezmk::pkg::info("../evil", {ezmk::common::cli::Scope::Project}),
                       std::runtime_error);
-    REQUIRE_THROWS_AS(ezmk::pkg::update("../evil", {ezmk::cli::Scope::Project}, true),
+    REQUIRE_THROWS_AS(ezmk::pkg::update("../evil", {ezmk::common::cli::Scope::Project}, true),
                       std::runtime_error);
 }
 
 TEST_CASE("satisfies_version_constraint: Approx (~) matches within minor", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Approx;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Approx;
     c.version = "3.11.0";
     // >= 3.11.0, < 3.12.0
     REQUIRE(ezmk::pkg::satisfies_version_constraint("3.11.0", c));
@@ -352,8 +352,8 @@ TEST_CASE("satisfies_version_constraint: Approx (~) matches within minor", "[pkg
 
 TEST_CASE("satisfies_version_constraint: Gte (>=) matches equal or greater", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Gte;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Gte;
     c.version = "2.0.0";
     REQUIRE(ezmk::pkg::satisfies_version_constraint("2.0.0", c));
     REQUIRE(ezmk::pkg::satisfies_version_constraint("2.0.1", c));
@@ -365,8 +365,8 @@ TEST_CASE("satisfies_version_constraint: Gte (>=) matches equal or greater", "[p
 
 TEST_CASE("satisfies_version_constraint: Gt (>) matches strictly greater", "[pkg][0.9.6]") {
     using namespace ezmk::config;
-    VersionConstraint c;
-    c.op = VersionConstraint::Gt;
+    ezmk::defines::VersionConstraint c;
+    c.op = ezmk::defines::VersionConstraint::Gt;
     c.version = "2.0.0";
     REQUIRE(ezmk::pkg::satisfies_version_constraint("2.0.1", c));
     REQUIRE(ezmk::pkg::satisfies_version_constraint("2.1.0", c));
@@ -569,7 +569,7 @@ TEST_CASE("compile_package: header_only short-circuits without sources", "[pkg][
         "header_only = true\n";
     std::ofstream(pkg / "include" / "hdr.hpp") << "#pragma once\n";
 
-    auto result = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+    auto result = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
     bool build_dir_created = fs::exists(pkg / "build");
     fs::remove_all(pkg);
 
@@ -587,7 +587,7 @@ TEST_CASE("compile_package: precompiled short-circuits to selected archive", "[p
     // bare fallback archive（无平台 tag）
     std::ofstream(pkg / "lib" / "libpre.a", std::ios::binary) << "dummy";
 
-    auto result = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+    auto result = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
     fs::remove_all(pkg);
 
     REQUIRE(!result.empty());
@@ -601,8 +601,8 @@ TEST_CASE("compile_package: no source files is a fatal error", "[pkg][1.2.0-dev.
     std::ofstream(pkg / "ezmk.toml") <<
         "[project]\nname = \"nosrc\"\ntype = \"static\"\nversion = \"1.0.0\"\n";
 
-    REQUIRE_THROWS_AS(compile_package(pkg, {}, ezmk::toolchain::Toolchain{}),
-                      ezmk::fatal_error);
+    REQUIRE_THROWS_AS(compile_package(pkg, {}, ezmk::common::build::Toolchain{}),
+                      ezmk::defines::fatal_error);
     fs::remove_all(pkg);
 }
 
@@ -619,7 +619,7 @@ TEST_CASE("compile_package: multi src_dirs compile, require_main=false", "[pkg][
     std::ofstream(pkg / "src" / "a.cpp") << "int a() { return 1; }\n";
     std::ofstream(pkg / "generated" / "b.cpp") << "int b() { return 2; }\n";
 
-    auto result = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+    auto result = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
     bool lib_exists = fs::exists(pkg / "build" / "libmulti.a");
     fs::remove_all(pkg);
 
@@ -639,7 +639,7 @@ TEST_CASE("compile_package: /** recursive src_dirs compiles nested sources", "[p
     std::ofstream(pkg / "src" / "top.cpp") << "int top() { return 1; }\n";
     std::ofstream(pkg / "src" / "core" / "deep.cpp") << "int deep() { return 2; }\n";
 
-    auto result = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+    auto result = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
     bool lib_exists = fs::exists(pkg / "build" / "libnested.a");
     fs::remove_all(pkg);
 
@@ -661,7 +661,7 @@ TEST_CASE("compile_package: custom include_dirs resolve for self-compile", "[pkg
     std::ofstream(pkg / "extra" / "extra.hpp") << "#pragma once\n#define EXTRA 7\n";
     std::ofstream(pkg / "src" / "e.cpp") << "#include \"extra.hpp\"\nint e() { return EXTRA; }\n";
 
-    auto result = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+    auto result = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
     bool lib_exists = fs::exists(pkg / "build" / "libincdirs.a");
     fs::remove_all(pkg);
 
@@ -779,7 +779,7 @@ TEST_CASE("precompiled: strict mode turns degradation into fatal", "[pkg][1.2.0-
     auto lib = dev10_lib("strict");
     dev10_touch(lib / "libex.linux-x64.a");
     REQUIRE_THROWS_AS(select_precompiled_variant(lib, "ex", "linux-x64", "gcc13", "abi11", true),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     fs::remove_all(lib);
 }
 
@@ -916,7 +916,7 @@ TEST_CASE("std compat: package min > consumer min warns (source pkg)", "[pkg][1.
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
             REQUIRE(r.filename() == "libstdpkg.a");
         });
@@ -936,7 +936,7 @@ TEST_CASE("std compat: package min <= consumer min is silent (source pkg)", "[pk
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -954,7 +954,7 @@ TEST_CASE("std compat: range declarations participate (source pkg)", "[pkg][1.3.
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -972,7 +972,7 @@ TEST_CASE("std compat: no consumer project → skipped", "[pkg][1.3.1]") {
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -990,7 +990,7 @@ TEST_CASE("std compat: precompiled pkg warns with ABI wording", "[pkg][1.3.1]") 
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
             REQUIRE(r.filename() == "libstdpkg.a");
         });
@@ -1010,7 +1010,7 @@ TEST_CASE("std compat: precompiled pkg within consumer standard is silent", "[pk
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -1032,9 +1032,9 @@ TEST_CASE("std compat: malformed consumer config warns once per process (1.3.6)"
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r1 = compile_package(pkg1, {}, ezmk::toolchain::Toolchain{});
+            auto r1 = compile_package(pkg1, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r1.empty());
-            auto r2 = compile_package(pkg2, {}, ezmk::toolchain::Toolchain{});
+            auto r2 = compile_package(pkg2, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r2.empty());
         });
     } catch (...) {
@@ -1060,8 +1060,8 @@ TEST_CASE("std compat: strict_std_check makes mismatch fatal (source pkg)", "[pk
     auto pkg = stdtest_source_pkg("strictsrc", "C++17");
     bool threw = false;
     try {
-        compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
-    } catch (const ezmk::fatal_error&) {
+        compile_package(pkg, {}, ezmk::common::build::Toolchain{});
+    } catch (const ezmk::defines::fatal_error&) {
         threw = true;
     } catch (...) {
         fs::remove_all(pkg);
@@ -1076,8 +1076,8 @@ TEST_CASE("std compat: strict_std_check makes mismatch fatal (precompiled pkg)",
     auto pkg = stdtest_precompiled_pkg("strictpc", "C++17");
     bool threw = false;
     try {
-        compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
-    } catch (const ezmk::fatal_error&) {
+        compile_package(pkg, {}, ezmk::common::build::Toolchain{});
+    } catch (const ezmk::defines::fatal_error&) {
         threw = true;
     } catch (...) {
         fs::remove_all(pkg);
@@ -1095,7 +1095,7 @@ TEST_CASE("std compat: strict_std_check with compatible package is silent", "[pk
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -1114,7 +1114,7 @@ TEST_CASE("std compat: strict_std_check default keeps warn behavior", "[pkg][1.4
     std::string out;
     try {
         out = capture_cerr([&] {
-            auto r = compile_package(pkg, {}, ezmk::toolchain::Toolchain{});
+            auto r = compile_package(pkg, {}, ezmk::common::build::Toolchain{});
             REQUIRE_FALSE(r.empty());
         });
     } catch (...) {
@@ -1133,12 +1133,12 @@ TEST_CASE("std compat: strict_std_check default keeps warn behavior", "[pkg][1.4
 namespace {
 
 // Parse a language declaration and build a fake toolchain with a version line.
-ezmk::config::LanguageInfo parse_lang(const std::string& lang) {
+ezmk::defines::LanguageInfo parse_lang(const std::string& lang) {
     return ezmk::config::parse_language(lang);
 }
-ezmk::toolchain::Toolchain fake_tc(ezmk::toolchain::CompilerFamily family,
+ezmk::common::build::Toolchain fake_tc(ezmk::common::build::CompilerFamily family,
                                    const std::string& version) {
-    ezmk::toolchain::Toolchain tc;
+    ezmk::common::build::Toolchain tc;
     tc.family = family;
     tc.version = version;
     return tc;
@@ -1148,7 +1148,7 @@ ezmk::toolchain::Toolchain fake_tc(ezmk::toolchain::CompilerFamily family,
 
 // Consumer higher than the package min → negotiate up (cap: gcc 13 → CPP23).
 TEST_CASE("negotiate: consumer higher negotiates up", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto out = negotiate_package_std(parse_lang("C++11"), 17, tc);
     REQUIRE(out.min_ver == 17);
     REQUIRE(out.std_flag == "-std=c++17");
@@ -1158,7 +1158,7 @@ TEST_CASE("negotiate: consumer higher negotiates up", "[pkg][1.4.0-dev.3]") {
 
 // No consumer project → no negotiation, original declaration returned.
 TEST_CASE("negotiate: no consumer keeps the package declaration", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto base = parse_lang("C++11");
     auto out = negotiate_package_std(base, std::nullopt, tc);
     REQUIRE(out.min_ver == base.min_ver);
@@ -1168,7 +1168,7 @@ TEST_CASE("negotiate: no consumer keeps the package declaration", "[pkg][1.4.0-d
 
 // Consumer weaker than the package min → no negotiation (1.3.1 warn continues).
 TEST_CASE("negotiate: weaker consumer keeps the package declaration", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto base = parse_lang("C++17");
     auto out = negotiate_package_std(base, 11, tc);
     REQUIRE(out.min_ver == base.min_ver);
@@ -1178,7 +1178,7 @@ TEST_CASE("negotiate: weaker consumer keeps the package declaration", "[pkg][1.4
 // Cap 1: toolchain capability — an old compiler (gcc 4.8 → CPP11) cannot be
 // negotiated above C++11, so a C++20 consumer yields no negotiation.
 TEST_CASE("negotiate: capability cap blocks negotiation", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 4.8.5");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 4.8.5");
     auto base = parse_lang("C++11");
     auto out = negotiate_package_std(base, 20, tc);
     REQUIRE(out.min_ver == base.min_ver);   // 11 <= pkg min → original
@@ -1188,7 +1188,7 @@ TEST_CASE("negotiate: capability cap blocks negotiation", "[pkg][1.4.0-dev.3]") 
 // Cap 1 mid-tier: gcc 8 → CPP17 caps a C++20 consumer down to C++17 (still a
 // negotiation — the package gains a standard it could not otherwise use).
 TEST_CASE("negotiate: capability cap pulls the value down", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 8.3.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 8.3.0");
     auto out = negotiate_package_std(parse_lang("C++11"), 20, tc);
     REQUIRE(out.min_ver == 17);
     REQUIRE(out.std_flag == "-std=c++17");
@@ -1198,7 +1198,7 @@ TEST_CASE("negotiate: capability cap pulls the value down", "[pkg][1.4.0-dev.3]"
 // Cap 2: the package's declared range upper bound (metadata promise) — a
 // C++11..C++17 package never compiles above C++17, even with a C++20 consumer.
 TEST_CASE("negotiate: package range upper bound caps the value", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto out = negotiate_package_std(parse_lang("C++11..C++17"), 20, tc);
     REQUIRE(out.min_ver == 17);
     REQUIRE(out.std_flag == "-std=c++17");
@@ -1207,7 +1207,7 @@ TEST_CASE("negotiate: package range upper bound caps the value", "[pkg][1.4.0-de
 
 // C language: same formula, C spelling ("-std=c17" / "C17").
 TEST_CASE("negotiate: C language negotiates with C spelling", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto out = negotiate_package_std(parse_lang("C11"), 17, tc);
     REQUIRE(out.min_ver == 17);
     REQUIRE(out.std_flag == "-std=c17");
@@ -1216,7 +1216,7 @@ TEST_CASE("negotiate: C language negotiates with C spelling", "[pkg][1.4.0-dev.3
 
 // GNU extensions survive negotiation ("-std=gnu++17", "GNUCPP17").
 TEST_CASE("negotiate: GNU extensions preserved in the negotiated flag", "[pkg][1.4.0-dev.3]") {
-    auto tc = fake_tc(ezmk::toolchain::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
+    auto tc = fake_tc(ezmk::common::build::CompilerFamily::Gcc, "g++ (GCC) 13.2.0");
     auto out = negotiate_package_std(parse_lang("GNUCPP11"), 17, tc);
     REQUIRE(out.min_ver == 17);
     REQUIRE(out.std_flag == "-std=gnu++17");
@@ -1224,7 +1224,7 @@ TEST_CASE("negotiate: GNU extensions preserved in the negotiated flag", "[pkg][1
 }
 
 // ===================================================================
-// 1.4.1 — git-source detection (strict subset of util::is_git_url)
+// 1.4.1 — git-source detection (strict subset of ezmk::common::is_git_url)
 // ===================================================================
 
 TEST_CASE("is_git_install_source: SSH scp-style matches", "[pkg][1.4.1]") {

@@ -16,18 +16,18 @@ cd "$(dirname "$0")"
 
 # Generate embedded locale data (compile-time JSON → C++ strings)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_locale.py locale/ > src/locale_data.cpp
+    python3 scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_locale.py locale/ > src/locale_data.cpp
+    python scripts/embed_locale.py locale/ > src/common/i18n/locale_data.cpp
 else
     echo "Warning: Python not found — locale data will be empty (English fallback only)" >&2
     # Must be inside ezmk::i18n namespace to match the declaration in i18n.cpp
-    cat > src/locale_data.cpp << 'CPPEOF'
+    cat > src/common/i18n/locale_data.cpp << 'CPPEOF'
 // Auto-generated stub — Python was not available at build time.
 // Only hardcoded English fallback strings will be available.
 #include <map>
 #include <string>
-namespace ezmk::i18n {
+namespace ezmk::common::i18n {
 extern const bool g_has_embedded_locales = false;
 extern const std::map<std::string, std::string> embedded_locales = {};
 }
@@ -52,14 +52,14 @@ fi
 
 # 1.2.3: Generate embedded example data (examples/ → C++ table for `ezmk example`)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_examples.py examples/ > src/example_data.cpp
+    python3 scripts/embed_examples.py examples/ > src/example/example_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_examples.py examples/ > src/example_data.cpp
+    python scripts/embed_examples.py examples/ > src/example/example_data.cpp
 else
     echo "Warning: Python not found — example data will be empty" >&2
-    cat > src/example_data.cpp << 'CPPEOF'
+    cat > src/example/example_data.cpp << 'CPPEOF'
 // Auto-generated stub — Python was not available at build time.
-#include "ezmk/example.hpp"
+#include "ezmk/example/example.hpp"
 namespace ezmk::example {
 const std::vector<Example>& embedded_examples() {
     static const std::vector<Example> examples = {};
@@ -71,15 +71,15 @@ fi
 
 # 1.5.0-dev.8: Generate embedded user-project skill data (.agents/skills/ezmk-user-*)
 if command -v python3 &> /dev/null; then
-    python3 scripts/embed_skills.py .agents/skills/ > src/skill_data.cpp
+    python3 scripts/embed_skills.py .agents/skills/ > src/common/skills/skill_data.cpp
 elif command -v python &> /dev/null; then
-    python scripts/embed_skills.py .agents/skills/ > src/skill_data.cpp
+    python scripts/embed_skills.py .agents/skills/ > src/common/skills/skill_data.cpp
 else
     echo "Warning: Python not found — agent skills will be empty" >&2
-    cat > src/skill_data.cpp << 'CPPEOF'
+    cat > src/common/skills/skill_data.cpp << 'CPPEOF'
 // Auto-generated stub — Python was not available at build time.
-#include "ezmk/skill_data.hpp"
-namespace ezmk::skills {
+#include "ezmk/common/skills/skill_data.hpp"
+namespace ezmk::common::skills {
 const Skill* all(std::size_t& count) {
     count = 0;
     return nullptr;
@@ -97,19 +97,26 @@ cat > include/ezmk/version.hpp << VEREOF
 #define EZMK_VERSION "${EZMK_VERSION}"
 VEREOF
 
-# Shared sources for both binaries: everything except the two entry points.
-# main.cpp owns ezmk's main(); ezmk_lua_main.cpp owns ezmk-lua's main().
+# Shared sources for both binaries: everything except the process entry points.
+# Sources live in module subdirectories, so collect them recursively; vendored
+# C sources keep their original top-level layout.
+# main.cpp owns ezmk's main(); lua_rt/ezmk_lua_main.cpp owns ezmk-lua's main().
 COMMON_SRC=""
-for f in src/*.cpp src/vendor/*.c src/vendor/lua/*.c; do
-    if [ "$f" = "src/main.cpp" ] || [ "$f" = "src/ezmk_lua_main.cpp" ]; then continue; fi
+# Expand explicitly (portable Bash 3): Windows find.exe can shadow Unix find.
+for f in src/*.cpp src/*/*.cpp src/*/*/*.cpp src/vendor/*.c src/vendor/lua/*.c; do
+    case "$f" in
+        src/main.cpp|src/lua_rt/ezmk_lua_main.cpp|src/vendor/*.cpp) continue ;;
+    esac
+    [ -f "$f" ] || continue
     COMMON_SRC="$COMMON_SRC $f"
 done
 SRC="$COMMON_SRC src/main.cpp"
-# ezmk-lua — standalone Lua hook runtime: same shared sources, ezmk_lua_main.cpp
+# ezmk-lua — standalone Lua hook runtime: same shared sources, the lua_rt entry
 # replaces main.cpp.
-LUA_RUNTIME_SRC="$COMMON_SRC src/ezmk_lua_main.cpp"
-# Exclude main.cpp for tests (it has its own main() function; catch2_impl.cpp provides main)
-TEST_SRC="src/build.cpp src/cache.cpp src/compile_db.cpp src/export.cpp src/import.cpp src/cli.cpp src/argparse.cpp src/config.cpp src/crypto.cpp src/example_data.cpp src/file_watcher.cpp src/i18n.cpp src/locale_data.cpp src/lockfile.cpp src/lua_api.cpp src/pkg.cpp src/project.cpp src/repo.cpp src/skill_data.cpp src/toolchain.cpp src/util.cpp src/version.cpp src/workspace.cpp src/workspace_build.cpp src/vendor/*.c src/vendor/catch2_impl.cpp src/vendor/lua/*.c"
+LUA_RUNTIME_SRC="$COMMON_SRC src/lua_rt/ezmk_lua_main.cpp"
+# Exclude the process entry points for tests (Catch2 provides main). Group
+# command entry files are ordinary translation units and stay in TEST_SRC.
+TEST_SRC="$COMMON_SRC src/vendor/catch2_impl.cpp"
 INCLUDES="-I include/ -I include/vendor/ -I include/vendor/lua/"
 LUA_DEFINES="-DLUA_COMPAT_5_3"
 OUTPUT="build/ezmk"
@@ -130,7 +137,7 @@ CXXFLAGS="${CXXFLAGS:--std=c++17 -O2 -Wall -Wextra -Wno-unused-function -Wno-typ
 # loops instead (locale/, examples/, .agents/skills/, scripts/, res/).
 is_generated_file() {
     case "$1" in
-        src/locale_data.cpp|src/example_data.cpp|src/skill_data.cpp|include/ezmk/version.hpp|include/ezmk/logo.gen.h)
+        src/common/i18n/locale_data.cpp|src/example/example_data.cpp|src/common/skills/skill_data.cpp|include/ezmk/version.hpp|include/ezmk/logo.gen.h)
             return 0 ;;
         *) return 1 ;;
     esac
@@ -149,7 +156,8 @@ build_ezmk_lua() {
        ! grep -qF "#define EZMK_VERSION \"$EZMK_VERSION\"" include/ezmk/version.hpp 2>/dev/null; then
         need_build=true
     else
-        for src in $LUA_RUNTIME_SRC include/ezmk/*.hpp include/*.hpp \
+for src in $LUA_RUNTIME_SRC include/ezmk/*.hpp include/*.hpp \
+                   include/ezmk/*/*.hpp include/ezmk/*/*/*.hpp \
                    locale/*.json examples/* .agents/skills/*/SKILL.md \
                    scripts/*.py res/* build.sh; do
             is_generated_file "$src" && continue
@@ -265,9 +273,10 @@ if $BUILD_TEST; then
             NEED_EZMK_BUILD=true
         else
             # Check if any real source/generator input is newer than the binary
-            for src in src/*.cpp include/ezmk/*.hpp include/*.hpp \
+for src in $SRC include/ezmk/*.hpp include/*.hpp \
+                       include/ezmk/*/*.hpp include/ezmk/*/*/*.hpp \
                        locale/*.json examples/* .agents/skills/*/SKILL.md \
-                       scripts/*.py res/* src/vendor/*.c src/vendor/lua/*.c build.sh; do
+                       scripts/*.py res/* build.sh; do
                 is_generated_file "$src" && continue
                 if [ "$src" -nt "$EZMK_BIN" ]; then
                     NEED_EZMK_BUILD=true

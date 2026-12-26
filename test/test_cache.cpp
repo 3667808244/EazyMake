@@ -1,11 +1,11 @@
 // Unit tests for cache.cpp
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/cache.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/lockfile.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/build/cache.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/build/lockfile.hpp"
+#include "ezmk/common/util.hpp"
 #include "test_helpers.hpp"
 
 #include <algorithm>
@@ -15,9 +15,9 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace ezmk::cache;
+using namespace ezmk::common::build;
 using namespace ezmk::config;
-using namespace ezmk::crypto;
+using namespace ezmk::common;
 
 // ===================================================================
 // compile_options_signature()
@@ -269,7 +269,7 @@ TEST_CASE("save_record + load_record: round-trip", "[cache]") {
     rec.files["src/main.cpp"] = fe;
 
     save_record(rec, path);
-    REQUIRE(ezmk::util::file_exists(path));
+    REQUIRE(ezmk::common::file_exists(path));
 
     auto loaded = load_record(path);
     REQUIRE(loaded.version == 2);
@@ -681,7 +681,7 @@ TEST_CASE("build_compile_args: def_inc + include_dirs dedup (MSVC)", "[cache][1.
     in.compile.include_dirs = {"include"};  // duplicates def_inc
     in.lang.compiler = "cl.exe";
     in.lang.std_flag = "-std=c++17";
-    in.tc.family = ezmk::toolchain::CompilerFamily::Msvc;
+    in.tc.family = ezmk::common::build::CompilerFamily::Msvc;
 
     auto args = build_compile_args(in, tmp.path / "src" / "main.cpp",
                                    tmp.path / "build" / "main.obj");
@@ -704,7 +704,7 @@ TEST_CASE("build_compile_args: /Zi gets a per-object /Fd (1.5.0-dev.12)",
     in.proj_root = tmp.path;
     in.lang.compiler = "cl.exe";
     in.lang.std_flag = "-std=c++17";
-    in.tc.family = ezmk::toolchain::CompilerFamily::Msvc;
+    in.tc.family = ezmk::common::build::CompilerFamily::Msvc;
     in.compile.flags = {"-g"};  // → /Zi
 
     const fs::path obj = tmp.path / "build" / "main.obj";
@@ -770,7 +770,7 @@ TEST_CASE("parse_depfile_and_hash: escaped spaces stay in the path", "[cache][1.
 // only until the file is renamed: after migration the hard-coded name no longer
 // resolves, that side silently drops the lock segment, and the two signatures
 // can never match again — the exact failure mode 1.4.2 had to fix (every build
-// recompiles everything). Both sides now go through lockfile::active_path().
+// recompiles everything). Both sides now go through ezmk::common::build::active_path().
 TEST_CASE("check_cache: deterministic signature follows the active lockfile (1.4.5)",
           "[cache][1.4.5]") {
     TempDir tmp;
@@ -792,16 +792,16 @@ TEST_CASE("check_cache: deterministic signature follows the active lockfile (1.4
 
     // Pre-1.4.5 state: a TOML lockfile is the only one on disk. The save side's
     // signature = options + ":" + lockfile content hash.
-    fs::path legacy = ezmk::lockfile::legacy_lockfile_path(tmp.path);
-    ezmk::util::file_write(legacy, "[metadata]\nversion = 1\ndirect_deps = []\n");
+    fs::path legacy = ezmk::common::build::legacy_lockfile_path(tmp.path);
+    ezmk::common::file_write(legacy, "[metadata]\nversion = 1\ndirect_deps = []\n");
     record.compile_options_signature =
         compile_options_signature(compile) + ":" + sha256_file(legacy);
     REQUIRE(check_cache(src, compile, record, tmp.path).has_value());
 
     // Migration: ezmk.lock.json lands and the legacy file is removed.
-    fs::path json_path = ezmk::lockfile::lockfile_path(tmp.path);
-    ezmk::util::file_write(json_path, "{\n  \"metadata\": {\n    \"version\": 1\n  }\n}\n");
-    REQUIRE(ezmk::util::file_exists(legacy));
+    fs::path json_path = ezmk::common::build::lockfile_path(tmp.path);
+    ezmk::common::file_write(json_path, "{\n  \"metadata\": {\n    \"version\": 1\n  }\n}\n");
+    REQUIRE(ezmk::common::file_exists(legacy));
     fs::remove(legacy);
 
     // The signature recorded against the legacy file must not hit any more:

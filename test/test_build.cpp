@@ -2,10 +2,10 @@
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/build.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/cli.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/build/build.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/cli/cli.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -15,10 +15,10 @@
 #include <sstream>
 
 namespace fs = std::filesystem;
-using namespace ezmk::build;
+using namespace ezmk::common::build;
 using namespace ezmk::config;
-using namespace ezmk::cli;
-using namespace ezmk::util;
+using namespace ezmk::common::cli;
+using namespace ezmk::common;
 
 // ===================================================================
 // Build the link command via make_link_cmd (static, tested indirectly)
@@ -35,7 +35,7 @@ TEST_CASE("build_project: function signature is valid", "[build]") {
     REQUIRE(true);
 }
 
-TEST_CASE("build: LanguageInfo structure is correct", "[build]") {
+TEST_CASE("build: ezmk::defines::LanguageInfo structure is correct", "[build]") {
     SECTION("C++17 → g++") {
         auto lang = parse_language("C++17");
         REQUIRE(lang.compiler == "g++");
@@ -402,7 +402,7 @@ TEST_CASE("collect_sources: no source directories exist throws", "[build][0.2.2]
     fs::create_directories(tmp);  // empty dir, no src/
 
     REQUIRE_THROWS_AS(collect_sources({"nonexistent1", "nonexistent2"}, tmp, "executable"),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     fs::remove_all(tmp);
 }
 
@@ -412,7 +412,7 @@ TEST_CASE("collect_sources: no source files throws", "[build][0.2.2]") {
     fs::create_directories(tmp / "src");  // empty src/
 
     REQUIRE_THROWS_AS(collect_sources({"src"}, tmp, "executable"),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     fs::remove_all(tmp);
 }
 
@@ -424,7 +424,7 @@ TEST_CASE("collect_sources: executable requires main.cpp", "[build][0.2.2]") {
     // No main.cpp
 
     REQUIRE_THROWS_AS(collect_sources({"src"}, tmp, "executable"),
-                      ezmk::fatal_error);
+                      ezmk::defines::fatal_error);
     fs::remove_all(tmp);
 }
 
@@ -783,7 +783,7 @@ TEST_CASE("build: profile with macros override from base", "[build][0.2.3][profi
 namespace {
 
 std::string read_file_str(const fs::path& p) {
-    return ezmk::util::file_read(p);
+    return ezmk::common::file_read(p);
 }
 
 EzmkTestRecord rec(const std::string& fname, EzmkTestRecord::Status st,

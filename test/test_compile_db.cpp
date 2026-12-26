@@ -1,13 +1,13 @@
-// Unit tests for compile_db.cpp + cache::build_compile_args()/join_shell_args().
+// Unit tests for compile_db.cpp + ezmk::common::build::build_compile_args()/join_shell_args().
 // 1.1.1: single-source compile command construction + compile_commands.json.
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
 #include "test_helpers.hpp"
-#include "ezmk/compile_db.hpp"
-#include "ezmk/cache.hpp"
-#include "ezmk/config.hpp"
-#include "ezmk/toolchain.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/build/compile_db.hpp"
+#include "ezmk/common/build/cache.hpp"
+#include "ezmk/config/config.hpp"
+#include "ezmk/common/build/toolchain.hpp"
+#include "ezmk/common/util.hpp"
 #include "nlohmann_json.hpp"
 
 #include <algorithm>
@@ -17,14 +17,14 @@
 #include <vector>
 
 namespace fs = std::filesystem;
-using namespace ezmk::cache;
+using namespace ezmk::common::build;
 using namespace ezmk::config;
-using namespace ezmk::toolchain;
-using namespace ezmk::compile_db;
-using namespace ezmk::util;
+using namespace ezmk::common::build;
+using namespace ezmk::common::build;
+using namespace ezmk::common;
 
 // ===================================================================
-// cache::build_compile_args() — single-source command construction
+// ezmk::common::build::build_compile_args() — single-source command construction
 // ===================================================================
 
 TEST_CASE("build_compile_args: GCC command structure", "[cache][compile_db]") {
@@ -139,7 +139,7 @@ TEST_CASE("build_compile_args: test-path input translates for MSVC", "[cache][co
 }
 
 // ===================================================================
-// cache::join_shell_args() — arg vector → shell command string
+// ezmk::common::build::join_shell_args() — arg vector → shell command string
 // ===================================================================
 
 TEST_CASE("join_shell_args: quoting behavior", "[cache][compile_db]") {
@@ -190,7 +190,7 @@ TEST_CASE("join_shell_args: quotes shell metacharacters", "[cache][compile_db][1
 }
 
 // ===================================================================
-// compile_db::generate_compile_db() — compile_commands.json output
+// ezmk::common::build::generate_compile_db() — compile_commands.json output
 // ===================================================================
 
 TEST_CASE("generate_compile_db: produces valid JSON entry", "[compile_db]") {
@@ -299,7 +299,7 @@ TEST_CASE("generate_compile_db: --profile applies profile flags", "[compile_db][
     cfg.compile.src_dirs = {"src"};
     cfg.compile_profiles["debug"] = ProfileConfig{{"-g", "-DDEBUG=1"}, {}, {}};
 
-    ezmk::cli::BuildOptions opts;
+    ezmk::common::cli::BuildOptions opts;
     opts.profile = "debug";
     fs::path out = proj / "compile_commands.json";
     generate_compile_db(cfg, opts, proj, out);
@@ -330,9 +330,9 @@ TEST_CASE("generate_compile_db: unknown profile is rejected", "[compile_db][1.2.
     cfg.compile.include_dirs = {"include"};
     cfg.compile.src_dirs = {"src"};
 
-    ezmk::cli::BuildOptions opts;
+    ezmk::common::cli::BuildOptions opts;
     opts.profile = "nope";
     fs::path out = proj / "compile_commands.json";
-    REQUIRE_THROWS_AS(generate_compile_db(cfg, opts, proj, out), ezmk::fatal_error);
+    REQUIRE_THROWS_AS(generate_compile_db(cfg, opts, proj, out), ezmk::defines::fatal_error);
     REQUIRE(!fs::exists(out));
 }

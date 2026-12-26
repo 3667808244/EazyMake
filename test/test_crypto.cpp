@@ -1,15 +1,15 @@
 // Unit tests for crypto.cpp (SHA-256)
 #define CATCH_AMALGAMATED_CUSTOM_MAIN
 #include "catch2.hpp"
-#include "ezmk/crypto.hpp"
-#include "ezmk/util.hpp"
+#include "ezmk/common/crypto.hpp"
+#include "ezmk/common/util.hpp"
 
 #include <filesystem>
 #include <fstream>
 #include <string>
 
 namespace fs = std::filesystem;
-using namespace ezmk::crypto;
+using namespace ezmk::common;
 
 // ===================================================================
 // Known SHA-256 test vectors (NIST / FIPS 180-4)
