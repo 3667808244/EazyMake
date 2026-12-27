@@ -25,7 +25,7 @@ class Ezmk < Formula
   desc "A simple C/C++ build tool (GCC/Clang/MSVC)"
   homepage "https://github.com/3667808244/EazyMake"
   version "1.5.6"
-  license "MIT"
+  license "LicenseRef-MITNC-1.1"
 
   on_macos do
     if Hardware::CPU.arm?

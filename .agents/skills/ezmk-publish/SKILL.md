@@ -93,7 +93,7 @@ Tags:
   - compiler
   - package-manager
 ReleaseNotesUrl: https://github.com/3667808244/EazyMake/releases/tag/v1.1.3
-License: MIT
+License: MITNC-1.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
 ```
@@ -175,7 +175,7 @@ class Ezmk < Formula
   desc "A simple C/C++ build tool (GCC/Clang/MSVC)"
   homepage "https://github.com/3667808244/EazyMake"
   version "1.1.3"
-  license "MIT"
+  license "LicenseRef-MITNC-1.1"
 
   on_macos do
     if Hardware::CPU.arm?
