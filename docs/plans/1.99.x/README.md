@@ -7,6 +7,8 @@
 > **计划重排（2026-12-25）**：原 dev.2 拆分为 dev.2「配置模型与实验性开关」和 dev.3「默认模板与默认创建」；vcpkg 兼容性与依赖提示独立为 dev.6；原 dev.3/4/5/6 依次顺延为 dev.4/5/7/8。
 >
 > **计划调整（2026-12-26）**：新增 dev.2「目录、命名与格式整理」（总体设计 §17）；原 dev.2~dev.8 依次顺延为 dev.3~dev.9。
+>
+> **计划补充（2026-12-27）**：dev.4 增加 `project new --in-cwd`（总体设计 §18）：以当前工作目录为项目根；与默认创建的文件冲突时报错，非冲突已有文件仅警告。
 
 ## 版本规划
 
@@ -15,7 +17,7 @@
 | [1.99.0-dev.1](1.99.0-dev.1.md) | 命名空间、入口函数与源码布局 | `ezmk::defines/common/project/project::exporter/pkg/config/lua_rt` 等；组入口与 `cmd_*`；文件归位 | 1.5.6 | ✅ 已完成 |
 | [1.99.0-dev.2](1.99.0-dev.2.md) | 目录、命名与格式整理 | `docs/`、`man/`、`plans/`、`tutorial/` 整合；资源入 `res/`；文件/符号命名、clang-format 全量格式化；`.dsh`/`.vscode` 清理；`CHANGES.md` 清理 | dev.1 | ✅ 已完成（2026-12-26） |
 | [1.99.0-dev.3](1.99.0-dev.3.md) | 配置模型与实验性开关 | `extra_lang_dir`、`custom_files`；`[future]` 节（未知项只 warning）；`[settings].auto_update_compile_command` | dev.1 | 📝 待执行 |
-| [1.99.0-dev.4](1.99.0-dev.4.md) | 默认模板与默认创建 | `[project].src_dirs`、`targets`、`link.profile.*`、`[test]` 默认框架 `ezmk`；`.gitignore`、`lib/`、`README.md` 一级标题 | dev.1、dev.3 | 📝 待执行 |
+| [1.99.0-dev.4](1.99.0-dev.4.md) | 默认模板与默认创建 | `[project].src_dirs`、`targets`、`link.profile.*`、`[test]` 默认框架 `ezmk`；`.gitignore`、`lib/`、`README.md` 一级标题；`project new --in-cwd`（冲突报错、非冲突警告） | dev.1、dev.3 | 📝 待执行 |
 | [1.99.0-dev.5](1.99.0-dev.5.md) | `project export` 命令组与 `build-script` | 导出子命令组；`-f posix|pwsh|win`；`win`→`.bat`、`pwsh`→`.ps1`；与 `build-package` 共用生成器 | dev.1 | 📝 待执行 |
 | [1.99.0-dev.6](1.99.0-dev.6.md) | CMake 互操作增强（仅 P0） | 导出字段覆盖表；导入 P0 声明式写法（受 `[future].cmake_import` 开关控制）；负向提示；往返/离线夹具 | dev.5、dev.1、dev.3 | 📝 待执行 |
 | [1.99.0-dev.7](1.99.0-dev.7.md) | vcpkg 包兼容性与依赖提示 | `[future].vcpkg`；`@vcpkg:<pkg>`（lib/want）自动 `vcpkg install`；`pkg install` 非 utils warning | dev.3 | 📝 待执行 |
