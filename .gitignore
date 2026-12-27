@@ -26,8 +26,6 @@ stdout_and_stderr.txt
 *.eml
 __pycache__/
 *.pyc
-.claude/*
-!.claude/skills/
 
 # ── IDE / OS ────────────────────────────────────────────────────────────────
 .idea/

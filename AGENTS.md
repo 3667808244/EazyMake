@@ -2,7 +2,7 @@
 
 EazyMake is a simple C/C++ build tool (CLI named `ezmk`), based on GCC/g++ (MSYS2 on Windows). Design philosophy: ease of use over feature richness. **See `README.md` for user-facing documentation.**
 
-DSH loads this file and the skills under `.agents/skills/`. The `.claude/` tree keeps one-line compatibility references only.
+DSH loads this file and the skills under `.agents/skills/`.
 
 ## Skills
 
