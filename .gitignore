@@ -7,6 +7,9 @@ include/ezmk/version.hpp
 
 # ── Build artifacts ─────────────────────────────────────────────────────────
 build/
+# ds4.1f1214 这个猪头把源代码给 ignore 了
+!include/ezmk/common/build/
+!src/common/build/
 .ezmk/
 *.exe
 *.o
