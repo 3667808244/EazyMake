@@ -2,7 +2,7 @@
 
 > Project-level config lives in [project-config.md](project-config.md); the user level is documented in [user-config.md](user-config.md).
 
-The global file applies to every user on the machine and has the lowest precedence. It is normally maintained by an administrator; users can override its `[settings]` keys in their user-level file. EazyMake never auto-creates this global file; the first-run template is written to the user level only.
+The global file applies to every user on the machine and has the lowest precedence. It is normally maintained by an administrator; users can override its `[settings]` and `[future]` keys in their user-level file. EazyMake never auto-creates this global file; the first-run template is written to the user level only.
 
 ## Location
 
@@ -18,7 +18,7 @@ The global file applies to every user on the machine and has the lowest preceden
 
 - The file affects all users; only administrators should be able to write it (on Linux prefer `root:root 0644` for the file and `0755` for the directory).
 - Do not point executable settings (`git_path` / `editor`) at user-writable directories; they could be replaced by a malicious binary.
-- Loading creates no directories and writes no files; unknown keys, wrong types and invalid enums fail immediately.
+- Loading creates no directories and writes no files; unknown keys, wrong types and invalid enums fail immediately, except unknown keys in `[future]`, which warn and are ignored.
 
 ## Merge order
 
@@ -30,11 +30,11 @@ Lowest to highest:
 4. Project `ezmk.toml` (selected keys only)
 5. CLI / environment
 
-The global `[settings]` provides machine-wide defaults; the user level overrides key by key and inherits everything it does not set.
+The global `[settings]` and `[future]` provide machine-wide defaults; the user level overrides key by key and inherits everything it does not set.
 
 ## Structure
 
-The global and user levels share the **same schema**: `[base_dir]` + `[settings]`. The complete key/type/default table and project override list live in [user-config.md](user-config.md#settings); only the global-specific semantics are repeated here:
+The global and user levels share the **same schema**: `[base_dir]` + `[settings]` + `[future]`. The complete key/type/default table and project override list live in [user-config.md](user-config.md#settings); only the global-specific semantics are repeated here:
 
 | Key | Global meaning |
 |-----|----------------|
@@ -47,7 +47,9 @@ The global and user levels share the **same schema**: `[base_dir]` + `[settings]
 | `default_pkg_scope` | Default scope for `pkg install` when no scope flag is given |
 | `auto_install_deps` | Auto-install missing dependencies; `[pkg].auto_install` overrides it |
 
-All other `[settings]` keys (language, colour, logging, project-new defaults, test, watch, pack, scan, git, editor, auto_pack) are identical to the user level.
+All other `[settings]` keys (language, colour, logging, project-new defaults, test, watch, pack, scan, git, editor, auto_pack, `extra_lang_dir`, `custom_files`, `auto_update_compile_command`) are identical to the user level.
+
+`[future]` holds experimental switches (all off by default). It is accepted only at the global and user levels, merged key by key (user overrides global); project `ezmk.toml` does not accept it. Unknown keys in `[future]` warn and are ignored, while known keys keep strict type checking. See [`[future]`](user-config.md#future) for the switch list.
 
 ## Example
 
@@ -68,6 +70,9 @@ test_timeout = 60
 default_pkg_scope = "global"
 auto_install_deps = true
 git_path = "git"
+
+[future]
+cmake_import = false
 ~~~
 
 ## Notes

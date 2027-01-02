@@ -166,7 +166,7 @@ ezmk-lua <hook.lua> [--project-root <目录>] [--profile <名称>] [--output <�
 | `-j <N>` / `--jobs <N>` | 并行编译任务数；`0` = 自动（`hardware_concurrency`），默认值 |
 | `--profile <name>` | 应用 `[compile.profile.<name>]` / `[link.profile.<name>]` 中的构建配置 |
 | `--auto-update` | 构建前运行 `ezmk repo update -pug`（默认关闭） |
-| `--compile-commands` | **1.1.1+** 链接成功后为本次调用写出 `compile_commands.json`（等价于 `[compile].compile_commands = true`） |
+| `--compile-commands` | **1.1.1+** 链接成功后为本次调用写出 `compile_commands.json`（等价于 `[compile].compile_commands = true`）。自 1.99.0-dev.3 起 `[settings].auto_update_compile_command = true`（默认）也会自动生成；全局/用户配置显式设为 `false` 时本标志仍可强制生成 |
 
 > **为什么 `-j 0` 是默认值？** 自动并行（`hardware_concurrency`）无需任何配置就能获得不错的加速。注意自 1.4.2 起 `--disable-cache` **不再**写入任何缓存条目，并会把 `record.json` 清空——它是一次性回到干净增量状态的逃生门，而不是缓存永久失效模式；下一次构建同样从零开始。
 

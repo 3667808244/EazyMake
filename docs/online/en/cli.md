@@ -193,7 +193,7 @@ has no CMake equivalent and is not exported. See the `hooks` section in
 | `-j <N>` / `--jobs <N>` | Parallel compile jobs; `0` = auto (`hardware_concurrency`), the default |
 | `--profile <name>` | Apply a build profile from `[compile.profile.<name>]` / `[link.profile.<name>]` |
 | `--auto-update` | Run `ezmk repo update -pug` before building (default off) |
-| `--compile-commands` | **1.1.1+** Write `compile_commands.json` after a successful link for this invocation only (same as `[compile].compile_commands = true`) |
+| `--compile-commands` | **1.1.1+** Write `compile_commands.json` after a successful link for this invocation only (same as `[compile].compile_commands = true`). Since 1.99.0-dev.3 generation also happens by default via `[settings].auto_update_compile_command = true`; this flag still forces it when the global/user setting is `false` |
 
 > **Why `-j 0` is the default?** Auto-parallelism (`hardware_concurrency`) gives a
 > good speedup with zero configuration. Note also that since 1.4.2

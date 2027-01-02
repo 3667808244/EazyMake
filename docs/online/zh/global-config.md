@@ -2,7 +2,7 @@
 
 > 项目级配置见 [project-config.md](project-config.md)；用户级配置见 [user-config.md](user-config.md)。
 
-全局级配置面向整台机器上的所有用户，优先级最低。它通常由管理员维护；普通用户可用用户级配置覆盖其中的 `[settings]` 键。EazyMake 不会自动创建全局文件；首次运行模板只写入用户级。
+全局级配置面向整台机器上的所有用户，优先级最低。它通常由管理员维护；普通用户可用用户级配置覆盖其中的 `[settings]` 与 `[future]` 键。EazyMake 不会自动创建全局文件；首次运行模板只写入用户级。
 
 ## 位置
 
@@ -18,7 +18,7 @@
 
 - 该文件对所有用户生效，应只允许管理员写入（Linux 建议 `root:root 0644`，目录 `0755`）。
 - 不要把可执行路径指向用户可写目录（例如 `git_path` / `editor`），否则可能被替换为恶意程序。
-- 加载阶段不会创建目录或写文件；未知键、类型错误、非法枚举会立即报错并中止命令。
+- 加载阶段不会创建目录或写文件；未知键、类型错误、非法枚举会立即报错并中止命令，例外是 `[future]` 中的未知键只输出 warning 并忽略。
 
 ## 合并与优先级
 
@@ -30,11 +30,11 @@
 4. 项目级 `ezmk.toml`（仅部分键）
 5. 命令行 / 环境变量
 
-全局级的 `[settings]` 是整机默认值；用户级按键覆盖，未写的键继续使用全局值。
+全局级的 `[settings]` 与 `[future]` 是整机默认值；用户级按键覆盖，未写的键继续使用全局值。
 
 ## 配置结构
 
-全局级与用户级使用**相同的 schema**：`[base_dir]` + `[settings]`。完整的键、类型、默认值与项目级覆盖表见 [用户级配置](user-config.md#settings)，这里只列全局级特有的语义：
+全局级与用户级使用**相同的 schema**：`[base_dir]` + `[settings]` + `[future]`。完整的键、类型、默认值与项目级覆盖表见 [用户级配置](user-config.md#settings)，这里只列全局级特有的语义：
 
 | 键 | 全局级语义 |
 |----|------------|
@@ -47,7 +47,9 @@
 | `default_pkg_scope` | `pkg install` 未给 scope 时的默认作用域 |
 | `auto_install_deps` | 缺依赖时是否自动安装；项目级 `[pkg].auto_install` 可覆盖 |
 
-其余 `[settings]` 键（语言、颜色、日志、project new 默认、测试、watch、pack、scan、git、editor、auto_pack）与用户级完全相同。
+其余 `[settings]` 键（语言、颜色、日志、project new 默认、测试、watch、pack、scan、git、editor、auto_pack、`extra_lang_dir`、`custom_files`、`auto_update_compile_command`）与用户级完全相同。
+
+`[future]` 存放实验性开关（默认全部关闭），仅全局级与用户级接受，按现有层叠规则逐键合并（用户覆盖全局）；项目级 `ezmk.toml` 不接受该节。`[future]` 中的未知键只输出 warning 并忽略，已知键仍保持严格类型校验。开关列表见 [`[future]`](user-config.md#future)。
 
 ## 示例
 
@@ -68,6 +70,9 @@ test_timeout = 60
 default_pkg_scope = "global"
 auto_install_deps = true
 git_path = "git"
+
+[future]
+cmake_import = false
 ~~~
 
 ## 注意

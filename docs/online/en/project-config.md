@@ -119,7 +119,7 @@ code supports a baseline standard (optionally up to a documented upper bound):
 | `include_dirs` | string[] | No | `["include"]` | `-I` search paths during compilation, relative to project root; also honored for packages (1.2.0-dev.9+, resolved relative to the package root, order-preserving dedup against the default `include/`). `<proj_root>/include` is always added to `-I` whenever it exists, whether or not `include_dirs` lists it; an explicit `include_dirs = []` silently falls back to `["include"]` (asymmetric with `src_dirs = []`, which errors). **1.5.3+:** glob entries (`*`, `?`, `**`, `[]`) expand to directories; matched files warn and are skipped; literal entries are unchanged |
 | `src_dirs` | string[] | No | `["src"]` | **0.2.2+** Source file search directories; supports multiple directories (e.g. `["src", "lib"]`). Explicitly setting to `[]` causes an error; also honored for packages (1.2.0-dev.9+, package sources are collected from these directories, missing dirs warn + skip). **Flat by default** — only files **directly inside** each directory are collected; an entry ending in `/**` is recursive. **1.5.3+:** entries with `*`, `?`, `**` or `[]` are globs: matched files are selected, matched directories contribute their direct sources (see the note below) |
 | `ezmk_macros` | bool | No | `true` | **0.2.2+** Whether to auto-inject `EZMK_*` standard preprocessor macros (`EZMK`/`EZMK_VERSION`/`EZMK_PROJECT_*`) |
-| `compile_commands` | bool | No | `false` | **1.1.1+** Auto-generate `compile_commands.json` (clangd index) after a successful build |
+| `compile_commands` | bool | No | `false` | **1.1.1+** Auto-generate `compile_commands.json` (clangd index) after a successful build. Since 1.99.0-dev.3 the global/user `[settings].auto_update_compile_command` (default `true`) also triggers generation; either being true is enough |
 | `default_profile` | string | No | `""` | **1.2.0+** Profile applied when no `--profile` is passed. When set, a plain `ezmk build` merges that profile (same lookup/merge/error path as an explicit `--profile`); when empty, no profile applies |
 | `deterministic` | bool | No | `false` | **1.1.0+** Deterministic (reproducible) builds: injects `-ffile-prefix-map` / `-frandom-seed` (GCC/Clang) or `/Brepro` (MSVC), and makes a missing or hash-mismatched `ezmk.lock.json` a **fatal error** |
 | `source_date_epoch` | integer | No | `0` | **1.1.0+** Deterministic build timestamp (`0` = resolve automatically; negative values are rejected) |
@@ -155,7 +155,10 @@ Note: Legacy field `include_dir` (singular) is deprecated; if encountered during
 > `-D` macros, include dirs, `@link:` resolutions, and the active profile are all reflected.
 > Equivalent to CMake's `CMAKE_EXPORT_COMPILE_COMMANDS`. `ezmk utils cc` generates it on
 > demand, and the `--compile-commands` build flag enables it for a single invocation
-> without changing the config.
+> without changing the config. Since 1.99.0-dev.3, `[settings].auto_update_compile_command` (global/user
+> `config.toml`, default `true`) regenerates the project-root `compile_commands.json` after every
+> successful build with the same content as `ezmk project cc`; setting it to `false`
+> disables only that default trigger. Generation is a logical OR of all three switches.
 
 > **Why a separate, untranslated `msvc_flags`?** The GCC→MSVC auto-translation can't
 > cover every difference (e.g. `/Zi`, `/Od` have no GCC equivalent). `msvc_flags` is

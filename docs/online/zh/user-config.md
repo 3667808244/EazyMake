@@ -34,7 +34,7 @@
 4. 项目级 `ezmk.toml`（仅部分键可覆盖，见下）
 5. 命令行 / 环境变量（`--config`、`--lang`、`--color`、`-j` 等）
 
-`[settings]` 逐键覆盖；`[base_dir]` 按作用域分别保存，不会互相覆盖。
+`[settings]` 与 `[future]` 逐键覆盖；`[base_dir]` 按作用域分别保存，不会互相覆盖。
 
 ## `[base_dir]`
 
@@ -60,8 +60,8 @@
 | `color_theme` | string | `"default"` | 预留主题名；当前仅接受 `default` |
 | `log_level` | string | `"info"` | `off` / `error` / `warn` / `info` / `debug`；`fatal` 始终输出 |
 | `ci_mode` | string | `"off"` | CI 模式：`off` / `normal` / `jsonl`（大小写不敏感）。`normal` 拒绝隐式确认（显式 `-y` 仍可确认）；`jsonl` 额外把每条日志输出为单行 JSON。`EZMK_CI_MODE` 覆盖此键（1.5.1+） |
-| `compiler_output` | string | `"error"` | 编译成功时诊断输出策略：`always` / `warning` / `error`。`error` 保持 1.5.0-dev.9 之前的行为；编译失败始终显示诊断 |
-| `linker_output` | string | `"error"` | 链接/归档成功时诊断输出策略：`always` / `warning` / `error`；链接失败始终显示诊断 |
+| `compiler_output` | string | `"warning"` | 编译成功时诊断输出策略：`always` / `warning` / `error`。`warning` 仅在输出包含警告时显示；`error` 抑制编译成功的输出；编译失败始终显示诊断 |
+| `linker_output` | string | `"warning"` | 链接/归档成功时诊断输出策略：`always` / `warning` / `error`。`warning` 仅在输出包含警告时显示；`error` 抑制链接成功的输出；链接失败始终显示诊断 |
 | `cxx` | string | 空 | C++ 编译器路径；空 = `$CXX` / 自动探测；相对路径按项目根解析 |
 | `cc` | string | 空 | C 编译器路径；空 = `$CC` / 自动探测 |
 | `linker` | string | 空 | GCC/Clang 链接驱动；空 = 使用 `cxx` |
@@ -74,8 +74,8 @@
 | `auto_init_git` | bool | `true` | `ezmk project new` 是否执行 `git init` |
 | `gen_gitignore` | bool | `true` | 是否生成 `.gitignore` |
 | `gen_readme` | bool | `true` | 是否生成 `README.md` |
-| `gen_agent_md` | bool | `false` | 是否生成 `AGENTS.md`；与 `gen_agent_skills` 同时开启时追加技能列表、说明与生成目录 |
-| `gen_agent_skills` | bool / string | `false` | 将 4 个 `ezmk-user-*` 技能生成到 `.claude/skills` / `.github/skills` / `.agents/skills`。`true` = 全部；字符串为 `claude` / `copilot` / `agents` / `all` 的逗号列表（别名：`claude-code`、`github`、`codex`、`gemini`）；空串关闭 |
+| `gen_agent_md` | bool | `true` | 是否生成 `AGENTS.md`；与 `gen_agent_skills` 同时开启时追加技能列表、说明与生成目录 |
+| `gen_agent_skills` | bool / string | `true` | 将 4 个 `ezmk-user-*` 技能生成到 `.claude/skills` / `.github/skills` / `.agents/skills`。`true` = 全部（默认：`claude,copilot,agents`）；字符串为 `claude` / `copilot` / `agents` / `all` 的逗号列表（别名：`claude-code`、`github`、`codex`、`gemini`）；空串或 `false` 关闭 |
 | `default_project_type` | string | `"executable"` | `project new` 未传 `--type` 时的类型 |
 | `default_language` | string | `"C++17"` | 新项目默认语言标准；非法值加载即报错 |
 | `default_project_version` | string | `"0.1.0"` | 新项目默认版本；不得为空 |
@@ -96,6 +96,9 @@
 | `git_path` | string | `"git"` | git 可执行文件路径 |
 | `editor` | string | 空 | 编辑器可执行文件；`EDITOR`/`VISUAL` 优先，空则自动探测。整串按一个可执行路径处理，**不支持带参数**（如 `"code -w"`），需要参数请用 `EDITOR` 包装脚本 |
 | `auto_pack` | bool | `false` | `static` 项目在 `build`/`run` 成功后自动打源码包 |
+| `extra_lang_dir` | string | 空 | 自定义语言文件（`<lang>.json`）的平铺目录。与内置语言同名的条目优先覆盖内置文案；目录缺失/不是目录或 JSON 非法时给出警告并回退到内置语言。启动时加载一次，不支持热重载。相对路径相对于 config.toml 所在目录解析 |
+| `custom_files` | string | 空 | `ezmk project new` 会将该目录的内容复制到新项目根目录。路径必须存在且为目录。条目与 `project new` 生成的文件或目录同路径时会报错，不会覆盖。相对路径相对于 config.toml 所在目录解析 |
+| `auto_update_compile_command` | bool | `true` | 每次构建成功后重新生成项目根目录的 `compile_commands.json`，内容与 `ezmk project cc` 一致。显式 `false` 关闭此触发；`[compile].compile_commands = true` 与 `--compile-commands` 仍会触发生成 |
 
 ## 项目级可覆盖 / 追加的键
 
@@ -111,6 +114,19 @@
 | `scan_skip_dirs` | `[workspace.options].scan_skip` |
 
 产物命名 `[project].output_name` 只属于项目级。标量键是**覆盖**；`ignore` / `pack_exclude` 是**追加**（项目在用户/全局值之后追加，不能清空）。
+
+## `[future]`
+
+实验性功能开关放在 `[future]` 节中，与 `[settings]` 同级，仅全局与用户级 `config.toml` 接受该节，项目级 `ezmk.toml` 不接受。所有开关默认关闭（需显式开启）；用户级按现有层叠规则逐键覆盖全局级。
+
+`[future]` 面向前向兼容：未知键只输出 warning 并忽略，已知键仍保持严格类型校验；其他配置节的严格校验不变。
+
+| 键 | 类型 | 默认值 | 说明 |
+|----|------|--------|------|
+| `cmake_import` | bool | `false` | 为 CMake 导入（`ezmk project import --from cmake`，dev.6）预留的门控开关；当前版本仅解析配置 |
+| `vcpkg` | bool | `false` | 为 vcpkg 集成（dev.7）预留的开关；当前版本仅解析配置 |
+| `vcpkg_root` | string | 空 | 为覆盖 vcpkg 根目录预留；空 = 未设置。相对路径相对于 config.toml 所在目录解析 |
+| `vcpkg_triplet` | string | 空 | 为覆盖 vcpkg triplet 预留；空 = 未设置 |
 
 ## 示例
 
@@ -132,10 +148,13 @@ pack_format = "zip"
 default_pkg_scope = "user"
 auto_install_deps = true
 git_path = "git"
+
+[future]
+cmake_import = true
 ~~~
 
 ## 注意
 
 - 加载配置不会创建目录、不会写文件；只有实际使用 `logs` 等功能时才创建。
-- 未知键、类型错误、非法枚举、越界值都会立即报错。
+- 未知键、类型错误、非法枚举、越界值都会立即报错；例外是 `[future]` 中的未知键，只输出 warning 并忽略。
 - 文件日志写入失败只警告一次并降级为仅终端输出，不影响命令结果。

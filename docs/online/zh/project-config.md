@@ -92,7 +92,7 @@
 | `include_dirs` | string[] | 否 | `["include"]` | 编译时 `-I` 搜索路径，相对于项目根目录；对包同样生效（1.2.0-dev.9+，相对包根解析，与默认 `include/` 保序去重）。`<proj_root>/include` 只要存在就恒被加入 `-I`（与 `include_dirs` 是否包含它无关）；显式 `include_dirs = []` 会静默回落为 `["include"]`（与 `src_dirs = []` 报错的行为不对称）。**1.5.3+：** glob 条目（`*`、`?`、`**`、`[]`）展开为目录；匹配到文件会告警并跳过；字面条目不变 |
 | `src_dirs` | string[] | 否 | `["src"]` | **0.2.2+** 源文件搜索目录，支持多个目录（如 `["src", "lib"]`）。显式设为 `[]` 会报错；对包同样生效（1.2.0-dev.9+，包编译按此收集源文件，缺失目录 warn+跳过）。**默认非递归**——只扫描该目录**直接包含**的源文件；条目以 `/**` 结尾则递归收录整棵子树。**1.5.3+：** 含 `*`、`?`、`**` 或 `[]` 的条目按 glob 处理：匹配文件直接收录，匹配目录收录其直接子源文件（见下方说明） |
 | `ezmk_macros` | bool | 否 | `true` | **0.2.2+** 是否自动注入 `EZMK_*` 标准预处理器宏（`EZMK`/`EZMK_VERSION`/`EZMK_PROJECT_*`） |
-| `compile_commands` | bool | 否 | `false` | **1.1.1+** 构建成功后自动生成 `compile_commands.json`（clangd 索引） |
+| `compile_commands` | bool | 否 | `false` | **1.1.1+** 构建成功后自动生成 `compile_commands.json`（clangd 索引）。自 1.99.0-dev.3 起，全局/用户级 `[settings].auto_update_compile_command`（默认 `true`）也会触发生成；任一为真即可 |
 | `default_profile` | string | 否 | `""` | **1.2.0+** 未传 `--profile` 时默认使用的 profile。非空时，裸 `ezmk build` 会按该名字执行一次 profile 合并（与显式 `--profile` 走同一 lookup/合并/报错路径）；为空时不应用任何 profile |
 | `deterministic` | bool | 否 | `false` | **1.1.0+** 确定性构建：注入 `-ffile-prefix-map` / `-frandom-seed`（GCC/Clang）或 `/Brepro`（MSVC），并让 `ezmk.lock.json` 缺失/哈希不匹配成为**致命错误** |
 | `source_date_epoch` | 整数 | 否 | `0` | **1.1.0+** 确定性构建时间戳（`0` = 自动解析；负值报错） |
@@ -122,7 +122,7 @@
 > `[compile].source_date_epoch` → 环境变量 `SOURCE_DATE_EPOCH` → git HEAD 提交时间
 > → `ezmk.toml` 的 mtime。
 
-> **`compile_commands`（1.1.1+）：** 为 `true` 时，`ezmk build` 链接成功后写入 `compile_commands.json`。索引由与构建相同的命令构造（单一事实源）生成，因此不会与真实编译参数漂移——`-D` 宏、include 目录、`@link:` 解析结果与当前 profile 都会反映在内。对标 CMake 的 `CMAKE_EXPORT_COMPILE_COMMANDS`。`ezmk utils cc` 可随时按需生成；`--compile-commands` 构建 flag 可在不改配置的情况下单次启用。
+> **`compile_commands`（1.1.1+）：** 为 `true` 时，`ezmk build` 链接成功后写入 `compile_commands.json`。索引由与构建相同的命令构造（单一事实源）生成，因此不会与真实编译参数漂移——`-D` 宏、include 目录、`@link:` 解析结果与当前 profile 都会反映在内。对标 CMake 的 `CMAKE_EXPORT_COMPILE_COMMANDS`。`ezmk utils cc` 可随时按需生成；`--compile-commands` 构建 flag 可在不改配置的情况下单次启用。自 1.99.0-dev.3 起，全局/用户级 `[settings].auto_update_compile_command`（默认 `true`）会在每次构建成功后重新生成项目根目录的 `compile_commands.json`（内容与 `ezmk project cc` 一致）；设为 `false` 只关闭这一默认触发，三个开关按逻辑或生效。
 
 > **为什么单独提供不翻译的 `msvc_flags`？** GCC→MSVC 自动翻译覆盖不了所有差异（如 `/Zi`、`/Od` 在 GCC 下没有对应项）。`msvc_flags` 原样透传，MSVC 用户可精确控制而无需与翻译层博弈。
 
