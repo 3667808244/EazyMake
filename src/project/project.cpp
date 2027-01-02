@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstddef>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -93,6 +94,110 @@ namespace ezmk::project {
 			must_write(root / "AGENTS.md", agents);
 		}
 
+		// ---- 1.99.0-dev.3: [settings].custom_files support ----
+		struct CustomEntry {
+			fs::path rel;
+			bool is_dir = false;
+		};
+
+		// Comparison key for project-relative paths. On Windows the filesystem is
+		// case-insensitive, so "readme.md" and "README.md" are the same entry.
+		std::string rel_path_key(const fs::path &rel) {
+			std::string key = rel.lexically_normal().generic_string();
+#ifdef EZMK_WIN
+			for (char &c : key) {
+				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			}
+#endif
+			return key;
+		}
+
+		void add_builtin_dir(std::set<std::string> &dirs, const fs::path &rel) {
+			fs::path p = rel.lexically_normal();
+			while (!p.empty() && p != ".") {
+				if (p.is_absolute()) break;
+				const std::string s = p.generic_string();
+				if (s == ".." || s.rfind("../", 0) == 0) break;
+				dirs.insert(rel_path_key(p));
+				p = p.parent_path();
+			}
+		}
+
+		void add_builtin_file(std::set<std::string> &files, std::set<std::string> &dirs, const fs::path &rel) {
+			files.insert(rel_path_key(rel));
+			add_builtin_dir(dirs, rel.parent_path());
+		}
+
+		bool collect_custom_entries(const fs::path &dir, std::vector<CustomEntry> &out) {
+			std::error_code ec;
+			fs::recursive_directory_iterator it(dir, ec);
+			fs::recursive_directory_iterator end;
+			for (; !ec && it != end; it.increment(ec)) {
+				std::error_code type_ec;
+				const bool is_dir = it->is_directory(type_ec);
+				if (type_ec) return false;
+				fs::path rel = it->path().lexically_relative(dir);
+				if (rel.empty() || rel == ".") continue;
+				out.push_back(CustomEntry{ rel, is_dir });
+			}
+			return !ec;
+		}
+
+		void copy_custom_entries(const fs::path &custom_dir, const fs::path &root,
+								 const std::vector<CustomEntry> &entries) {
+			for (const auto &entry : entries) {
+				fs::path dst = root / entry.rel;
+				std::error_code ec;
+				if (entry.is_dir) {
+					fs::create_directories(dst, ec);
+					if (!ec) {
+						std::error_code dir_ec;
+						if (!fs::is_directory(dst, dir_ec) || dir_ec) ec = dir_ec ? dir_ec : std::make_error_code(std::errc::not_a_directory);
+					}
+				} else {
+					fs::create_directories(dst.parent_path(), ec);
+					if (!ec) {
+						fs::copy_file(custom_dir / entry.rel, dst, fs::copy_options::none, ec);
+					}
+				}
+				if (ec) {
+					ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrWriteFailed,
+										{ { "path", dst.string() } });
+				}
+			}
+		}
+
+		// Validate the custom directory and every entry inside it BEFORE the
+		// project directory is created. Any clash with a file or directory that
+		// project new itself creates aborts the command without a partial scaffold.
+		void validate_custom_files(const config::SettingsConfig &settings, const fs::path &root,
+								   const std::set<std::string> &builtin_files,
+								   const std::set<std::string> &builtin_dirs,
+								   std::vector<CustomEntry> &entries) {
+			if (settings.custom_files.empty()) return;
+			const std::string &raw = settings.custom_files;
+			const fs::path custom_dir(raw);
+			std::error_code ec;
+			if (!fs::exists(custom_dir, ec)) {
+				ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrCustomFilesMissing, { { "path", raw } });
+			}
+			if (!fs::is_directory(custom_dir, ec)) {
+				ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrCustomFilesNotDir, { { "path", raw } });
+			}
+			if (!collect_custom_entries(custom_dir, entries)) {
+				ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrCustomFilesUnreadable, { { "path", raw } });
+			}
+			for (const auto &entry : entries) {
+				const std::string key = rel_path_key(entry.rel);
+				const bool conflict = entry.is_dir ? builtin_files.count(key) > 0
+											 : (builtin_files.count(key) > 0 || builtin_dirs.count(key) > 0);
+				if (conflict) {
+					ezmk::common::fatal(ezmk::common::i18n::I18nKey::ProjectErrCustomFilesConflict,
+										{ { "path", (root / entry.rel).generic_string() } });
+				}
+			}
+		}
+
 	}  // namespace
 
 	// 1.2.1: '-', '.', ' ' → '_' so the project name is a valid C++ namespace
@@ -144,6 +249,43 @@ namespace ezmk::project {
 			ezmk::common::fatal(
 				ezmk::common::i18n::fmt(ezmk::common::i18n::I18nKey::ProjectDirExists, { { "path", root.string() } }));
 		}
+
+		// 1.99.0-dev.3: precompute every path project new creates so that
+		// custom_files can be validated before anything is written to disk.
+		const bool do_git_init = !disable_git_init && settings.auto_init_git;
+		std::set<std::string> builtin_files;
+		std::set<std::string> builtin_dirs;
+		add_builtin_dir(builtin_dirs, "include");
+		add_builtin_dir(builtin_dirs, "src");
+		add_builtin_dir(builtin_dirs, config::effective_build_dir_for(root).lexically_relative(root));
+		add_builtin_dir(builtin_dirs, ".ezmk/pkg");
+		add_builtin_dir(builtin_dirs, ".ezmk/temp");
+		add_builtin_dir(builtin_dirs, ".ezmk/cache");
+		if (effective_type == "utils") add_builtin_dir(builtin_dirs, "utils");
+		if (effective_type == "static" || effective_type == "shared") {
+			add_builtin_file(builtin_files, builtin_dirs, fs::path("include") / (name + ".hpp"));
+			add_builtin_file(builtin_files, builtin_dirs, fs::path("src") / (name + ".cpp"));
+		} else if (effective_type != "utils") {
+			add_builtin_file(builtin_files, builtin_dirs, fs::path("src") / "main.cpp");
+		}
+		add_builtin_file(builtin_files, builtin_dirs, "ezmk.toml");
+		if (settings.gen_readme) add_builtin_file(builtin_files, builtin_dirs, "README.md");
+		if (!disable_gitignore && settings.gen_gitignore) add_builtin_file(builtin_files, builtin_dirs, ".gitignore");
+		const auto skill_roots = selected_skill_roots(settings);
+		std::size_t embedded_skill_count = 0;
+		const ezmk::common::skills::Skill *embedded_skills = ezmk::common::skills::all(embedded_skill_count);
+		if (!skill_roots.empty() && embedded_skills && embedded_skill_count > 0) {
+			for (const auto &rel_root : skill_roots) {
+				for (std::size_t i = 0; i < embedded_skill_count; ++i) {
+					add_builtin_file(builtin_files, builtin_dirs,
+									 fs::path(rel_root) / embedded_skills[i].name / "SKILL.md");
+				}
+			}
+		}
+		if (settings.gen_agent_md) add_builtin_file(builtin_files, builtin_dirs, "AGENTS.md");
+		if (do_git_init) add_builtin_dir(builtin_dirs, ".git");
+		std::vector<CustomEntry> custom_entries;
+		validate_custom_files(settings, root, builtin_files, builtin_dirs, custom_entries);
 
 		ezmk::common::info(ezmk::common::i18n::I18nKey::CreatingProject,
 						   { { "name", name }, { "type", effective_type } });
@@ -247,7 +389,6 @@ int main(int argc, char **argv){
 
 		// 1.5.0-dev.8: distribute embedded user-project skills first, then let
 		// AGENTS.md describe the directories that actually exist.
-		const auto skill_roots = selected_skill_roots(settings);
 		const std::size_t skill_count = write_agent_skills(root, skill_roots);
 
 		// 1.5.0-dev.3: optional AGENTS.md scaffolding. 1.5.0-dev.8 appends the
@@ -256,8 +397,15 @@ int main(int argc, char **argv){
 			write_agents_md(root, skill_roots, skill_count);
 		}
 
+		// 1.99.0-dev.3: copy custom template files into the new project root.
+		// Validation above guarantees no built-in file or directory is overwritten.
+		// Done before git init so the files enter the initial commit.
+		if (!settings.custom_files.empty()) {
+			copy_custom_entries(fs::path(settings.custom_files), root, custom_entries);
+		}
+
 		// git init (1.5.0-dev.3: [settings].auto_init_git; only if git available)
-		if (!disable_git_init && settings.auto_init_git) {
+		if (do_git_init) {
 			if (ezmk::common::git_available()) {
 				ezmk::common::info(ezmk::common::i18n::I18nKey::InitGit);
 				std::ostringstream cmd;

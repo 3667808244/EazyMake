@@ -1404,7 +1404,7 @@ namespace ezmk::config {
 		}
 
 		void validate_enum(const fs::path &file, const char *field, const std::string &value,
-						   std::initializer_list<const char *> allowed) {
+					   std::initializer_list<const char *> allowed) {
 			for (const char *a : allowed) {
 				if (value == a) return;
 			}
@@ -1415,6 +1415,23 @@ namespace ezmk::config {
 			}
 			throw std::runtime_error("invalid value '" + value + "' for config field '" + field + "' in " +
 									 file.string() + " (expected one of: " + list + ")");
+		}
+		
+		// 1.99.0-dev.3: resolve a runtime-config path the same way [base_dir] does:
+		// expand a leading ~ and resolve relative values against the config file's
+		// directory. Empty stays empty (= disabled).
+		std::string resolve_config_path(const fs::path &file, const std::string &raw) {
+			fs::path v(raw);
+			std::string s = v.string();
+			if (s == "~") {
+				v = ezmk::common::get_home_dir();
+			} else if (s.size() > 1 && s[0] == '~' && (s[1] == '/' || s[1] == '\\')) {
+				v = ezmk::common::get_home_dir() / s.substr(2);
+			}
+			if (v.is_relative()) {
+				v = fs::absolute(file).parent_path() / v;
+			}
+			return v.lexically_normal().string();
 		}
 
 		bool is_known_base_dir_key(const std::string &k) {
@@ -1463,7 +1480,10 @@ namespace ezmk::config {
 														"scan_skip_dirs",
 														"git_path",
 														"editor",
-														"auto_pack" };
+														"auto_pack",
+														"extra_lang_dir",
+														"custom_files",
+														"auto_update_compile_command" };
 			return keys.count(k) != 0;
 		}
 
@@ -1481,6 +1501,26 @@ namespace ezmk::config {
 			if (!n) return;
 			auto v = n->value<bool>();
 			if (!v) config_type_error(file, field, "a boolean");
+			out = *v;
+		}
+
+		// 1.99.0-dev.3: exact readers for [future]. toml++'s value<bool>() converts
+		// integers (e.g. vcpkg = 1), which would defeat the documented strict typing.
+		void read_bool_exact(const toml::table &t, const char *key, const char *field, const fs::path &file,
+							 bool &out) {
+			auto *n = t.get(key);
+			if (!n) return;
+			auto v = n->value_exact<bool>();
+			if (!v) config_type_error(file, field, "a boolean");
+			out = *v;
+		}
+
+		void read_string_exact(const toml::table &t, const char *key, const char *field, const fs::path &file,
+							   std::string &out) {
+			auto *n = t.get(key);
+			if (!n) return;
+			auto v = n->value_exact<std::string>();
+			if (!v) config_type_error(file, field, "a string");
 			out = *v;
 		}
 
@@ -1541,17 +1581,7 @@ namespace ezmk::config {
 			// and expand "~" / "~/" / "~" (same rules as [install].prefix).
 			auto resolve = [&](std::optional<fs::path> &p) {
 				if (!p || p->empty()) return;
-				fs::path v = *p;
-				std::string s = v.string();
-				if (s == "~") {
-					v = ezmk::common::get_home_dir();
-				} else if (s.size() > 1 && s[0] == '~' && (s[1] == '/' || s[1] == '\\')) {
-					v = ezmk::common::get_home_dir() / s.substr(2);
-				}
-				if (v.is_relative()) {
-					v = fs::absolute(file).parent_path() / v;
-				}
-				*p = v.lexically_normal();
+				*p = fs::path(resolve_config_path(file, p->string()));
 			};
 			resolve(out.installed_packages);
 			resolve(out.repo_cache);
@@ -1750,9 +1780,41 @@ namespace ezmk::config {
 			read_string(t, "editor", "settings.editor", file, s.editor);
 			validate_no_nul(file, "settings.editor", s.editor);
 			read_bool(t, "auto_pack", "settings.auto_pack", file, s.auto_pack);
-		}
 
-		void parse_runtime_file(const fs::path &file, BaseDirConfig &dirs, SettingsConfig &settings) {
+				// 1.99.0-dev.3: extra language directory + custom project-new files.
+				read_string(t, "extra_lang_dir", "settings.extra_lang_dir", file, s.extra_lang_dir);
+				validate_no_nul(file, "settings.extra_lang_dir", s.extra_lang_dir);
+				if (!s.extra_lang_dir.empty()) s.extra_lang_dir = resolve_config_path(file, s.extra_lang_dir);
+				read_string(t, "custom_files", "settings.custom_files", file, s.custom_files);
+				validate_no_nul(file, "settings.custom_files", s.custom_files);
+				if (!s.custom_files.empty()) s.custom_files = resolve_config_path(file, s.custom_files);
+				read_bool(t, "auto_update_compile_command", "settings.auto_update_compile_command", file,
+						  s.auto_update_compile_command);
+			}
+
+			// 1.99.0-dev.3: [future] is a global/user-only experimental switch table.
+			// Unknown keys warn and are ignored; known switches keep strict typing.
+			void parse_future_table(const toml::table &t, FutureConfig &future, const fs::path &file) {
+				static const std::set<std::string> known = { "cmake_import", "vcpkg", "vcpkg_root", "vcpkg_triplet" };
+				for (auto &&[k, v] : t) {
+					(void)v;
+					std::string key(k.str());
+					if (!known.count(key)) {
+						ezmk::common::warn("unknown key '" + key + "' in [future] of " + file.string() +
+											" — ignored");
+					}
+				}
+				read_bool_exact(t, "cmake_import", "future.cmake_import", file, future.cmake_import);
+				read_bool_exact(t, "vcpkg", "future.vcpkg", file, future.vcpkg);
+				read_string_exact(t, "vcpkg_root", "future.vcpkg_root", file, future.vcpkg_root);
+				validate_no_nul(file, "future.vcpkg_root", future.vcpkg_root);
+				if (!future.vcpkg_root.empty()) future.vcpkg_root = resolve_config_path(file, future.vcpkg_root);
+				read_string_exact(t, "vcpkg_triplet", "future.vcpkg_triplet", file, future.vcpkg_triplet);
+				validate_no_nul(file, "future.vcpkg_triplet", future.vcpkg_triplet);
+			}
+
+			void parse_runtime_file(const fs::path &file, BaseDirConfig &dirs, SettingsConfig &settings,
+									FutureConfig &future) {
 			toml::table tbl;
 			try {
 				tbl = toml::parse_file(file.string());
@@ -1763,7 +1825,7 @@ namespace ezmk::config {
 			for (auto &&[k, v] : tbl) {
 				(void)v;
 				std::string key(k.str());
-				if (key != "base_dir" && key != "settings") {
+				if (key != "base_dir" && key != "settings" && key != "future") {
 					throw std::runtime_error("unknown top-level key '" + key + "' in " + file.string());
 				}
 			}
@@ -1777,7 +1839,12 @@ namespace ezmk::config {
 				if (!sub) config_type_error(file, "settings", "a table");
 				parse_settings_table(*sub, settings, file);
 			}
-		}
+			if (auto *n = tbl.get("future")) {
+				auto *sub = n->as_table();
+				if (!sub) config_type_error(file, "future", "a table");
+				parse_future_table(*sub, future, file);
+			}
+			}
 
 		// 1.5.1: EZMK_CI_MODE overrides [settings].ci_mode. std::getenv(nullptr) and
 		// an empty value both mean "not set"; invalid values fail fast.
@@ -1850,7 +1917,7 @@ namespace ezmk::config {
 
 			fs::path global_file = default_global_config_dir() / "config.toml";
 			if (ezmk::common::file_exists(global_file)) {
-				parse_runtime_file(global_file, rc.global_dirs, rc.settings);
+				parse_runtime_file(global_file, rc.global_dirs, rc.settings, rc.future);
 				rc.global_config_file = global_file;
 			}
 
@@ -1862,7 +1929,7 @@ namespace ezmk::config {
 			if (ezmk::common::file_exists(user_file)) {
 				// User [settings] overlay the system-level values; [base_dir] is kept
 				// per scope (user entries never override the global scope).
-				parse_runtime_file(user_file, rc.user_dirs, rc.settings);
+				parse_runtime_file(user_file, rc.user_dirs, rc.settings, rc.future);
 				rc.user_config_file = user_file;
 			}
 
@@ -1889,8 +1956,8 @@ namespace ezmk::config {
 # color_mode = "auto"
 # log_level = "info"
 # ci_mode = "off"
-# compiler_output = "error"
-# linker_output = "error"
+# compiler_output = "warning"
+# linker_output = "warning"
 # cxx = ""
 # cc = ""
 # linker = ""
@@ -1905,12 +1972,24 @@ namespace ezmk::config {
 # pack_format = "tar.gz"
 # auto_install_deps = true
 # auto_pack = false
+# gen_agent_md = true
+# gen_agent_skills = true
+# extra_lang_dir = ""
+# custom_files = ""
+# auto_update_compile_command = true
 
 [base_dir]
 # installed_packages = "~/.local/ezmk/pkg"
 # repo_cache = "~/.local/ezmk/repo"
 # examples = "~/.local/ezmk/examples"
 # logs = "~/.local/ezmk/logs"
+
+# Experimental switches (global/user config.toml only; unknown keys warn and are ignored).
+[future]
+# cmake_import = false
+# vcpkg = false
+# vcpkg_root = ""
+# vcpkg_triplet = ""
 )EZMK";
 
 	}  // anonymous namespace
@@ -1997,14 +2076,15 @@ namespace ezmk::config {
 		SettingsConfig settings;
 		BaseDirConfig global_dirs;
 		BaseDirConfig user_dirs;
+		FutureConfig future;
 		const fs::path global_file = default_global_config_file();
 		if (ezmk::common::file_exists(global_file)) {
-			parse_runtime_file(global_file, global_dirs, settings);
+			parse_runtime_file(global_file, global_dirs, settings, future);
 		}
 		if (!global_only) {
 			const fs::path user_file = default_user_config_file();
 			if (ezmk::common::file_exists(user_file)) {
-				parse_runtime_file(user_file, user_dirs, settings);
+				parse_runtime_file(user_file, user_dirs, settings, future);
 			}
 		}
 
@@ -2076,6 +2156,9 @@ namespace ezmk::config {
 		field("git_path", settings.git_path);
 		field("editor", settings.editor);
 		field("auto_pack", settings.auto_pack);
+		field("extra_lang_dir", settings.extra_lang_dir);
+		field("custom_files", settings.custom_files);
+		field("auto_update_compile_command", settings.auto_update_compile_command);
 
 		out << "\n[base_dir]\n";
 		// Display-level merge: a user value overrides the global value key by
@@ -2094,6 +2177,12 @@ namespace ezmk::config {
 		put_path("repo_cache", user_dirs.repo_cache, global_dirs.repo_cache);
 		put_path("examples", user_dirs.examples, global_dirs.examples);
 		put_path("logs", user_dirs.logs, global_dirs.logs);
+		// 1.99.0-dev.3: experimental switches are global/user config.toml only.
+		out << "\n[future]\n";
+		field("cmake_import", future.cmake_import);
+		field("vcpkg", future.vcpkg);
+		field("vcpkg_root", future.vcpkg_root);
+		field("vcpkg_triplet", future.vcpkg_triplet);
 		return out.str();
 	}
 

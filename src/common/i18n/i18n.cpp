@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
@@ -85,6 +87,53 @@ namespace ezmk::common::i18n {
 				return ezmk::common::file_read(candidate);
 			}
 			return {};
+		}
+
+		// 1.99.0-dev.3: custom locale directory ([settings].extra_lang_dir).
+		// Flat, non-recursive JSON files named by language tag (zh-CN.json).
+		// Values loaded from this directory override built-in entries; a file may
+		// therefore contain only the keys it wants to replace.
+		std::optional<std::filesystem::path> find_custom_locale_file(const std::string &lang) {
+			namespace fs = std::filesystem;
+			const std::string &dir = ezmk::config::runtime_config().settings.extra_lang_dir;
+			if (dir.empty()) return std::nullopt;
+			std::error_code ec;
+			if (!fs::is_directory(dir, ec)) return std::nullopt;
+			// Prefer the canonical spelling (<tag>.json) when several files normalize
+			// to the same tag.
+			fs::path canonical = fs::path(dir) / (lang + ".json");
+			if (fs::is_regular_file(canonical, ec)) return canonical;
+			std::vector<fs::path> matches;
+			fs::directory_iterator it(dir, ec);
+			fs::directory_iterator end;
+			for (; !ec && it != end; it.increment(ec)) {
+				const fs::directory_entry &entry = *it;
+				if (!entry.is_regular_file(ec)) continue;
+				if (entry.path().extension() != ".json") continue;
+				if (normalize_locale_tag(entry.path().stem().string()) == lang) {
+					matches.push_back(entry.path());
+				}
+			}
+			if (matches.empty()) return std::nullopt;
+			std::sort(matches.begin(), matches.end());
+			return matches.front();
+		}
+		std::string load_custom_locale_file(const std::string &lang) {
+			auto file = find_custom_locale_file(lang);
+			if (!file) return {};
+			return ezmk::common::file_read(*file);
+		}
+		// Warn once per init() when the configured directory is unusable.
+		void validate_extra_locale_dir() {
+			namespace fs = std::filesystem;
+			const std::string &dir = ezmk::config::runtime_config().settings.extra_lang_dir;
+			if (dir.empty()) return;
+			std::error_code ec;
+			if (!fs::exists(dir, ec)) {
+				ezmk::common::warn("extra_lang_dir '" + dir + "' does not exist — using built-in locales");
+			} else if (!fs::is_directory(dir, ec)) {
+				ezmk::common::warn("extra_lang_dir '" + dir + "' is not a directory — using built-in locales");
+			}
 		}
 
 		// Parse a locale JSON string and populate g_strings.
@@ -219,6 +268,7 @@ namespace ezmk::common::i18n {
 		// Explicit lang args are normalized too ("zh_CN" → "zh-CN") so the
 		// inheritance split below is always well-formed.
 		std::string target_lang = lang.empty() ? detect_language() : normalize_locale_tag(std::string(lang));
+		validate_extra_locale_dir();
 
 		// Split into base language + optional variant:
 		//   "zh-TW" → base "zh", variant "zh-TW"
@@ -245,6 +295,18 @@ namespace ezmk::common::i18n {
 				base_loaded = true;
 			}
 		}
+		// 1.99.0-dev.3: custom base file overrides built-in entries; it may be
+		// partial and may also introduce an otherwise unsupported language.
+		{
+			std::string c_json = load_custom_locale_file(base);
+			if (!c_json.empty()) {
+				if (base_loaded) {
+					parse_locale_json(c_json, base, /*overlay=*/true);
+				} else {
+					base_loaded = parse_locale_json(c_json, base, /*overlay=*/false);
+				}
+			}
+		}
 
 		// 2. Variant overlay: locale/<tag>.json overrides only the keys it
 		//    declares; when absent (or unparseable) the base language stays.
@@ -264,6 +326,15 @@ namespace ezmk::common::i18n {
 					base_loaded = parse_locale_json(v_json, variant, /*overlay=*/false);
 				} else {
 					parse_locale_json(v_json, variant, /*overlay=*/true);
+				}
+			}
+			// 1.99.0-dev.3: custom variant overrides the built-in variant and base.
+			std::string c_variant = load_custom_locale_file(variant);
+			if (!c_variant.empty()) {
+				if (!base_loaded) {
+					base_loaded = parse_locale_json(c_variant, variant, /*overlay=*/false);
+				} else {
+					parse_locale_json(c_variant, variant, /*overlay=*/true);
 				}
 			}
 		}
@@ -339,13 +410,15 @@ namespace ezmk::common::i18n {
 		// base — init() layers it, and a missing variant file falls back).
 		auto has_data = [](const std::string &tag) -> bool {
 			if (tag.empty()) return false;
-			if (get_embedded_locales().count(tag) || !load_runtime_locale_file(tag).empty()) {
+			if (get_embedded_locales().count(tag) || !load_runtime_locale_file(tag).empty() ||
+				!load_custom_locale_file(tag).empty()) {
 				return true;
 			}
 			auto dash = tag.find('-');
 			if (dash == std::string::npos) return false;
 			std::string base = tag.substr(0, dash);
-			return get_embedded_locales().count(base) || !load_runtime_locale_file(base).empty();
+			return get_embedded_locales().count(base) || !load_runtime_locale_file(base).empty() ||
+				   !load_custom_locale_file(base).empty();
 		};
 
 		// 1.5.0-dev.3: --lang > EZMK_LANG > [settings].natural_language.

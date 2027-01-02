@@ -2649,7 +2649,9 @@ TEST_CASE("runtime config: gen_agent_skills accepts bool or string", "[config][1
 		return ezmk::config::runtime_config().settings.gen_agent_skills;
 	};
 
-	SECTION("default is off") { REQUIRE(load_user("[settings]\n").empty()); }
+	SECTION("default enables all profiles") {
+		REQUIRE(load_user("[settings]\n") == "claude,copilot,agents");
+	}
 	SECTION("bool true enables all profiles") {
 		REQUIRE(load_user("[settings]\ngen_agent_skills = true\n") == "claude,copilot,agents");
 	}
@@ -2709,10 +2711,10 @@ TEST_CASE("runtime config: compiler/linker output enums", "[config][1.5.0-dev.9]
 		return &ezmk::config::runtime_config().settings;
 	};
 
-	SECTION("defaults are error") {
+	SECTION("defaults are warning") {
 		const auto *st = load("[settings]\n");
-		REQUIRE(st->compiler_output == "error");
-		REQUIRE(st->linker_output == "error");
+		REQUIRE(st->compiler_output == "warning");
+		REQUIRE(st->linker_output == "warning");
 	}
 	SECTION("values are independent") {
 		const auto *st = load(
@@ -3396,6 +3398,179 @@ TEST_CASE("default user config template is generated once", "[config][1.5.0-dev.
 	ezmk::config::load_runtime_config(2, av);
 	REQUIRE(ezmk::config::runtime_config().settings.use_cache);
 	REQUIRE(ezmk::config::runtime_config().settings.network_timeout == 0);
+
+	ezmk::config::reset_runtime_config_for_test();
+	fs::remove_all(root);
+}
+
+// ===================================================================
+// 1.99.0-dev.3: new [settings] keys, new defaults, and [future]
+// ===================================================================
+TEST_CASE("runtime config: dev3 settings defaults and explicit overrides", "[config][1.99.0-dev.3]") {
+	auto root = make_runtime_cfg_root("dev3settings");
+	auto gdir = root / "global";
+	auto udir = root / "user";
+	EnvScope u("EZMK_USER_CONFIG_DIR", udir.string());
+	EnvScope g("EZMK_GLOBAL_CONFIG_DIR", gdir.string());
+
+	auto load = [&](const std::string &global_text, const std::string &user_text) {
+		write_runtime_cfg(gdir, global_text);
+		write_runtime_cfg(udir, user_text);
+		ezmk::config::reset_runtime_config_for_test();
+		const char *av[] = { "ezmk", "version" };
+		ezmk::config::load_runtime_config(2, av);
+		return &ezmk::config::runtime_config().settings;
+	};
+
+	SECTION("built-in defaults") {
+		const auto *st = load("[settings]\n", "[settings]\n");
+		REQUIRE(st->extra_lang_dir.empty());
+		REQUIRE(st->custom_files.empty());
+		REQUIRE(st->auto_update_compile_command);
+		REQUIRE(st->compiler_output == "warning");
+		REQUIRE(st->linker_output == "warning");
+		REQUIRE(st->gen_agent_md);
+		REQUIRE(st->gen_agent_skills == "claude,copilot,agents");
+	}
+	SECTION("defaults hold with no config files at all") {
+		const auto *st = load("", "");
+		REQUIRE(st->extra_lang_dir.empty());
+		REQUIRE(st->custom_files.empty());
+		REQUIRE(st->auto_update_compile_command);
+		REQUIRE(st->compiler_output == "warning");
+		REQUIRE(st->linker_output == "warning");
+		REQUIRE(st->gen_agent_md);
+		REQUIRE(st->gen_agent_skills == "claude,copilot,agents");
+	}
+	SECTION("relative paths resolve against their own config file directory") {
+		const auto *st = load("[settings]\nextra_lang_dir = \"gloc\"\ncustom_files = \"gtpl\"\n",
+							  "[settings]\nextra_lang_dir = \"uloc\"\ncustom_files = \"utpl\"\n");
+		REQUIRE(fs::path(st->extra_lang_dir) == (udir / "uloc").lexically_normal());
+		REQUIRE(fs::path(st->custom_files) == (udir / "utpl").lexically_normal());
+	}
+	SECTION("global-only relative value resolves against global config dir") {
+		const auto *st = load("[settings]\nextra_lang_dir = \"gloc\"\ncustom_files = \"gtpl\"\n",
+							  "[settings]\n");
+		REQUIRE(fs::path(st->extra_lang_dir) == (gdir / "gloc").lexically_normal());
+		REQUIRE(fs::path(st->custom_files) == (gdir / "gtpl").lexically_normal());
+	}
+	SECTION("user overrides global and explicit values win over defaults") {
+		write_runtime_cfg(gdir,
+						  "[settings]\nextra_lang_dir = \"gloc\"\ncustom_files = \"gtpl\"\n"
+						  "auto_update_compile_command = false\ncompiler_output = \"error\"\n"
+						  "linker_output = \"always\"\ngen_agent_md = false\n"
+						  "gen_agent_skills = \"claude\"\n");
+		write_runtime_cfg(udir,
+						  "[settings]\nextra_lang_dir = \"uloc\"\nauto_update_compile_command = true\n"
+						  "gen_agent_skills = \"\"\n");
+		ezmk::config::reset_runtime_config_for_test();
+		const char *av[] = { "ezmk", "version" };
+		ezmk::config::load_runtime_config(2, av);
+		const auto *st = &ezmk::config::runtime_config().settings;
+		REQUIRE(fs::path(st->extra_lang_dir) == (udir / "uloc").lexically_normal());
+		// custom_files only in global → stays from global.
+		REQUIRE(fs::path(st->custom_files) == (gdir / "gtpl").lexically_normal());
+		REQUIRE(st->auto_update_compile_command);
+		REQUIRE(st->compiler_output == "error");
+		REQUIRE(st->linker_output == "always");
+		REQUIRE_FALSE(st->gen_agent_md);
+		REQUIRE(st->gen_agent_skills.empty());
+	}
+	SECTION("explicit false disables auto update") {
+		const auto *st = load("[settings]\n", "[settings]\nauto_update_compile_command = false\n");
+		REQUIRE_FALSE(st->auto_update_compile_command);
+	}
+	SECTION("wrong types throw") {
+		auto expect_throw = [&](const std::string &body) {
+			write_runtime_cfg(gdir, "[settings]\n");
+			write_runtime_cfg(udir, "[settings]\n" + body);
+			ezmk::config::reset_runtime_config_for_test();
+			const char *av[] = { "ezmk", "version" };
+			REQUIRE_THROWS_AS(ezmk::config::load_runtime_config(2, av), std::runtime_error);
+		};
+		expect_throw("extra_lang_dir = 1\n");
+		expect_throw("custom_files = true\n");
+		expect_throw("auto_update_compile_command = \"true\"\n");
+	}
+
+	ezmk::config::reset_runtime_config_for_test();
+	fs::remove_all(root);
+}
+
+TEST_CASE("runtime config: dev3 [future] table", "[config][1.99.0-dev.3]") {
+	auto root = make_runtime_cfg_root("dev3future");
+	auto gdir = root / "global";
+	auto udir = root / "user";
+	EnvScope u("EZMK_USER_CONFIG_DIR", udir.string());
+	EnvScope g("EZMK_GLOBAL_CONFIG_DIR", gdir.string());
+
+	auto load = [&](const std::string &global_text, const std::string &user_text) {
+		write_runtime_cfg(gdir, global_text);
+		write_runtime_cfg(udir, user_text);
+		ezmk::config::reset_runtime_config_for_test();
+		const char *av[] = { "ezmk", "version" };
+		ezmk::config::load_runtime_config(2, av);
+		return &ezmk::config::runtime_config().future;
+	};
+
+	SECTION("defaults are off and empty") {
+		const auto *f = load("[settings]\n", "[settings]\n");
+		REQUIRE_FALSE(f->cmake_import);
+		REQUIRE_FALSE(f->vcpkg);
+		REQUIRE(f->vcpkg_root.empty());
+		REQUIRE(f->vcpkg_triplet.empty());
+	}
+	SECTION("known keys parse and user overrides global") {
+		const auto *f = load("[future]\ncmake_import = false\nvcpkg = true\n"
+							 "vcpkg_root = \"gvcpkg\"\nvcpkg_triplet = \"x64-windows\"\n",
+							 "[future]\ncmake_import = true\nvcpkg = false\n"
+							 "vcpkg_triplet = \"x64-linux\"\n");
+		REQUIRE(f->cmake_import);
+		REQUIRE_FALSE(f->vcpkg);
+		REQUIRE(fs::path(f->vcpkg_root) == (gdir / "gvcpkg").lexically_normal());
+		REQUIRE(f->vcpkg_triplet == "x64-linux");
+	}
+	SECTION("unknown keys warn, are ignored, and known keys still apply") {
+		std::string text;
+		{
+			CerrCapture cap;
+			const auto *f = load("[settings]\n",
+								 "[future]\nfuture_unknown = true\nempty_lang = \"x\"\n"
+								 "cmake_import = true\n");
+			text = cap.str();
+			REQUIRE(f->cmake_import);
+		}
+		REQUIRE(text.find("unknown key 'future_unknown'") != std::string::npos);
+		REQUIRE(text.find("unknown key 'empty_lang'") != std::string::npos);
+		REQUIRE(text.find("[future]") != std::string::npos);
+	}
+	SECTION("known keys keep strict typing") {
+		auto expect_throw = [&](const std::string &body) {
+			write_runtime_cfg(gdir, "[settings]\n");
+			write_runtime_cfg(udir, "[future]\n" + body);
+			ezmk::config::reset_runtime_config_for_test();
+			const char *av[] = { "ezmk", "version" };
+			REQUIRE_THROWS_AS(ezmk::config::load_runtime_config(2, av), std::runtime_error);
+		};
+		expect_throw("cmake_import = \"yes\"\n");
+		expect_throw("cmake_import = 1\n");
+		expect_throw("vcpkg = 1\n");
+		expect_throw("vcpkg_root = true\n");
+		expect_throw("vcpkg_triplet = 5\n");
+	}
+	SECTION("future itself must be a table and other sections stay strict") {
+		auto expect_throw = [&](const std::string &text) {
+			write_runtime_cfg(gdir, "[settings]\n");
+			write_runtime_cfg(udir, text);
+			ezmk::config::reset_runtime_config_for_test();
+			const char *av[] = { "ezmk", "version" };
+			REQUIRE_THROWS_AS(ezmk::config::load_runtime_config(2, av), std::runtime_error);
+		};
+		expect_throw("future = \"x\"\n");
+		expect_throw("[future]\ncmake_import = [true]\n");
+		expect_throw("[settings]\nunknown_setting = true\n");
+		expect_throw("[future]\ncmake_import = true\n[bogus]\nx = 1\n");
+	}
 
 	ezmk::config::reset_runtime_config_for_test();
 	fs::remove_all(root);

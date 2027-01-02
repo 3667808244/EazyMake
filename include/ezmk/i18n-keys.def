@@ -495,6 +495,10 @@ EZMK_I18N_KEY(WorkspaceErrOptionsType, "workspace_err_options_type")      // [wo
 EZMK_I18N_KEY(WorkspaceErrReportAbsolute, "workspace_err_report_absolute")   // workspace test --report absolute path
 EZMK_I18N_KEY(ProjectErrInvalidName, "project_err_invalid_name")        // project new invalid name
 EZMK_I18N_KEY(ProjectErrWriteFailed, "project_err_write_failed")        // project scaffold write failed
+EZMK_I18N_KEY(ProjectErrCustomFilesMissing, "project_err_custom_files_missing")   // custom_files path missing
+EZMK_I18N_KEY(ProjectErrCustomFilesNotDir, "project_err_custom_files_not_dir")   // custom_files path not directory
+EZMK_I18N_KEY(ProjectErrCustomFilesConflict, "project_err_custom_files_conflict")   // custom_files clashes with scaffold
+EZMK_I18N_KEY(ProjectErrCustomFilesUnreadable, "project_err_custom_files_unreadable")   // custom_files dir unreadable
 EZMK_I18N_KEY(ExampleErrWriteFailed, "example_err_write_failed")        // example scaffold write failed
 EZMK_I18N_KEY(ExportErrWriteFailed, "export_err_write_failed")         // export write failed
 EZMK_I18N_KEY(CliErrConflictingGlob, "cli_err_conflicting_glob")        // --glob vs --no-glob

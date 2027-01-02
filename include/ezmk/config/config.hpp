@@ -201,9 +201,10 @@ namespace ezmk::config {
 			// 1.5.1: Off / Normal / Jsonl; env EZMK_CI_MODE overrides this.
 			CiMode ci_mode = CiMode::Off;
 			// 1.5.0-dev.9: diagnostics policy: "always" / "warning" / "error".
-			std::string compiler_output = "error";
-			std::string linker_output = "error";
-
+			// 1.99.0-dev.3: default changed to "warning" (explicit config still wins).
+			std::string compiler_output = "warning";
+			std::string linker_output = "warning";
+			
 			// 1.5.0-dev.10: toolchain, cache, network and install defaults.
 			std::string cxx;			 // empty = auto-detect / $CXX
 			std::string cc;				 // empty = auto-detect / $CC
@@ -213,22 +214,23 @@ namespace ezmk::config {
 			int retries = 0;			 // retries after the first network failure
 			std::string proxy;			 // empty = inherit environment/system
 			std::string install_prefix;	 // empty = platform default
-
+			
 			bool initial_commit_enabled = false;
 			std::string initial_commit_message;
 			bool auto_init_git = true;
 			bool gen_gitignore = true;
 			bool gen_readme = true;
-			bool gen_agent_md = false;
+			bool gen_agent_md = true;
 			// 1.5.0-dev.8: normalized skill profiles ("" = off; e.g.
 			// "claude" / "copilot" / "agents" / "claude,copilot,agents").
-			std::string gen_agent_skills;
-
+			// 1.99.0-dev.3: default changed to all profiles (explicit config still wins).
+			std::string gen_agent_skills = "claude,copilot,agents";
+			
 			std::string default_project_type = "executable";
 			std::string default_language = "C++17";
 			std::string default_project_version = "0.1.0";
 			std::vector<std::string> default_compile_flags = { "-Wall", "-Wextra" };
-
+			
 			std::string build_dir = "build";
 			int default_jobs = 0;
 			int test_timeout = 30;
@@ -236,23 +238,41 @@ namespace ezmk::config {
 			std::string test_report_dir = ".ezmk/test-results";
 			int watch_debounce_ms = 300;
 			std::vector<std::string> watch_ignore;
-
+			
 			std::string pack_format = "tar.gz";
 			std::string pack_output_dir = ".";
 			std::string pack_name;
 			std::vector<std::string> pack_exclude;
-
+			
 			std::string default_pkg_scope = "project";
 			bool auto_install_deps = true;
 			std::vector<std::string> scan_skip_dirs;
-
+			
 			std::string git_path = "git";
 			std::string editor;
 			bool auto_pack = false;
+			
+			// 1.99.0-dev.3: runtime-config extensions.
+			// extra_lang_dir: flat directory of custom locale JSON files (empty = off).
+			// custom_files: directory copied into the root of a newly created project (empty = off).
+			std::string extra_lang_dir;
+			std::string custom_files;
+			// 1.99.0-dev.3: regenerate compile_commands.json after every successful build.
+			bool auto_update_compile_command = true;
+	};
+
+	// 1.99.0-dev.3: [future] experimental switches (global/user config.toml only).
+	// Unknown keys are warned about and ignored; known switches are parsed strictly.
+	struct FutureConfig {
+			bool cmake_import = false;
+			bool vcpkg = false;
+			std::string vcpkg_root;
+			std::string vcpkg_triplet;
 	};
 
 	struct RuntimeConfig {
 			SettingsConfig settings;
+			FutureConfig future;  // 1.99.0-dev.3: merged global < user [future]
 			BaseDirConfig global_dirs;	  // [base_dir] from the system-level file
 			BaseDirConfig user_dirs;	  // [base_dir] from the user-level file
 			fs::path global_config_file;  // empty = not present

@@ -177,9 +177,12 @@ TEST_CASE("config show: effective TOML merges global then user (1.5.5)", "[confi
 													  "default_pkg_scope",
 													  "auto_install_deps",
 													  "scan_skip_dirs",
-													  "git_path",
-													  "editor",
-													  "auto_pack" };
+																	"git_path",
+																	"editor",
+																	"auto_pack",
+																	"extra_lang_dir",
+																	"custom_files",
+																	"auto_update_compile_command" };
 	for (size_t i = 0; i < settings_order.size(); ++i) {
 		const std::string token = settings_order[i] + " = ";
 		const size_t pos = defaults.find(token);

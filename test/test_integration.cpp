@@ -546,6 +546,102 @@ TEST_CASE("integration: compile_commands auto-generation", "[integration]") {
 	}
 }
 
+// 1.99.0-dev.3: [settings].auto_update_compile_command — default on, explicit false off.
+TEST_CASE("integration: auto_update_compile_command behavior", "[integration][1.99.0-dev.3]") {
+	if (!ezmk_available()) {
+		SKIP("ezmk binary not found — build it first with: bash build.sh");
+	}
+	TempDir tmp;
+	fs::path udir = tmp.path / "user_cfg";
+	fs::path gdir = tmp.path / "global_cfg";
+	fs::create_directories(udir);
+	fs::create_directories(gdir);
+	std::string udir_s = udir.string();
+	std::string gdir_s = gdir.string();
+	EnvGuard u_guard("EZMK_USER_CONFIG_DIR", udir_s.c_str());
+	EnvGuard g_guard("EZMK_GLOBAL_CONFIG_DIR", gdir_s.c_str());
+	EnvGuard lang_guard("EZMK_LANG", "en");
+
+	auto write_user_cfg = [&](const std::string &settings) {
+		std::ofstream(udir / "config.toml") << "[settings]\n" << settings;
+	};
+
+	SECTION("default true regenerates compile_commands.json equal to project cc") {
+		write_user_cfg("");
+		std::string proj_name = "auto_upd_default";
+		ProcResult new_r = run_ezmk("project new " + proj_name + " --disable-git-init --disable-gitignore", tmp.path);
+		REQUIRE(new_r.exit_code == 0);
+		fs::path proj_dir = tmp.path / proj_name;
+
+		ProcResult b = run_ezmk("build", proj_dir);
+		INFO("stderr: " << b.err);
+		INFO("stdout: " << b.out);
+		REQUIRE(b.exit_code == 0);
+		fs::path cc_file = proj_dir / "compile_commands.json";
+		REQUIRE(fs::exists(cc_file));
+		auto built = nlohmann::json::parse(file_read(cc_file));
+		REQUIRE(built.is_array());
+		REQUIRE(built.size() >= 1);
+
+		// project cc writes the same database content to a separate file.
+		ProcResult cc = run_ezmk("project cc -o expected_cc.json", proj_dir);
+		INFO("stderr: " << cc.err);
+		REQUIRE(cc.exit_code == 0);
+		auto manual = nlohmann::json::parse(file_read(proj_dir / "expected_cc.json"));
+		REQUIRE(built == manual);
+	}
+	SECTION("explicit false disables generation on build") {
+		write_user_cfg("auto_update_compile_command = false\n");
+		std::string proj_name = "auto_upd_off";
+		ProcResult new_r = run_ezmk("project new " + proj_name + " --disable-git-init --disable-gitignore", tmp.path);
+		REQUIRE(new_r.exit_code == 0);
+		fs::path proj_dir = tmp.path / proj_name;
+
+		ProcResult b = run_ezmk("build", proj_dir);
+		INFO("stderr: " << b.err);
+		REQUIRE(b.exit_code == 0);
+		REQUIRE_FALSE(fs::exists(proj_dir / "compile_commands.json"));
+
+		// project cc keeps working with the setting off.
+		ProcResult cc = run_ezmk("project cc", proj_dir);
+		REQUIRE(cc.exit_code == 0);
+		REQUIRE(fs::exists(proj_dir / "compile_commands.json"));
+	}
+	SECTION("explicit false still honors --compile-commands") {
+		write_user_cfg("auto_update_compile_command = false\n");
+		std::string proj_name = "auto_upd_flag";
+		ProcResult new_r = run_ezmk("project new " + proj_name + " --disable-git-init --disable-gitignore", tmp.path);
+		REQUIRE(new_r.exit_code == 0);
+		fs::path proj_dir = tmp.path / proj_name;
+
+		ProcResult b = run_ezmk("build --compile-commands", proj_dir);
+		INFO("stderr: " << b.err);
+		REQUIRE(b.exit_code == 0);
+		REQUIRE(fs::exists(proj_dir / "compile_commands.json"));
+	}
+	SECTION("explicit false still honors [compile].compile_commands = true") {
+		write_user_cfg("auto_update_compile_command = false\n");
+		std::string proj_name = "auto_upd_cfg";
+		ProcResult new_r = run_ezmk("project new " + proj_name + " --disable-git-init --disable-gitignore", tmp.path);
+		REQUIRE(new_r.exit_code == 0);
+		fs::path proj_dir = tmp.path / proj_name;
+		{
+			std::ofstream of(proj_dir / "ezmk.toml");
+			of << "[project]\nname = \"" << proj_name
+			   << "\"\ntype = \"executable\"\n"
+				  "version = \"0.1.0\"\nlanguage = \"C++17\"\n\n"
+				  "[compile]\nflags = [\"-Wall\"]\ncompile_commands = true\n\n"
+				  "[link]\nflags = []\nlink_dirs = []\ntargets = []\n\n"
+				  "[depends]\nlib = []\n";
+		}
+
+		ProcResult b = run_ezmk("build", proj_dir);
+		INFO("stderr: " << b.err);
+		REQUIRE(b.exit_code == 0);
+		REQUIRE(fs::exists(proj_dir / "compile_commands.json"));
+	}
+}
+
 // Scenario 5: project new creates expected directory layout
 // ==============================================================
 TEST_CASE("integration: project new creates expected directory layout", "[integration]") {

@@ -1777,7 +1777,11 @@ namespace ezmk::common::build {
 		// Reuses the build-time state (make_compile_input) so the index matches
 		// this build's flags/includes/profile entry-for-entry. Failure is
 		// non-blocking (warning) — the build itself already succeeded.
-		if (st.compile_cfg.compile_commands || opts.compile_commands) {
+		// 1.99.0-dev.3: [settings].auto_update_compile_command defaults to true,
+		// so every successful build refreshes the index. The existing per-project
+		// [compile].compile_commands and --compile-commands switches still work.
+		if (st.compile_cfg.compile_commands || opts.compile_commands ||
+			config::runtime_config().settings.auto_update_compile_command) {
 			try {
 				auto cin = make_compile_input(st, opts);
 				::ezmk::common::build::generate_compile_db(cin, st.proj_root, {});

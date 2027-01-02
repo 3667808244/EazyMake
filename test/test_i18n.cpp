@@ -1,9 +1,13 @@
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
+#include <iostream>
+#include <sstream>
 
 #include "catch2.hpp"
 #include "ezmk/common/i18n/i18n.hpp"
 #include "ezmk/common/util.hpp"
+#include "ezmk/config/config.hpp"
 #include "nlohmann_json.hpp"
 
 using namespace ezmk::common::i18n;
@@ -646,4 +650,149 @@ TEST_CASE("variant inheritance: missing keys fall back to the base language (1.3
 TEST_CASE("init(xx) still falls back to English (1.3.0-dev.4)", "[i18n][1.3.0-dev.4]") {
 	init("xx");	 // 2-letter tag, no data → English fallback (unchanged).
 	REQUIRE(get(I18nKey::Building).find("Building") != std::string::npos);
+}
+
+// ===================================================================
+// 1.99.0-dev.3: extra_lang_dir (custom locale directory)
+// ===================================================================
+namespace {
+	struct CerrCaptureI18n {
+		std::ostringstream ss;
+		std::streambuf *old;
+		CerrCaptureI18n() : old(std::cerr.rdbuf(ss.rdbuf())) {}
+		~CerrCaptureI18n() { std::cerr.rdbuf(old); }
+		std::string str() const { return ss.str(); }
+	};
+
+	struct I18nConfigFixture {
+		fs::path root;
+		fs::path user_dir;
+		fs::path global_dir;
+		EnvGuard user_env;
+		EnvGuard global_env;
+		I18nConfigFixture(const char *tag)
+			: root(fs::temp_directory_path() /
+				   (std::string("ezmk_i18ncfg_") + tag + "_" +
+					std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))),
+			  user_dir(root / "user"),
+			  global_dir(root / "global"),
+			  user_env("EZMK_USER_CONFIG_DIR", (root / "user").string().c_str()),
+			  global_env("EZMK_GLOBAL_CONFIG_DIR", (root / "global").string().c_str()) {
+			fs::remove_all(root);
+			fs::create_directories(user_dir);
+			fs::create_directories(global_dir);
+			init("en");
+		}
+		~I18nConfigFixture() {
+			ezmk::config::reset_runtime_config_for_test();
+			std::error_code ec;
+			fs::remove_all(root, ec);
+			init("en");
+		}
+		void load(const std::string &settings_line) {
+			ezmk::common::file_write(user_dir / "config.toml", "[settings]\n" + settings_line);
+			ezmk::config::reset_runtime_config_for_test();
+			const char *av[] = { "ezmk", "version" };
+			ezmk::config::load_runtime_config(2, av);
+		}
+	};
+}  // namespace
+
+TEST_CASE("i18n: extra_lang_dir custom entries override built-in same-name entries", "[i18n][1.99.0-dev.3]") {
+	I18nConfigFixture fx("override");
+	fs::create_directories(fx.user_dir / "locales");
+	ezmk::common::file_write(fx.user_dir / "locales" / "en.json",
+							 "{\"meta\":{\"language\":\"en\",\"version\":\"1\"},\"strings\":{"
+							 "\"build_success\":\"CUSTOM SUCCESS {path}\"}}\n");
+	fx.load("extra_lang_dir = \"locales\"\n");
+
+	init("en");
+	// Declared key comes from the custom file.
+	REQUIRE(get(I18nKey::BuildSuccess) == "CUSTOM SUCCESS {path}");
+	REQUIRE(fmt(I18nKey::BuildSuccess, { { "path", "x" } }) == "CUSTOM SUCCESS x");
+	// Omitted keys stay inherited from the built-in locale.
+	REQUIRE(get(I18nKey::Building) == "Building {name} ({type}, {lang})...");
+}
+
+TEST_CASE("i18n: extra_lang_dir is flat, non-recursive and supports extra languages", "[i18n][1.99.0-dev.3]") {
+	I18nConfigFixture fx("flat");
+	// A nested locale file must NOT be picked up.
+	fs::create_directories(fx.user_dir / "locales" / "sub");
+	ezmk::common::file_write(fx.user_dir / "locales" / "sub" / "xx.json",
+							 "{\"meta\":{\"language\":\"xx\",\"version\":\"1\"},\"strings\":{"
+							 "\"build_success\":\"NESTED XX {path}\","
+							 "\"building\":\"NESTED XX BUILDING\"}}\n");
+	fx.load("extra_lang_dir = \"locales\"\n");
+	init("xx");
+	REQUIRE(get(I18nKey::Building).find("Building") != std::string::npos);	// English fallback, not nested file
+	REQUIRE(get(I18nKey::BuildSuccess).find("NESTED") == std::string::npos);
+
+	// A top-level file of an otherwise unsupported language works.
+	ezmk::common::file_write(fx.user_dir / "locales" / "xx.json",
+							 "{\"meta\":{\"language\":\"xx\",\"version\":\"1\"},\"strings\":{"
+							 "\"build_success\":\"XX SUCCESS {path}\","
+							 "\"building\":\"XX BUILDING {name}\"}}\n");
+	init("xx");
+	REQUIRE(get(I18nKey::BuildSuccess) == "XX SUCCESS {path}");
+	REQUIRE(get(I18nKey::Building) == "XX BUILDING {name}");
+	{
+		EnvGuard lang("EZMK_LANG", "xx");
+		REQUIRE(detect_language() == "xx");
+	}
+}
+
+TEST_CASE("i18n: extra_lang_dir custom variant overrides the built-in variant", "[i18n][1.99.0-dev.3]") {
+	I18nConfigFixture fx("variant");
+	fs::create_directories(fx.user_dir / "locales");
+	ezmk::common::file_write(fx.user_dir / "locales" / "zh-TW.json",
+							 "{\"meta\":{\"language\":\"zh-TW\",\"version\":\"1\"},\"strings\":{"
+							 "\"build_success\":\"自訂建置成功: {path}\"}}\n");
+	fx.load("extra_lang_dir = \"locales\"\n");
+
+	init("zh-TW");
+	REQUIRE(get(I18nKey::BuildSuccess) == "自訂建置成功: {path}");
+	// Other variant keys still come from the built-in zh-TW file.
+	REQUIRE(get(I18nKey::Building).find("建置") != std::string::npos);
+}
+
+TEST_CASE("i18n: extra_lang_dir missing or non-directory warns and falls back", "[i18n][1.99.0-dev.3]") {
+	I18nConfigFixture fx("missing");
+	fx.load("extra_lang_dir = \"no-such-dir\"\n");
+	std::string text;
+	{
+		CerrCaptureI18n cap;
+		init("en");
+		text = cap.str();
+	}
+	REQUIRE(text.find("extra_lang_dir") != std::string::npos);
+	REQUIRE(text.find("does not exist") != std::string::npos);
+	REQUIRE(get(I18nKey::BuildSuccess) == "Build successful: {path}");
+
+	// Path exists but is a regular file.
+	ezmk::common::file_write(fx.user_dir / "not-a-dir", "x");
+	fx.load("extra_lang_dir = \"not-a-dir\"\n");
+	{
+		CerrCaptureI18n cap;
+		init("en");
+		text = cap.str();
+	}
+	REQUIRE(text.find("extra_lang_dir") != std::string::npos);
+	REQUIRE(text.find("is not a directory") != std::string::npos);
+	REQUIRE(get(I18nKey::BuildSuccess) == "Build successful: {path}");
+}
+
+TEST_CASE("i18n: extra_lang_dir invalid JSON warns and keeps built-in strings", "[i18n][1.99.0-dev.3]") {
+	I18nConfigFixture fx("badjson");
+	fs::create_directories(fx.user_dir / "locales");
+	ezmk::common::file_write(fx.user_dir / "locales" / "en.json", "{ this is not json\n");
+	fx.load("extra_lang_dir = \"locales\"\n");
+	std::string text;
+	{
+		CerrCaptureI18n cap;
+		init("en");
+		text = cap.str();
+	}
+	REQUIRE(text.find("failed to parse locale 'en'") != std::string::npos);
+	REQUIRE(get(I18nKey::BuildSuccess) == "Build successful: {path}");
+	REQUIRE(get(I18nKey::Building) == "Building {name} ({type}, {lang})...");
 }
