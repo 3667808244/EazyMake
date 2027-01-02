@@ -1,6 +1,6 @@
 # EazyMake 1.99.0-dev.3 执行计划
 
-> **状态：🚧 进行中（2027-01-02）** —— 1.99.0（2.0.0-preview）的第 3 个 dev 子版本：配置模型、实验性开关与默认值。详细设计见 [plans/1.99.x/1.99.0-dev.3.md](docs/plans/1.99.x/1.99.0-dev.3.md)，总体设计见 [plans/1.99.x/1.99.0.md](docs/plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](docs/plans/1.99.x/README.md)。
+> **状态：✅ 已完成（2027-01-02）** —— 1.99.0（2.0.0-preview）的第 3 个 dev 子版本：配置模型、实验性开关与默认值。详细设计见 [plans/1.99.x/1.99.0-dev.3.md](docs/plans/1.99.x/1.99.0-dev.3.md)，总体设计见 [plans/1.99.x/1.99.0.md](docs/plans/1.99.x/1.99.0.md)，系列索引见 [plans/1.99.x/README.md](docs/plans/1.99.x/README.md)。
 >
 > **基线**：dev.1/dev.2 已收口（2026-12-26；本地全量 1282 用例 / 8819 断言 / 6 跳过 / 0 失败）。
 >
@@ -19,22 +19,22 @@
 ## 2 执行阶段
 
 ### 阶段一：配置字段（P0）
-- [ ] `extra_lang_dir` / `custom_files` 配置 schema、默认值、类型校验与访问器
-- [ ] `extra_lang_dir` 平铺加载（不递归）、同名自定义语言优先、加载失败回退内置并警告
-- [ ] `custom_files`（`str` 目录）：创建时复制目录到新项目根；拒绝与内置创建文件同路径的条目
-- [ ] 单测：默认值/非法路径/同名语言覆盖优先/加载失败回退/`custom_files` 冲突报错
-- [ ] 更新 `SettingsConfig` 默认值并同步默认模板注释：`compiler_output` / `linker_output` 为 `warning`，`gen_agent_md` / `gen_agent_skills` / `auto_update_compile_command` 为 `true`
+- [x] `extra_lang_dir` / `custom_files` 配置 schema、默认值、类型校验与访问器
+- [x] `extra_lang_dir` 平铺加载（不递归）、同名自定义语言优先、加载失败回退内置并警告
+- [x] `custom_files`（`str` 目录）：创建时复制目录到新项目根；拒绝与内置创建文件同路径的条目
+- [x] 单测：默认值/非法路径/同名语言覆盖优先/加载失败回退/`custom_files` 冲突报错
+- [x] 更新 `SettingsConfig` 默认值并同步默认模板注释：`compiler_output` / `linker_output` 为 `warning`，`gen_agent_md` / `gen_agent_skills` / `auto_update_compile_command` 为 `true`
 
 ### 阶段二：future 框架与自动刷新 compile_commands（P0）
-- [ ] 解析全局/用户 `config.toml` 的 `[future]` 节：未知键只 warning 并忽略；已知开关登记
-- [ ] `[settings].auto_update_compile_command` 解析（默认 true）并接入构建成功后自动生成
-- [ ] 验证默认 true 自动生成、显式 false 不生成；`[compile].compile_commands` / `--compile-commands` 既有行为不变
-- [ ] 单测：`[future]` 未知键 warning；`auto_update_compile_command` 布尔解析
+- [x] 解析全局/用户 `config.toml` 的 `[future]` 节：未知键只 warning 并忽略；已知开关登记
+- [x] `[settings].auto_update_compile_command` 解析（默认 true）并接入构建成功后自动生成
+- [x] 验证默认 true 自动生成、显式 false 不生成；`[compile].compile_commands` / `--compile-commands` 既有行为不变
+- [x] 单测：`[future]` 未知键 warning；`auto_update_compile_command` 布尔解析
 
 ### 阶段三：文档与回归（P0）
-- [ ] 更新相关帮助/文档/man 与 i18n：新字段、默认值、`[future]` 与 `[settings]` 说明
-- [ ] 全量 `bash build.sh test-all` 零失败并记录基线；索引/状态回填
-- [ ] 提交 dev.3 成果
+- [x] 更新相关帮助/文档/man 与 i18n：新字段、默认值、`[future]` 与 `[settings]` 说明
+- [x] 全量 `bash build.sh test-all` 零失败并记录基线；索引/状态回填（2027-01-02：1294 用例 / 9013 断言 / 6 跳过 / 0 失败）
+- [x] 提交 dev.3 成果
 
 ## 3 验收
 
